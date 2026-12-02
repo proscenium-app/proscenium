@@ -162,9 +162,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # No cache on Windows: setup-bun restored an entry with no bun.exe in
+      # it, and every later run that found that key failed the same way.
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.3.14"
+          no-cache: true
       - uses: actions/setup-node@v7
         with:
           node-version: "24.15.0"

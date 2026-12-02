@@ -20,7 +20,14 @@
  * When the desk is too narrow for a column the margin stands down; the feed
  * pane (⌘⇧C, CommentsFeed.tsx) is the surface that always fits.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Editor } from "@tiptap/core";
 import type { EditorView } from "@tiptap/pm/view";
 import {
@@ -31,7 +38,7 @@ import {
 } from "./plugin";
 import { onHover } from "../ui/hover";
 import { useCommentFocus } from "./focus";
-import { sameSpots, stackCards } from "./stack";
+import { cardScale, sameSpots, stackCards } from "./stack";
 import { ThreadView, threadIsBusy } from "./Thread";
 import { useThreadEditing } from "./use-thread-editing";
 
@@ -95,8 +102,11 @@ export function CommentsMargin({
   editor,
   onMargin,
   onNoRoom,
+  zoom = 1,
 }: {
   editor: Editor;
+  /** The page's zoom; a card is drawn at {@link cardScale} of it. */
+  zoom?: number;
   /** Reported to PlayEditor, which shifts the sheet and hides the inline chips. */
   onMargin?: (state: MarginState) => void;
   /**
@@ -119,6 +129,10 @@ export function CommentsMargin({
   const cardRefs = useRef(new Map<number, HTMLElement>());
   /** The caret was in the script when a card was pressed: a plain click gives it back. */
   const scriptHadFocus = useRef(false);
+  const scale = cardScale(zoom);
+  /** Read by measure, which the zoom does not rebuild: the page's resize runs it. */
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
 
   /** Read the desk and the anchors. Cheap enough to run on every change. */
   const measure = useCallback(() => {
@@ -128,6 +142,9 @@ export function CommentsMargin({
     const page = editor.view.dom.closest(".play-page") as HTMLElement | null;
     const list = commentsState(editor.state)?.threads ?? [];
     if (!column || !surface || !mount || !page) return;
+    const k = scaleRef.current;
+    const columnPx = COLUMN_PX * k;
+    const gapPx = GAP_PX * k;
 
     const surfaceRect = surface.getBoundingClientRect();
     const pad = getComputedStyle(mount);
@@ -138,7 +155,7 @@ export function CommentsMargin({
       surfaceRect.width;
     // The sheet is centred, so reserving R on the right buys R/2 of column.
     const reserve = Math.min(
-      Math.max(0, 2 * (COLUMN_PX + GAP_PX) - desk),
+      Math.max(0, 2 * (columnPx + gapPx) - desk),
       Math.max(0, desk - 2 * MIN_DESK_PX),
     );
     // Desk first; then, if the desk is short, the page's own right margin — an
@@ -149,11 +166,11 @@ export function CommentsMargin({
     const rightDesk = (desk + reserve) / 2;
     const paper =
       page.getBoundingClientRect().right - editor.view.dom.getBoundingClientRect().right;
-    const width = Math.min(COLUMN_PX, rightDesk + Math.max(0, paper - GAP_PX));
+    const width = Math.min(columnPx, rightDesk + Math.max(0, paper - gapPx));
     // Room is a fact about the desk, not about the script: it is known before
     // the first comment exists, which is when a new comment asks where it will
     // be typed.
-    const hasRoom = width >= MIN_COLUMN_PX;
+    const hasRoom = width >= MIN_COLUMN_PX * k;
     setRoom(hasRoom);
     // Only when it changed. A command is a transaction whether or not it has
     // anything to say, and this runs after every transaction: said each time,
@@ -187,7 +204,7 @@ export function CommentsMargin({
       // A comment that cannot be measured still gets a card — under the one
       // before it. Dropping it would make it invisible, which is the one
       // thing this surface exists to prevent.
-      const spot: number = top !== null ? top - surfaceRect.top : (last ?? 0) + CARD_GAP_PX;
+      const spot: number = top !== null ? top - surfaceRect.top : (last ?? 0) + CARD_GAP_PX * k;
       found.set(root.pos, spot);
       last = spot;
     }
@@ -225,6 +242,13 @@ export function CommentsMargin({
     };
   }, [editor, measure]);
 
+  // A zoom that moves the card's scale measures the column again at once,
+  // whether or not the page's box has reported its new size yet.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scale is the trigger; measure reads it from its ref
+  useEffect(() => {
+    measure();
+  }, [scale, measure]);
+
   useEffect(() => {
     onMargin?.({ show: geom.show, reserve: geom.show ? geom.reserve : 0 });
   }, [geom.show, geom.reserve, onMargin]);
@@ -260,9 +284,11 @@ export function CommentsMargin({
       height: cardRefs.current.get(thread.root.pos)?.offsetHeight ?? 0,
     }));
     const next = new Map<number, number>();
-    stackCards(boxes, { gap: CARD_GAP_PX, minTop: 0, active: active >= 0 ? active : null }).forEach(
-      (top, i) => next.set(placed[i].root.pos, top),
-    );
+    stackCards(boxes, {
+      gap: CARD_GAP_PX * scale,
+      minTop: 0,
+      active: active >= 0 ? active : null,
+    }).forEach((top, i) => next.set(placed[i].root.pos, top));
     setTops((prev) => (sameSpots(prev, next) ? prev : next));
   });
 
@@ -294,7 +320,7 @@ export function CommentsMargin({
     <div
       className="comments-margin"
       ref={columnRef}
-      style={{ left: geom.left, width: geom.width }}
+      style={{ left: geom.left, width: geom.width, "--card-scale": scale } as CSSProperties}
       aria-label="Comments"
     >
       {placed.map((thread) => {

@@ -380,6 +380,44 @@ in panes.ts; pinned in panes.test.ts).
   A change to a comment already saved keeps its new words the same way; one
   emptied and left keeps the comment as it was. Moving between the script's
   own views keeps the field open, as before.
+- <a id="COMM-78"></a> **COMM-78** **A comment's field keeps the keyboard.** A menu item that acts on
+  the script, chosen by its chord while a comment or a reply is being typed,
+  is not the script's: an element, Bold, Italic or Underline, a line or page
+  break, Next Misspelling and Comment leave the script as it is and the
+  keyboard in the field, and the field's Page Break chord, ⌘⏎, saves the
+  comment there as its own key does. The field leaves ⌘B to the menu bar, as a
+  plain field does, and the menu's Bold took the keyboard into the script to
+  bold it. The field stayed open with the comment's words and the keys that
+  end it were gone: Esc and ⌘⏎ went to the script, which had no comment open,
+  and the words typed next went into the script. A writer reported it as a
+  comment frozen, with no way to save it, cancel it or leave it by a key
+  (`src/app/menu-in-field.ts`). Smoke chooses each of those items with a
+  comment being typed in its card, holds the script unchanged and the keyboard
+  in the field, types on, and saves with Page Break.
+- <a id="COMM-79"></a> **COMM-79** **A new comment's field goes with its words.** A new comment being
+  typed in its card when the margin loses its room (a side panel opened, the
+  window narrowed) is typed in the feed from then on, with the words already
+  typed and the name, and goes back to its card, with the words, when the room
+  comes back. The comment has one field wherever it is typed, and a field that
+  opens holding words has the caret at their end. The feed opened an empty
+  field of its own and the card kept its words out of sight, so the comment
+  had two fields, the words in the one that could not be seen, and with the
+  room back both were open; saving or abandoning the empty one took the
+  comment out. Opening the feed while a comment was typed in its card also
+  gave it a second, empty field: the feed read "no room in the margin" from
+  the state it began with, before it had read the editor's.
+- <a id="COMM-80"></a> **COMM-80** **The margin's cards zoom in with the page.** Zoomed past
+  100%, a card in the margin is drawn at the page's zoom: its words, its name,
+  its buttons, its padding and the column's width are their chrome sizes times
+  the zoom, so a comment reads at the size of the script it sits beside. The
+  cards kept their chrome size at every zoom, so a writer who zoomed in to read
+  the script read its comments at the size they had at 100%. Zoomed out, a card
+  keeps its chrome size: the script's type then sits near its legible floor
+  ([EDIT-195](editor-ux.md#EDIT-195)), and a card's smaller type would go under
+  it. The column needs its least width times the zoom too, so at a high zoom on
+  a narrow desk the margin stands down and the feed carries the comments, as it
+  does whenever the margin has no room. The feed is a pane and keeps the
+  chrome's sizes (`cardScale`, `src/comments/stack.ts`).
 
 <a id="COMM-D13"></a>
 

@@ -661,6 +661,8 @@ const NAMED = {
   PageUp: { code: 116, chars: "\uf72c", flags: FN },
   PageDown: { code: 121, chars: "\uf72d", flags: FN },
   F2: { code: 120, chars: "\uf705", flags: FN },
+  // Change Case's ⇧F3 (docs/app/writing/editor-ux.md#EDIT-221): kVK_F3, NSF3FunctionKey.
+  F3: { code: 99, chars: "\uf706", flags: FN },
   F6: { code: 97, chars: "\uf709", flags: FN },
   F10: { code: 109, chars: "\uf70d", flags: FN },
   Space: { code: 49, chars: " " },
@@ -973,6 +975,7 @@ const NEEDS_UPDATER = new Set([
   "an installing update holds edits and a failure releases them",
   "settings · updates",
   "settings · updates, alpha's key",
+  "updates · a waiting update stays in the status bar, and installs at quit",
 ]);
 
 async function report(check, error, skipped = null) {

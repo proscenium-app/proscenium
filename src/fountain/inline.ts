@@ -197,7 +197,9 @@ function emphasisDelim(set: Set<MarkType>): string {
   return "";
 }
 
-const CASE_MARKS: ReadonlySet<string> = new Set(["castCaps", "castKept"]);
+// `capsFrom` never leaves the page (src/editor/bridge.ts); named here too, so
+// a page's JSON handed straight to a writer of the script writes nothing new.
+const CASE_MARKS: ReadonlySet<string> = new Set(["castCaps", "castKept", "capsFrom"]);
 
 /** A text node without the page's marks on a name's case; a note as it is. */
 function withoutCaseMarks(node: InlineNode): InlineNode {

@@ -211,6 +211,20 @@ describe("what a tree's text leaves out", () => {
     ]);
   });
 
+  test("the save status is where the autosave is, a Save pressed before or not", () => {
+    for (const line of [
+      "Saved",
+      "Saved · 9:02 PM",
+      "Saved · Proscenium saves as you write",
+      "Saved · 9:02 PM · Proscenium saves as you write",
+      "Saving…",
+      "Editing…",
+    ])
+      expect(normalize(`  - text: ${line}`)).toBe("  - text: <save status>");
+    // A status that needs the writer is never masked.
+    expect(normalize("  - text: Not saved")).toBe("  - text: Not saved");
+  });
+
   test("a burst from outside is its row, not how many saves the system told apart", () => {
     const said = (line: string) => normalize(line);
     // The same burst, as two runs of a real Mac heard it.

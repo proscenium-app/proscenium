@@ -14,7 +14,9 @@
  *
  * - **What fires it.** A word boundary typed (a space, punctuation, Enter or
  *   Shift+Enter) straight after a letter typed, in a stage direction or a
- *   parenthetical, when the word before it is a cast name. Typing is known by
+ *   parenthetical, when the word before it is a cast name; or, for a name
+ *   typed in front of a boundary already there (over a word selected, in
+ *   front of words already written), the caret leaving that word. Typing is known by
  *   `handleTextInput` and the Enter key, noted against the document they were
  *   typed into and matched to the transaction that follows; a paste, a drop,
  *   an undo, a composition, Find and Replace or a script read again never
@@ -34,7 +36,13 @@
 import { Extension } from "@tiptap/core";
 import { closeHistory, isHistoryTransaction, undo } from "@tiptap/pm/history";
 import type { Mark, MarkType, Node as PMNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
+import {
+  Plugin,
+  PluginKey,
+  type EditorState,
+  type Selection,
+  type Transaction,
+} from "@tiptap/pm/state";
 import { ReplaceStep } from "@tiptap/pm/transform";
 import { ownText } from "../comments/own-text";
 import type { FormatSpec } from "../format";
@@ -240,6 +248,35 @@ export function textBefore(line: PMNode, offset: number): { text: string; from: 
   return { text, from };
 }
 
+/** The run of text after `offset` in a line, up to the line's end or the next thing in it that is not text. */
+function textAfter(line: PMNode, offset: number): string {
+  let text = "";
+  let at = 0;
+  let done = false;
+  line.forEach((child) => {
+    const end = at + child.nodeSize;
+    if (!done && end > offset) {
+      if (child.isText) text += child.text!.slice(Math.max(0, offset - at));
+      else done = true;
+    }
+    at = end;
+  });
+  return text;
+}
+
+const LEADING_WORD = /^[\p{L}\p{M}\p{N}'’-]*/u;
+const TRAILING_WORD = /[\p{L}\p{M}\p{N}'’-]*$/u;
+
+/** The word `pos` stands in or at the edge of, in its line, as positions in `doc`. */
+function wordAround(doc: PMNode, pos: number): { from: number; to: number } | null {
+  if (pos < 0 || pos > doc.content.size) return null;
+  const $pos = doc.resolve(pos);
+  if (!$pos.parent.isTextblock) return null;
+  const before = TRAILING_WORD.exec(textBefore($pos.parent, $pos.parentOffset).text)![0];
+  const after = LEADING_WORD.exec(textAfter($pos.parent, $pos.parentOffset))![0];
+  return { from: pos - before.length, to: pos + after.length };
+}
+
 /** The cast the page names: the configured names and every cue's. */
 function poolFor(doc: PMNode, names: readonly string[]): NameIndex {
   const all: string[] = [...names];
@@ -417,7 +454,10 @@ function nextState(
   }
   if (!tr.docChanged) {
     const moved = tr.selectionSet && !newState.selection.eq(oldState.selection);
-    return moved ? { config, typedAt: null, capped: null, made } : { ...prev, config };
+    if (!moved) return { ...prev, config };
+    // The caret moved within the word being typed: it is still being typed.
+    const stays = prev.typedAt !== null && inWord(oldState.doc, prev.typedAt, newState.selection);
+    return { config, typedAt: stays ? prev.typedAt : null, capped: null, made };
   }
   const typed = typingOf(tr, oldState.doc);
   if (typed) {
@@ -438,14 +478,32 @@ function nextState(
   return { config, typedAt: null, capped: null, made };
 }
 
-/** Where a name typed just now ends, if this dispatch began with typing that finished one. */
+/** Is the selection inside the word that `pos` stands in or at the edge of? */
+function inWord(doc: PMNode, pos: number, selection: Selection): boolean {
+  const word = wordAround(doc, pos);
+  return !!word && selection.from >= word.from && selection.to <= word.to;
+}
+
+/**
+ * Where a name typed just now ends, if this dispatch finished one: a boundary
+ * typed straight after its last letter, Enter there, or the caret leaving the
+ * word its last letter was typed into (`left`), which is how a name typed in
+ * front of a boundary already there is finished.
+ */
 function finishedName(
   trs: readonly Transaction[],
   oldState: EditorState,
   prev: NamesState,
-): number | null {
+): { at: number; left: boolean } | null {
   const root = trs[0];
-  if (!root?.docChanged || root.getMeta("appendedTransaction")) return null;
+  if (!root || root.getMeta("appendedTransaction")) return null;
+  if (!root.docChanged) {
+    if (prev.typedAt === null || !root.selectionSet) return null;
+    if (root.selection.eq(oldState.selection)) return null;
+    if (inWord(oldState.doc, prev.typedAt, root.selection)) return null;
+    const word = wordAround(oldState.doc, prev.typedAt);
+    return word ? { at: mapThrough(trs, word.to, 0), left: true } : null;
+  }
   const typed = typingOf(root, oldState.doc);
   if (typed) {
     const boundary = TRAILING_BOUNDARY.exec(typed.text)?.[0];
@@ -456,10 +514,11 @@ function finishedName(
     if (!lettersHere && prev.typedAt !== typed.from) return null;
     if (lettersHere && !WORD_CHAR.test(typed.text[wordEnd - typed.from - 1]!)) return null;
     // `wordEnd` is past the keystroke's own step already.
-    return mapThrough(trs, wordEnd, 1);
+    return { at: mapThrough(trs, wordEnd, 1), left: false };
   }
   const entered = enteredIn.get(oldState.doc);
-  if (entered !== undefined && prev.typedAt === entered) return mapThrough(trs, entered, 0);
+  if (entered !== undefined && prev.typedAt === entered)
+    return { at: mapThrough(trs, entered, 0), left: false };
   return null;
 }
 
@@ -563,8 +622,8 @@ export function castNamesPlugin(initial: CastNamesConfig = NO_CAST_NAMES): Plugi
       if (byUndo) return byUndo;
 
       const config = castNamesKey.getState(newState)!.config;
-      const end = config.on ? finishedName(trs, oldState, prev) : null;
-      const found = end === null ? null : occurrenceAt(newState.doc, end, config);
+      const finished = config.on ? finishedName(trs, oldState, prev) : null;
+      const found = finished && occurrenceAt(newState.doc, finished.at, config);
       if (found) {
         const text = newState.doc.textBetween(found.from, found.to);
         if (text !== text.toUpperCase()) {
@@ -572,11 +631,13 @@ export function castNamesPlugin(initial: CastNamesConfig = NO_CAST_NAMES): Plugi
             const tr = keep(newState.tr, found.from, found.to);
             return tr.docChanged ? tr : null;
           }
-          // Its own undo step, after the keystroke's.
+          // Its own undo step, after the keystroke's. Backspace takes it back
+          // only from where it was made: not from where the caret went to
+          // when it left the word.
           const tr = closeHistory(capitalize(newState.tr, found.from, found.to));
           return tr.setMeta(castNamesKey, {
             type: "caps",
-            caret: tr.selection.head,
+            caret: finished.left ? -1 : tr.selection.head,
             made: { from: found.from, to: found.to, text },
           } satisfies NamesMeta);
         }

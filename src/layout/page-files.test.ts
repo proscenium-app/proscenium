@@ -43,6 +43,11 @@ import {
   pageBlockAt,
   namesOnPages,
   namedOnPage,
+  castOnPages,
+  castShownOn,
+  detailsForPage,
+  frontPagesFor,
+  CHARACTERS_PAGE_FILE,
   frontPageList,
   legacyBlockAt,
 } from "./page-files";
@@ -595,5 +600,147 @@ describe("how a page sits on its sheet, for the editor that sets it as it prints
         expect(sheet.lines[1]!.row - sheet.lines[0]!.row - 1).toBe(gapRows);
       }
     }
+  });
+});
+
+describe("one actor in several roles on a Characters page (docs/app/formatting/formats-and-layout.md#FMT-186)", () => {
+  const page = (text: string, name = "Characters") => [{ id: "c", name, text }];
+  const entries = (text: string, speakers?: string[]) =>
+    castOnPages(page(text), speakers).map((entry) => entry.names);
+  const THREE = ["THE PILOT", "A SURVEYOR", "THE CLERK"];
+
+  const cases: [string, string, string[][], string[]?][] = [
+    // One description for all.
+    ["one bold run", "**THE PILOT / A SURVEYOR / THE CLERK** — one voice", [THREE]],
+    ["capitals before a comma", "THE PILOT / A SURVEYOR / THE CLERK, one voice", [THREE]],
+    [
+      "each name in bold of its own",
+      "**THE PILOT** / **A SURVEYOR** / **THE CLERK** — one voice",
+      [THREE],
+    ],
+    ["no spaces round the slash", "**PILOT/SURVEYOR** — one voice", [["PILOT", "SURVEYOR"]]],
+    ["no spaces, in capitals", "PILOT/SURVEYOR — one voice", [["PILOT", "SURVEYOR"]]],
+    // A description each, in one paragraph.
+    [
+      "a description each, in bold",
+      "**THE PILOT** — flies the plane / **A SURVEYOR** — maps the valley / **THE CLERK** — stamps things",
+      [THREE],
+    ],
+    [
+      "a description each, in capitals",
+      "THE PILOT, flies the plane / A SURVEYOR, maps the valley",
+      [["THE PILOT", "A SURVEYOR"]],
+    ],
+    // A slash in a description's own words is no second role.
+    ["a slash in plain words", "**MARA** — a nurse/orderly, forties", [["MARA"]]],
+    ["a slash between plain words", "**MARA** — male / female, any age", [["MARA"]]],
+    ["a slash in plain words, in capitals", "MARA — a nurse/orderly, forties", [["MARA"]]],
+    // A description each, in paragraphs of their own.
+    [
+      "paragraphs that end with a slash",
+      "**THE PILOT** — flies the plane /\n\n**A SURVEYOR** — maps the valley /\n\n**THE CLERK** — stamps things",
+      [THREE],
+    ],
+    [
+      "a paragraph that begins with a slash",
+      "**THE PILOT** — flies the plane\n\n/ **A SURVEYOR** — maps the valley\n\n**THE CLERK** — stamps things",
+      [["THE PILOT", "A SURVEYOR"], ["THE CLERK"]],
+    ],
+    [
+      "a chain stops at a heading",
+      "## CHARACTERS\n\n**THE PILOT** — flies the plane /\n\n## THE REST OF THE CAST\n\n**A SURVEYOR** — maps the valley",
+      [["THE PILOT"], ["A SURVEYOR"]],
+    ],
+    // Names cleaned.
+    ["a cue extension and a trailing hyphen", "**ELLIE (V.O.) -** a working mother", [["ELLIE"]]],
+    ["an empty piece", "**MARA /** — a nurse", [["MARA"]]],
+    ["a slash inside brackets", "**MARA (M/F)** — a nurse", [["MARA"]]],
+    ["a full stop inside capitals", "MRS. HALE — a neighbour", [["MRS. HALE"]]],
+    ["full stops inside capitals", "DR. T. WREN, the doctor", [["DR. T. WREN"]]],
+    ["a full stop that ends the name", "JONAH. Her brother.", [["JONAH"]]],
+    ["a hyphen inside a name", "MARY-ANN - a girl", [["MARY-ANN"]]],
+    // A cue that is itself written with a slash.
+    [
+      "a speaker's own cue",
+      "**MAN/WOMAN** — whoever is nearest",
+      [["MAN/WOMAN"]],
+      ["MAN/WOMAN", "MARA"],
+    ],
+    [
+      "the same lead with no such speaker",
+      "**MAN/WOMAN** — whoever is nearest",
+      [["MAN", "WOMAN"]],
+      ["MARA"],
+    ],
+    // A name in two entries is the first's.
+    [
+      "a name listed twice",
+      "**MARA** — a nurse\n\n**MARA / JONAH** — one actor\n\n**JONAH** — her brother",
+      [["MARA"], ["JONAH"]],
+    ],
+    // The component is no name.
+    ["the cast component", "## CHARACTERS\n\n**{cast}**", []],
+  ];
+  for (const [what, text, want, speakers] of cases)
+    it(what, () => expect(entries(text.replace(/\\n/g, "\n"), speakers)).toEqual(want));
+
+  it("reads nothing on a page that is no list of characters", () => {
+    expect(castOnPages(page("**THE PILOT / A SURVEYOR** — one voice", "Dedication"))).toEqual([]);
+    expect(
+      castOnPages(page("## SETTING\n\n**THE PILOT / A SURVEYOR** — one voice", "Opening Notes")),
+    ).toEqual([]);
+  });
+
+  it("names each entry's page, and flattens to the names in page order", () => {
+    const pages = [
+      { id: "a", name: "Characters", text: "**MARA / JONAH** — one actor\n" },
+      { id: "b", name: "Cast", text: "**WREN** — a neighbour\n" },
+    ];
+    expect(castOnPages(pages)).toEqual([
+      { names: ["MARA", "JONAH"], page: "a" },
+      { names: ["WREN"], page: "b" },
+    ]);
+    expect(namesOnPages(pages)).toEqual(["MARA", "JONAH", "WREN"]);
+  });
+});
+
+describe("the cast component leaves out who its page lists (docs/app/formatting/formats-and-layout.md#FMT-187)", () => {
+  const speakers = ["THE PILOT", "MARA", "A SURVEYOR", "JONAH", "THE CLERK"];
+  const typed =
+    "## CHARACTERS\n\n**THE PILOT / A SURVEYOR / THE CLERK** — one voice\n\n**{cast}**\n";
+
+  it("prints every speaker but those the page lists in its own words", () => {
+    expect(castShownOn({ name: "Characters", text: typed }, speakers)).toEqual(["MARA", "JONAH"]);
+    // A name in the page's prose is no entry of it.
+    expect(
+      castShownOn(
+        { name: "Characters", text: "## CHARACTERS\n\nMara is never seen.\n\n**{cast}**\n" },
+        speakers,
+      ),
+    ).toEqual(speakers);
+  });
+
+  it("is the whole cast on a page that holds the component alone, as before", () => {
+    expect(castShownOn({ name: "Characters", text: CHARACTERS_PAGE_FILE }, speakers)).toEqual(
+      speakers,
+    );
+    const fm: FrontMatter = { cast: speakers };
+    expect(detailsForPage(fm, { name: "Characters", text: CHARACTERS_PAGE_FILE })).toBe(fm);
+    // A page with no component leaves the details as they are.
+    expect(detailsForPage(fm, { name: "Characters", text: "**MARA** — a nurse\n" })).toBe(fm);
+  });
+
+  it("prints the rest on the page, through the layout and the PDF's pages", () => {
+    const fm: FrontMatter = {
+      cast: speakers,
+      pages: [{ id: "c", name: "Characters", text: typed }],
+    };
+    const sheet = layoutFrontPages(frontPagesFor(fm, dg.frontMatter), dg)[0]!;
+    expect(sheet.lines.map((line) => line.text)).toEqual([
+      "CHARACTERS",
+      "THE PILOT / A SURVEYOR / THE CLERK — one voice",
+      "MARA",
+      "JONAH",
+    ]);
   });
 });

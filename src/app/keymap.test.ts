@@ -13,7 +13,11 @@ import { SHORTCUTS } from "./keymap";
 import { binding } from "../ui/keys";
 import { LEADER_ELEMENTS } from "../editor/leader-key";
 
-const entrySource = ["../editor/element-entry.ts", "../editor/spellcheck.ts"]
+const entrySource = [
+  "../editor/element-entry.ts",
+  "../editor/spellcheck.ts",
+  "../ui/change-case.ts",
+]
   .map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
   .join("\n");
 

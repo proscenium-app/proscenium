@@ -13,6 +13,116 @@ into that version's section.
 
 ## [Unreleased]
 
+## [1.1.2]
+
+### Added
+
+- Move any line on a page before or after the script: drag the handle beside
+  it, or use Move in the page's bar.
+- A new play starts with a Characters page, which lists everyone who speaks
+  by itself.
+- Insert Field › Cast puts that list on any page, and Turn into Text makes it
+  lines to write on.
+- The Contents can leave page numbers off acts, from its settings.
+- The Trash button in a page's bar removes that page, the title page too.
+  Undo brings it back.
+- Play Version… prints a version on the title page and, as you choose, in
+  the header or footer.
+- Save As… asks what the copy is for: a draft to keep, a new play, another
+  script or another kind of file.
+- Save Draft… keeps the script as it is now, to read, compare or restore
+  later.
+- Rename a play, duplicate it, or start a new play like it, from its row on
+  the Plays screen.
+- Export Play… saves the whole play as one .zip, and Add a Play from a .zip…
+  on the Plays screen brings it back.
+- Drag the edge of the binder or the inspector to make it wider or narrower.
+  Double-click the edge to put it back.
+- Install updates automatically, in Settings › Updates: a downloaded update
+  installs as you quit Proscenium.
+- One actor in several roles: join their names with slashes on the
+  Characters page, and Cast groups them, with Actor's Sides for all of them.
+- Change Case, in the Script menu or ⇧F3, turns the selection or the line to
+  sentence case, lower case or capitals in turn.
+- Join to Speech: a stage direction under a speech that reads as the
+  speaker's own words is marked, and one click makes it part of the speech.
+
+### Changed
+
+- A blank line left on a page before or after the script now prints.
+- A page added from a template prints nothing until something is written on
+  it.
+- Save says when the play was saved, and that Proscenium saves as you write.
+- An update ready to install stays in the status bar, as Restart to Update,
+  until it is installed.
+- Comments in the margin grow with the page when you zoom in past 100%.
+- Enter inside a speech starts a new paragraph of it, instead of turning the
+  rest of the speech into a stage direction.
+
+### Fixed
+
+- Backspace or Delete at a character's name selects it, and the next presses
+  take the name and then its line. ⌘Z brings them back.
+- A speech stays one speech when a name between its paragraphs is deleted or
+  lines are pasted into it, and opens again the same way.
+- A speech broken across pages between its paragraphs repeats its character's
+  name at the top of the next page.
+- A stage direction Tab takes through Character to Dialogue keeps its own
+  letters instead of staying in capitals.
+- A character's name typed over a word, or in front of words already written,
+  in a stage direction goes into capitals.
+- On Windows, a page before or after the script shows a change made to its
+  file, such as a name from Add to Characters Page.
+- A comment being typed keeps the keyboard and its words: a shortcut no longer
+  sends them into the script, and a narrower window no longer opens an empty
+  field.
+
+## [1.1.1]
+
+### Added
+
+- Move any line on a page before or after the script: drag the handle beside
+  it, or use Move in the page's bar. Lines can stand side by side.
+- A new play starts with a Characters page, which lists everyone who speaks
+  by itself.
+- Insert Field › Cast puts that list on any page. Turn into Text, in its
+  settings, makes it lines to write on.
+- The Contents can leave page numbers off acts: select them and open their
+  settings.
+- The Trash button in a page's bar removes that page, the title page too.
+  Undo brings it back.
+- Play Version… in the document menu: a version prints on the title page and,
+  as you choose, in the header or footer.
+- Save As… asks what the copy is for: a draft to keep, a new play, another
+  script or another kind of file.
+- Save Draft… keeps the script as it is now in a Drafts folder, to read,
+  compare or restore later.
+- Rename a play, duplicate it, or start a new play like it, from its row on
+  the Plays screen.
+- Export Play… saves the whole play as one .zip, and Add a Play from a .zip…
+  on the Plays screen brings it back.
+- Drag the edge of the binder or the inspector to make it wider or narrower.
+  Double-click the edge to put it back.
+- Install updates automatically, in Settings › Updates: a downloaded update
+  installs as you quit Proscenium.
+
+### Changed
+
+- A blank line left on a page before or after the script now prints.
+- A page added from a template prints nothing until something is written on
+  it.
+- Save says when the play was saved, and that Proscenium saves as you write.
+- An update ready to install stays in the status bar, as Restart to Update,
+  until it is installed.
+
+### Fixed
+
+- Backspace or Delete takes away a character line with no name, as it takes
+  any empty line, and ⌘Z brings it back.
+- A comment being typed keeps the keyboard and its words: a shortcut no longer
+  sends them into the script, and a narrower window no longer opens an empty
+  field.
+
 ## [1.1.0] - 2026-11-26
 
 ### Added
