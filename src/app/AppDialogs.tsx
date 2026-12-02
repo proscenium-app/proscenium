@@ -99,7 +99,7 @@ export function AppDialogs({
       {showCastNames && (
         <CastNamesSheet
           editor={ws.editor}
-          names={[...ws.cast, ...namesOnPages(frontPageList(ws.frontMatter))]}
+          names={[...ws.cast, ...namesOnPages(frontPageList(ws.frontMatter), ws.cast)]}
           language={ws.playLanguage}
           kept={ws.castKeptNow()}
           onKept={(entries) => void ws.saveCastKept(entries)}

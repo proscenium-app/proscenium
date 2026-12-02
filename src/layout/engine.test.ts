@@ -814,3 +814,69 @@ describe("a split keeps each paragraph's minimum lines", () => {
     expect(linesOf(pages, "lyric").flat()).toHaveLength(80);
   });
 });
+
+/**
+ * A speech of more than one paragraph (Enter inside a speech makes a new
+ * dialogue or parenthetical block under the same cue) can break BETWEEN its
+ * paragraphs: the next one does not fit, cannot split, and moves whole. It is
+ * still the same speech, so the new page opens with the continued cue just as
+ * a split inside one paragraph does
+ * (docs/app/formatting/formats-and-layout.md#FMT-188).
+ */
+describe("a speech that breaks between its paragraphs re-prints its cue", () => {
+  const firstLines = (page: { lines: { kind: string; text: string; type: string }[] }) =>
+    page.lines.slice(0, 2).map((l) => `${l.kind}:${l.type}:${l.text}`);
+
+  it("a second dialogue paragraph moved whole opens with NAME (CONT'D)", () => {
+    const d = doc(
+      b("character", "MARA"),
+      b("dialogue", multiline(51, "first")),
+      b("dialogue", multiline(3, "second")),
+    );
+    const { pages } = paginateDoc(d, DG);
+    expect(pages).toHaveLength(2);
+    expect(pages[1].breakBefore?.contd).toBe("MARA (CONT'D)");
+    expect(pages[1].breakBefore?.srcOffset).toBeNull();
+    expect(firstLines(pages[1])).toEqual([
+      "contd:character:MARA (CONT'D)",
+      "text:dialogue:second 1",
+    ]);
+    expect(pages[1].lines[1].row).toBe(1);
+  });
+
+  it("a parenthetical carried over with the paragraph under it opens with the cue", () => {
+    const d = doc(
+      b("character", "MARA"),
+      b("dialogue", multiline(50, "first")),
+      b("parenthetical", "beat"),
+      b("dialogue", multiline(3, "second")),
+    );
+    const { pages } = paginateDoc(d, DG);
+    expect(pages).toHaveLength(2);
+    expect(pages[1].breakBefore?.contd).toBe("MARA (CONT'D)");
+    expect(pages[1].lines[0].kind).toBe("contd");
+    expect(pages[1].lines[1].type).toBe("parenthetical");
+  });
+
+  it("a cue carried over with its speech prints once, not as CONT'D", () => {
+    const d = doc(
+      b("action", multiline(52)),
+      b("character", "MARA"),
+      b("dialogue", multiline(4, "speech")),
+    );
+    const { pages } = paginateDoc(d, DG);
+    expect(pages[1].breakBefore?.contd).toBeNull();
+    expect(pages[1].lines.some((l) => l.kind === "contd")).toBe(false);
+  });
+
+  it("dialogue after the speech has ended (action between) gets no cue", () => {
+    const d = doc(
+      b("character", "MARA"),
+      b("dialogue", "Stay."),
+      b("action", multiline(49)),
+      b("dialogue", multiline(3, "orphan")),
+    );
+    const { pages } = paginateDoc(d, DG);
+    expect(pages.every((p) => !p.breakBefore?.contd)).toBe(true);
+  });
+});

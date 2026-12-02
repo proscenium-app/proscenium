@@ -13,6 +13,54 @@ into that version's section.
 
 ## [Unreleased]
 
+## [1.1.2]
+
+## [1.1.1]
+
+### Added
+
+- Move any line on a page before or after the script: drag the handle beside
+  it, or use Move in the page's bar. Lines can stand side by side.
+- A new play starts with a Characters page, which lists everyone who speaks
+  by itself.
+- Insert Field › Cast puts that list on any page. Turn into Text, in its
+  settings, makes it lines to write on.
+- The Contents can leave page numbers off acts: select them and open their
+  settings.
+- The Trash button in a page's bar removes that page, the title page too.
+  Undo brings it back.
+- Play Version… in the document menu: a version prints on the title page and,
+  as you choose, in the header or footer.
+- Save As… asks what the copy is for: a draft to keep, a new play, another
+  script or another kind of file.
+- Save Draft… keeps the script as it is now in a Drafts folder, to read,
+  compare or restore later.
+- Rename a play, duplicate it, or start a new play like it, from its row on
+  the Plays screen.
+- Export Play… saves the whole play as one .zip, and Add a Play from a .zip…
+  on the Plays screen brings it back.
+- Drag the edge of the binder or the inspector to make it wider or narrower.
+  Double-click the edge to put it back.
+- Install updates automatically, in Settings › Updates: a downloaded update
+  installs as you quit Proscenium.
+
+### Changed
+
+- A blank line left on a page before or after the script now prints.
+- A page added from a template prints nothing until something is written on
+  it.
+- Save says when the play was saved, and that Proscenium saves as you write.
+- An update ready to install stays in the status bar, as Restart to Update,
+  until it is installed.
+
+### Fixed
+
+- Backspace or Delete takes away a character line with no name, as it takes
+  any empty line, and ⌘Z brings it back.
+- A comment being typed keeps the keyboard and its words: a shortcut no longer
+  sends them into the script, and a narrower window no longer opens an empty
+  field.
+
 ## [1.1.0] - 2026-11-26
 
 ### Added

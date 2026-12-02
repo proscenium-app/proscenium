@@ -2,16 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * A new or changed check is proven before it lands: a check that passes once
- * and fails one run in thirty would otherwise make its way to every run.
+ * A new or changed check is proven before it reaches an alpha: a check that
+ * passes once and fails one run in thirty would otherwise make its way to
+ * every run.
  *
  * `node scripts/smoke.mjs --prove <check>…` runs each check named 60 times in
  * each engine, some of the runs with the host loaded and some with the clock a
  * day and a year ahead, and writes what it proved here, in
  * `scripts/smoke-proofs.json`: the check's source by hash, the hash of each
- * snapshot it held, and the counts. `bun run land` reads it (scripts/ops/land.mjs):
- * a batch that changes a check, or a snapshot, whose current text no proof
- * names is refused, with the command that proves it.
+ * snapshot it held, and the counts.
+ *
+ * The build host's batch on `main` proves them: every check and snapshot of the tip that changed
+ * since the baseline and that no proof names at its current text, grouped by
+ * act, each act once for every thread's checks in it. `bun run land` reads the
+ * same list and says what the batch leaves its run to prove; it refuses only a
+ * check whose act runs in the real Windows app alone, which the Mac's run
+ * cannot prove, and which is proven on a PC with `--engine webview2`.
  *
  * A check's hash is its name and its `run` function's source, so an edit to
  * the check itself needs a proof; an edit to a helper it calls is a change to
@@ -47,6 +53,35 @@ export function readProofs(top) {
   const file = join(top, PROOFS);
   if (!existsSync(file)) return { v: 1, checks: {} };
   return JSON.parse(readFileSync(file, "utf8"));
+}
+
+/** The proofs file's text: its checks by name, as smoke and the pipeline both write it. */
+export function proofsText(doc) {
+  const sorted = Object.fromEntries(
+    Object.entries(doc?.checks ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  return `${JSON.stringify({ v: 1, checks: sorted }, null, 2)}\n`;
+}
+
+/** `doc` with `entries` written over it, check by check: what a run proved, onto `main` as it is now. */
+export function withProofs(doc, entries) {
+  return { v: 1, checks: { ...(doc?.checks ?? {}), ...entries } };
+}
+
+/**
+ * Two copies of the proofs file as one, for a rebase that met both sides
+ * changing it (scripts/ops/renumber.mjs): every check either names, and for a
+ * check both name, the later proof, `theirs` on a tie. Whichever is kept, a
+ * proof is of a hash: one that no longer matches its check is no proof, and
+ * the batch proves that check again.
+ */
+export function mergedProofs(ours, theirs) {
+  const out = { ...(ours?.checks ?? {}) };
+  for (const [name, e] of Object.entries(theirs?.checks ?? {})) {
+    const o = out[name];
+    if (!o || String(e.provenAt ?? "") >= String(o.provenAt ?? "")) out[name] = e;
+  }
+  return { v: 1, checks: out };
 }
 
 /**
@@ -89,6 +124,82 @@ export function unproven({ base, head, snapshots, proofs, enginesOf = () => unde
   return out;
 }
 
+/** The engines smoke proves in on the Mac; an act of the real Windows app's alone is proven on a PC. */
+export const SMOKE_ENGINES = ["chromium", "webkit"];
+
+/**
+ * What a batch's run proves, grouped by act: each act once, for every check
+ * in it to prove, whichever landing changed it.
+ * Pure. `items` are unproven()'s; `owed` the checks an earlier run of `main`
+ * could not prove, proven again until they are;
+ * `acts` smoke-checks.mjs's ACTS; `enginesOf(act)` the engines its checks are
+ * proven in; `holders(slug)` the checks a smoke run of this tip saw hold a
+ * snapshot, for a snapshot no proof has named yet.
+ *
+ * Returns `{ groups, elsewhere, loose, gone }`: `groups` each `{ act,
+ * engines, checks }`, every act once, in ACTS' order, with every check of it
+ * to prove, whichever thread changed it; `elsewhere` the same for an act the
+ * Mac cannot run (the real Windows app's alone); `loose` the snapshots no
+ * check can be named for; `gone` the checks no act holds any more.
+ */
+export function proofPlan({ items, owed = [], acts, enginesOf, holders = () => [] }) {
+  const actOf = new Map(acts.flatMap((a) => a.checks.map((c) => [c, a])));
+  const wanted = new Set();
+  const loose = [];
+  const gone = [];
+  for (const i of items) {
+    if (i.kind === "check") {
+      if (actOf.has(i.name)) wanted.add(i.name);
+      else gone.push(i.name);
+      continue;
+    }
+    const by =
+      i.check && actOf.has(i.check)
+        ? [i.check]
+        : (holders(i.name) ?? []).filter((c) => actOf.has(c));
+    if (by.length) for (const c of by) wanted.add(c);
+    else loose.push(i.name);
+  }
+  for (const name of owed) {
+    if (actOf.has(name)) wanted.add(name);
+    else gone.push(name);
+  }
+  const groups = [];
+  const elsewhere = [];
+  for (const act of acts) {
+    const checks = act.checks.filter((c) => wanted.has(c));
+    if (!checks.length) continue;
+    const engines = enginesOf(act) ?? SMOKE_ENGINES;
+    const mac = engines.every((e) => SMOKE_ENGINES.includes(e));
+    (mac ? groups : elsewhere).push({ act: act.name, engines, checks });
+  }
+  return { groups, elsewhere, loose: [...new Set(loose)], gone: [...new Set(gone)] };
+}
+
+/**
+ * What a check's proof found.
+ * Pure. `failures` are the proof's failed runs of the check, each `{ engine,
+ * phase }`, and `phases` each `{ label, runs }`.
+ *
+ *   proven   no run failed;
+ *   broken   in some engine, every run of some phase failed (with the host
+ *            loaded, with the clock a year ahead, …): a fault that comes
+ *            each time is real, and the batch is red for it, as for any red;
+ *   flaky    it failed some runs and passed others: the check is set aside,
+ *            owed a proof, with an incident opened at once, and holds no one's
+ *            alpha.
+ */
+export function judgeProof({ failures, phases }) {
+  if (!failures.length) return "proven";
+  for (const p of phases) {
+    const byEngine = new Map();
+    for (const f of failures)
+      if (f.phase === p.label) byEngine.set(f.engine, (byEngine.get(f.engine) ?? 0) + 1);
+    if ([...byEngine.values()].some((n) => n >= p.runs)) return "broken";
+  }
+  return "flaky";
+}
+
 /** The smoke checks a copy of scripts/ holds, loaded from wherever it is. */
 async function checksIn(dir) {
   return (await moduleIn(dir)).smokeChecks({ audit: async () => {}, hold: async () => {} });
@@ -102,7 +213,7 @@ async function moduleIn(dir) {
 async function enginesIn(dir) {
   const m = await moduleIn(dir);
   return (name) => {
-    const act = m.ACTS.find((a) => a.checks.includes(name));
+    const act = m.ACTS?.find((a) => a.checks.includes(name));
     return act && m.proofEngines ? m.proofEngines(act) : undefined;
   };
 }
@@ -144,14 +255,17 @@ export async function unprovenInBatch({ git, top, upstream }) {
       readFileSync(join(top, f), "utf8"),
     ]),
   );
-  return unproven({
-    base,
-    head,
-    snapshots,
-    proofs: readProofs(top),
-    enginesOf: await enginesIn(join(top, "scripts")),
-  });
+  const enginesOf = await enginesIn(join(top, "scripts"));
+  // Each check named with the engines it is proven in, so a landing can tell
+  // the Mac's run's to prove from a PC's.
+  return unproven({ base, head, snapshots, proofs: readProofs(top), enginesOf }).map((i) =>
+    i.kind === "check" ? { ...i, engines: enginesOf(i.name) } : i,
+  );
 }
+
+/** Whether an unproven item is one only a PC proves: its act runs in the real Windows app alone. */
+export const onlyOnPC = (i) =>
+  i.kind === "check" && !!i.engines && !i.engines.every((e) => SMOKE_ENGINES.includes(e));
 
 /** How a refusal says what to run. */
 export function proveCommand(items) {

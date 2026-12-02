@@ -42,14 +42,21 @@ fn imported_binary_original_is_exact_and_create_only() {
 
 /// A native reproduction of the race: the other writer waits
 /// for the real temp file, after the original hash check, then changes the file.
+///
+/// The other writer watches until the production write returns, with a long
+/// guard against a hang. A fixed ten seconds was too short on a Windows host
+/// whose disk was slow, where the 32 MiB write alone took seven seconds:
+/// the check went red there with the race itself never wrong.
 #[test]
 fn an_external_edit_after_the_hash_check_is_never_discarded() {
     let (dir, vault) = new_vault();
     std::fs::write(dir.path().join("race.fountain"), b"BASE").unwrap();
     let root = dir.path().to_path_buf();
+    let written = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let returned = Arc::clone(&written);
     let other = std::thread::spawn(move || {
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while Instant::now() < deadline {
+        let deadline = Instant::now() + Duration::from_secs(300);
+        while Instant::now() < deadline && !returned.load(std::sync::atomic::Ordering::SeqCst) {
             if std::fs::read_dir(&root).unwrap().flatten().any(|entry| {
                 entry
                     .file_name()
@@ -70,6 +77,7 @@ fn an_external_edit_after_the_hash_check_is_never_discarded() {
             Some(&sha256_hex(b"BASE")),
         )
         .unwrap();
+    written.store(true, std::sync::atomic::Ordering::SeqCst);
     other.join().unwrap();
     assert!(matches!(out, WriteOutcome::Collision { .. }));
     assert_eq!(

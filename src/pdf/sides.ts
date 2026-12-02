@@ -94,7 +94,25 @@ function textBlock(type: BlockNode["type"], text: string): BlockNode {
 }
 
 /**
- * Derive one character's sides from the play.
+ * The cue names sides are made for: one character's, or every role one actor
+ * plays (docs/app/formatting/formats-and-layout.md#FMT-186), each once, in
+ * capitals, in the order given.
+ */
+export function sidesNames(character: string | readonly string[]): string[] {
+  const names = typeof character === "string" ? [character] : character;
+  return [...new Set(names.map((name) => name.trim().toUpperCase()).filter(Boolean))];
+}
+
+/** Whose sides they are, as their first line names them: an actor's roles joined by " / ". */
+export function sidesTitle(character: string | readonly string[]): string {
+  return sidesNames(character).join(" / ");
+}
+
+/**
+ * Derive one character's sides from the play, or one actor's: given several
+ * cue names, every speech of any of them, in script order, under one title.
+ * A speech by another of the actor's own roles is in the sides already, so it
+ * is no cue-in.
  *
  * Kept: a leading "NAME — SIDES" line (a printed stack in a rehearsal room
  * must say whose it is — sides drop the title page), an act-qualified scene
@@ -109,12 +127,12 @@ function textBlock(type: BlockNode["type"], text: string): BlockNode {
  * break, the same rule computeWeights applies) and not when the previous
  * speech was their own.
  */
-export function sidesDoc(doc: Doc, character: string): Doc {
-  const target = character.trim().toUpperCase();
+export function sidesDoc(doc: Doc, character: string | readonly string[]): Doc {
+  const targets = new Set(sidesNames(character));
   const blocks = doc.content ?? [];
   const multiAct = blocks.filter((b) => b.type === "act").length > 1;
 
-  const out: BlockNode[] = [textBlock("centered", `${target} — SIDES`)];
+  const out: BlockNode[] = [textBlock("centered", `${sidesTitle(character)} — SIDES`)];
 
   let currentAct = "";
   /** The current scene's structure blocks, unflushed until the character
@@ -164,9 +182,9 @@ export function sidesDoc(doc: Doc, character: string): Doc {
       const chain = blocks.slice(i, end);
       const name = cueName(blockText(block));
 
-      if (name === target) {
+      if (targets.has(name)) {
         flushPending();
-        if (last && last.name !== target) {
+        if (last && !targets.has(last.name)) {
           const tail = cueTail(last.text);
           if (tail) {
             out.push(textBlock("character", last.name));

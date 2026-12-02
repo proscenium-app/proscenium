@@ -87,3 +87,14 @@ export function stackCards(cards: CardBox[], opts: StackOptions = {}): number[] 
   }
   return tops;
 }
+
+/**
+ * How much bigger a card is drawn than its chrome size: the page's zoom once
+ * the page is zoomed in, so a comment's words grow with the script's
+ * (docs/app/writing/comments.md#COMM-80). Zoomed out, a card keeps its chrome
+ * size: the script's type then sits near its legible floor, and a card's
+ * smaller type would go under it.
+ */
+export function cardScale(zoom: number): number {
+  return Number.isFinite(zoom) && zoom > 1 ? zoom : 1;
+}

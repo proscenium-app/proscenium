@@ -24,6 +24,7 @@ import { insertLineBreak, insertPageBreak, noteEnter, toggleEmphasis } from "./b
 import { LINE_BREAK } from "./bridge";
 import { armLeaderMenu } from "./leader-key";
 import { BODY_ELEMENTS } from "./schema";
+import { paragraphBreakTr } from "./speech-paragraphs";
 
 // Enter on a NON-EMPTY element → the most likely next element.
 const ADVANCE: Record<string, string> = {
@@ -203,6 +204,16 @@ function handleEnter(editor: Editor): boolean {
     node = editor.state.selection.$from.parent;
   }
   if (!node.isTextblock) return false;
+
+  // Inside a speech, with words after the caret, Enter starts a new paragraph
+  // of it: the empty line the script writes as Fountain's two spaces
+  // (docs/app/writing/editor-ux.md#EDIT-218). Splitting there made every word
+  // after the caret a stage direction. At the end of a speech it ends it.
+  const paragraph = paragraphBreakTr(editor.state);
+  if (paragraph) {
+    editor.view.dispatch(paragraph);
+    return true;
+  }
 
   const decision = enterDecision(node);
   // Confirm an ALL-CAPS action as a Character cue (→ Dialogue), or a `… TO:`
