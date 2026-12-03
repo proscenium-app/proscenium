@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   acceptPlan,
   keepTree,
@@ -211,6 +213,20 @@ describe("what a tree's text leaves out", () => {
     ]);
   });
 
+  test("the save status is where the autosave is, a Save pressed before or not", () => {
+    for (const line of [
+      "Saved",
+      "Saved · 9:02 PM",
+      "Saved · Proscenium saves as you write",
+      "Saved · 9:02 PM · Proscenium saves as you write",
+      "Saving…",
+      "Editing…",
+    ])
+      expect(normalize(`  - text: ${line}`)).toBe("  - text: <save status>");
+    // A status that needs the writer is never masked.
+    expect(normalize("  - text: Not saved")).toBe("  - text: Not saved");
+  });
+
   test("a burst from outside is its row, not how many saves the system told apart", () => {
     const said = (line: string) => normalize(line);
     // The same burst, as two runs of a real Mac heard it.
@@ -281,4 +297,45 @@ test("the sandboxed self-test's home, in its container under its own bundle id, 
   expect(normalize(sandboxed)).toBe(
     '- button "<self-test home>/home/Library/Application Support/org.habiby.proscenium.selftest/tutorials"',
   );
+});
+
+/**
+ * An Intel Mac takes Stable alone, so its Settings › Updates has no track to choose and no key to give, and
+ * nothing else of it differs. Its trees are read only under Rosetta, at a
+ * stable tag or a private T2 run, so one left behind by a change to the Apple
+ * silicon tree was found only at a stable tag, which it stopped.
+ * Held here, on every push, against its Apple silicon sibling.
+ */
+function onAnIntelMac(tree: string): string {
+  const lines = tree.split("\n");
+  const kept: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*- button "Track: [^"]+" \[haspopup\]$/.test(lines[i])) continue;
+    if (
+      /^\s*- paragraph$/.test(lines[i]) &&
+      /^\s*- button "Have a key\?"$/.test(lines[i + 1] ?? "")
+    ) {
+      i++;
+      continue;
+    }
+    kept.push(lines[i]);
+  }
+  return kept.join("\n");
+}
+
+describe("the Intel slice's trees", () => {
+  const native = join(import.meta.dir, "aria", "native");
+  const intel = readdirSync(native).filter((f) => f.endsWith("-on-an-intel-mac.yml"));
+
+  test("there are some to hold", () => {
+    expect(intel.length).toBeGreaterThan(0);
+  });
+
+  for (const file of intel)
+    test(`${file} is its Apple silicon tree without the track and the key`, () => {
+      const sibling = file.replace("-on-an-intel-mac", "");
+      expect(readFileSync(join(native, file), "utf8")).toBe(
+        onAnIntelMac(readFileSync(join(native, sibling), "utf8")),
+      );
+    });
 });

@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { paginateBackMatter, paginateFrontMatter, readPageFile } from "../layout";
+import {
+  castOnPages,
+  frontPageList,
+  paginateBackMatter,
+  paginateFrontMatter,
+  readPageFile,
+} from "../layout";
 import { anonymousFrontMatter, identityOf } from "../pdf/anonymous";
 import type { FrontSheet } from "../pdf/plan";
 import type { ExportFileType } from "../storage/ipc";
@@ -12,11 +18,42 @@ import { ExportPanel, type ExportAction } from "./ExportPanel";
 
 export type { ExportAction } from "./ExportPanel";
 
+/**
+ * The Part picker's sides: each character with lines, as `single` orders
+ * them, and before an actor's first role there, one choice for all the roles
+ * the actor plays, named with their names joined by " / ". `actors` are the
+ * pages' entries; one that plays a single role adds nothing. `actors` in the
+ * result gives each such choice's cue names.
+ */
+export function sidesChoices(
+  single: readonly string[],
+  entries: readonly (readonly string[])[],
+): { characters: string[]; actors: Map<string, string[]> } {
+  const has = new Set(single);
+  const byFirst = new Map<string, string[]>();
+  const actors = new Map<string, string[]>();
+  for (const names of entries) {
+    if (names.length < 2 || !names.some((name) => has.has(name))) continue;
+    const label = names.join(" / ");
+    if (has.has(label)) continue;
+    const first = single.find((name) => names.includes(name)) ?? "";
+    byFirst.set(first, [...(byFirst.get(first) ?? []), label]);
+    actors.set(label, [...names]);
+  }
+  return {
+    characters: single.flatMap((name) => [...(byFirst.get(name) ?? []), name]),
+    actors,
+  };
+}
+
 /** What the writer asked for: File ▸ Export PDF…, Export .docx…, Export
  * .odt… or Print…. The one dialog does them all; the request only decides
  * which is the default. */
 export interface ExportRequest {
-  /** Open on one character's sides rather than the whole script. */
+  /**
+   * Open on one character's sides rather than the whole script, or on one
+   * actor's: their roles joined by " / ", as the Part picker names them.
+   */
   sidesFor: string | null;
   /** Omitted: export. */
   action?: ExportAction;
@@ -83,17 +120,22 @@ export function ExportDialog(props: {
   const [savingLanguage, setSavingLanguage] = useState<ExportAction | null>(null);
   const [languageError, setLanguageError] = useState<string | null>(null);
   const languageSavePending = useRef(false);
+  // Anyone with lines can have sides, heaviest part first; an actor who
+  // plays several roles (docs/app/formatting/formats-and-layout.md#FMT-186)
+  // can have them all in one, named with slashes, just before their first.
+  const { characters, actors } = useMemo(() => {
+    const single = [...ws.castWeights.keys()]
+      .filter((name) => (ws.castWeights.get(name)?.lines ?? 0) > 0)
+      .sort((a, b) => compareByWeight(a, b, ws.castWeights));
+    return sidesChoices(
+      single,
+      castOnPages(frontPageList(ws.frontMatter), ws.castWeights.keys()).map((entry) => entry.names),
+    );
+  }, [ws.castWeights, ws.frontMatter]);
+  const sidesNames = (sidesFor && actors.get(sidesFor)) || sidesFor;
   const layout = useMemo(
-    () => layoutForExport(sidesFor, anonymous),
-    [layoutForExport, sidesFor, anonymous],
-  );
-  // Anyone with lines can have sides, heaviest part first.
-  const characters = useMemo(
-    () =>
-      [...ws.castWeights.keys()]
-        .filter((name) => (ws.castWeights.get(name)?.lines ?? 0) > 0)
-        .sort((a, b) => compareByWeight(a, b, ws.castWeights)),
-    [ws.castWeights],
+    () => layoutForExport(sidesNames, anonymous),
+    [layoutForExport, sidesNames, anonymous],
   );
   // The same pages the renderer draws, for the script and the sides alike.
   const fallbackTitle = ws.layoutMeta.title || ws.scriptTitle;
@@ -160,7 +202,7 @@ export function ExportDialog(props: {
           }
           ws.exportScript({
             ...opts,
-            sidesFor,
+            sidesFor: sidesNames,
             anonymous,
             type: fileType,
             to: action === "print" ? "print" : "file",

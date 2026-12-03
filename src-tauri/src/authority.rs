@@ -10,6 +10,20 @@ use std::hash::{BuildHasher, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+/// A system's error in the app's own words, as every vault command gives one
+/// (lib.rs `estr`): Windows' text is in the writer's language and its numbers
+/// are not Darwin's, and the page reads neither.
+fn said(e: std::io::Error) -> String {
+    #[cfg(windows)]
+    {
+        crate::vault::in_app_words(&e)
+    }
+    #[cfg(not(windows))]
+    {
+        e.to_string()
+    }
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct FolderGrant {
     pub handle: String,
@@ -32,7 +46,7 @@ impl Authority {
     }
     /// Never exposed as an IPC command: callers have established native authority.
     pub fn grant(&self, path: &Path) -> Result<FolderGrant, String> {
-        let path = crate::long_path::canonical(path).map_err(|e| e.to_string())?;
+        let path = crate::long_path::canonical(path).map_err(said)?;
         if !path.is_dir() {
             return Err("the chosen folder is not available".into());
         }
@@ -68,12 +82,11 @@ impl Authority {
 
     pub fn descendant(&self, handle: &str, relative: &str) -> Result<FolderGrant, String> {
         let root = self.resolve(handle)?;
-        let path = crate::vault::resolve_under(&root, relative, "chosen folder")
-            .map_err(|e| e.to_string())?;
+        let path = crate::vault::resolve_under(&root, relative, "chosen folder").map_err(said)?;
         // Both in their plain form, whatever their length: a play's folder
         // past Windows' old limit came back in the `\\?\` form, and was
         // judged outside the Plays folder it is in (long_path.rs).
-        let resolved = crate::long_path::canonical(&path).map_err(|e| e.to_string())?;
+        let resolved = crate::long_path::canonical(&path).map_err(said)?;
         if !resolved.starts_with(&root) {
             return Err("that folder is outside the chosen folder".into());
         }

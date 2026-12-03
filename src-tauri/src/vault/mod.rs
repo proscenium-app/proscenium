@@ -578,7 +578,12 @@ impl LocalFsVault {
         self_writes: Arc<SelfWrites>,
         trash_dir: Option<PathBuf>,
     ) -> std::io::Result<Self> {
-        let root = dunce::canonicalize(&root).unwrap_or(root);
+        // In the plain form, as the folder's grant keeps it (long_path.rs).
+        // dunce alone leaves a Windows path past 260 characters, a network
+        // share and a mapped drive (canonical as its share) in the `\\?\`
+        // form; the page took that root for the Plays folder, and no play in
+        // it matched the folder's grant, so none of them opened.
+        let root = crate::long_path::canonical(&root).unwrap_or(root);
         // Never resurrect a vault on a path that no longer exists — otherwise a
         // deleted last-opened folder would be silently recreated as an empty
         // skeleton on auto-reopen instead of failing back to the empty state.

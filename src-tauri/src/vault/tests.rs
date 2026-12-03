@@ -42,14 +42,21 @@ fn imported_binary_original_is_exact_and_create_only() {
 
 /// A native reproduction of the race: the other writer waits
 /// for the real temp file, after the original hash check, then changes the file.
+///
+/// The other writer watches until the production write returns, with a long
+/// guard against a hang. A fixed ten seconds was too short on a Windows host
+/// whose disk was slow, where the 32 MiB write alone took seven seconds:
+/// the check went red there with the race itself never wrong.
 #[test]
 fn an_external_edit_after_the_hash_check_is_never_discarded() {
     let (dir, vault) = new_vault();
     std::fs::write(dir.path().join("race.fountain"), b"BASE").unwrap();
     let root = dir.path().to_path_buf();
+    let written = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let returned = Arc::clone(&written);
     let other = std::thread::spawn(move || {
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while Instant::now() < deadline {
+        let deadline = Instant::now() + Duration::from_secs(300);
+        while Instant::now() < deadline && !returned.load(std::sync::atomic::Ordering::SeqCst) {
             if std::fs::read_dir(&root).unwrap().flatten().any(|entry| {
                 entry
                     .file_name()
@@ -70,6 +77,7 @@ fn an_external_edit_after_the_hash_check_is_never_discarded() {
             Some(&sha256_hex(b"BASE")),
         )
         .unwrap();
+    written.store(true, std::sync::atomic::Ordering::SeqCst);
     other.join().unwrap();
     assert!(matches!(out, WriteOutcome::Collision { .. }));
     assert_eq!(
@@ -1028,4 +1036,36 @@ fn a_listing_through_another_spelling_of_its_folder_stays_inside_the_plays_folde
         .collect();
     assert_eq!(nested, ["Tide/Notes/Ideas.md"]);
     assert!(listed.iter().chain(&nested).all(|p| !p.starts_with('/')));
+}
+
+/// A Plays folder past Windows' old limit opens with its root in the plain
+/// form its grant keeps, so a play in it is found below the grant and opens
+/// (long_path.rs). dunce alone gave the root back as `\\?\C:\…`, the page took
+/// that for the Plays folder, and no play in it matched the folder's grant.
+#[cfg(windows)]
+#[test]
+fn a_long_plays_folder_opens_in_the_form_its_grant_keeps() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut plays = crate::long_path::canonical(tmp.path()).unwrap();
+    while plays.to_string_lossy().chars().count() < 300 {
+        plays.push("Сочинения и пьесы");
+    }
+    std::fs::create_dir_all(plays.join("Lear")).unwrap();
+    let authority = crate::authority::Authority::default();
+    let grant = authority.grant(&plays).unwrap();
+    let vault = LocalFsVault::open(plays.clone(), Arc::new(SelfWrites::default()), None).unwrap();
+    assert_eq!(vault.root().to_string_lossy(), grant.path);
+    assert!(!grant.path.starts_with(r"\\?\"), "{}", grant.path);
+    // The page asks for a play's folder below the root it was given.
+    let lear = authority.descendant(&grant.handle, "Lear").unwrap();
+    assert!(Path::new(&lear.path).starts_with(vault.root()));
+    let play = LocalFsVault::open(
+        PathBuf::from(&lear.path),
+        Arc::new(SelfWrites::default()),
+        None,
+    )
+    .unwrap();
+    assert_eq!(play.root().to_string_lossy(), lear.path);
+    play.write("Lear.fountain", b"KING LEAR", None).unwrap();
+    assert_eq!(play.read("Lear.fountain").unwrap(), b"KING LEAR");
 }

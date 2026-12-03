@@ -52,6 +52,31 @@
 .castview__list > .castcard:first-child {
   border-top: none;
 }
+/* One actor's roles (docs/app/formatting/formats-and-layout.md#FMT-186): a
+   quiet line over their rows, the rows inset behind a hairline. */
+.castactor {
+  border-top: 0.5px solid var(--rule);
+  padding-top: var(--s-3);
+}
+.castview__list > .castactor:first-child {
+  border-top: none;
+}
+.castactor__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-4);
+  padding: 0 var(--s-5);
+  font-size: var(--t-mini);
+  color: var(--ink-2);
+}
+.castactor > .castcard {
+  margin-left: var(--s-5);
+  border-left: 0.5px solid var(--rule);
+}
+.castactor__head + .castcard {
+  border-top: none;
+}
 .castcard__fields {
   display: flex;
   gap: var(--s-4);

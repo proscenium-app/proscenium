@@ -715,6 +715,57 @@ span.formatting-icon {
   color: var(--oxide);
 }
 
+/* A stage direction right under a speech that reads as part of it
+   (docs/app/writing/editor-ux.md#EDIT-219): marked on the page, with Join to
+   Speech in the margin beside it. The page's own inks, which stay a lit
+   sheet's in the dark theme, so the words keep their contrast on the paper. Absolutely placed at its static position
+   and moved out to the left, so it takes no room on the line and moves no wrap
+   or page break, as the page-break handle does. */
+.play-page .pl-stray-speech-line {
+  background: var(--track);
+  box-shadow: -0.35rem 0 0 var(--track);
+}
+.pl-stray-speech {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  transform: translateX(calc(-100% - 0.6rem));
+  padding: 0.05rem 0.15rem 0.05rem 0.4rem;
+  border: 1px dashed var(--ash);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--t-label);
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1.2;
+  text-transform: none;
+  white-space: nowrap;
+  user-select: none;
+  z-index: 2;
+}
+/* Behind a sheet the script takes no clicks, and a sheet's edge could cut the
+   tag's button in two: it waits, with the line's tint, until the sheet closes. */
+:root:has(.modal-scrim) .pl-stray-speech {
+  visibility: hidden;
+}
+.pl-stray-speech__join {
+  min-height: 24px;
+  border: none;
+  border-radius: 999px;
+  background: var(--track);
+  color: var(--ink);
+  font: inherit;
+  padding: 0.1rem 0.5rem;
+  cursor: pointer;
+}
+.pl-stray-speech__join:hover,
+.pl-stray-speech__join:focus-visible {
+  background: var(--hover-strong);
+}
+
 /* Omitted content — collapsed, muted, never discarded. */
 .play-page .pl-boneyard {
   white-space: pre-wrap;
@@ -1037,6 +1088,38 @@ span.formatting-icon {
 }
 .comment-card.is-doomed {
   border-color: var(--bad-border);
+}
+/* A card zooms with the page once the page is zoomed in
+   (docs/app/writing/comments.md#COMM-80): `--card-scale` is set on the margin
+   (CommentsMargin.tsx, cardScale in stack.ts), and the card's type and spacing are its
+   tokens times it, so the whole anatomy grows evenly. The feed is a pane and
+   keeps the chrome's sizes: none of this reaches it. */
+.comments-margin {
+  --card-scale: 1;
+  --t-small: calc(12px * var(--ui-scale) * var(--card-scale));
+  --t-mini: calc(11px * var(--ui-scale) * var(--card-scale));
+  --h-badge: calc(20px * var(--ui-scale) * var(--card-scale));
+  --s-1: calc(2px * var(--card-scale));
+  --s-2: calc(4px * var(--card-scale));
+  --s-3: calc(6px * var(--card-scale));
+  --s-4: calc(8px * var(--card-scale));
+}
+.comments-margin .comment-card {
+  padding: calc(9px * var(--card-scale)) calc(11px * var(--card-scale));
+}
+.comments-margin .cthread__head,
+.comments-margin .cthread__replybox,
+.comments-margin .cthread__name,
+.comments-margin .cthread__editrow button {
+  min-height: calc(24px * var(--card-scale));
+}
+.comments-margin .cthread__actions button {
+  width: calc(24px * var(--card-scale));
+  height: calc(24px * var(--card-scale));
+}
+.comments-margin .cthread__actions svg {
+  width: calc(13px * var(--card-scale));
+  height: calc(13px * var(--card-scale));
 }
 @media (prefers-reduced-motion: reduce) {
   /* A card sliding to its new place is motion the writer asked not to see

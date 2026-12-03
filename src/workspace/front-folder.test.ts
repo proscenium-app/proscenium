@@ -8,8 +8,10 @@ import {
   hasPageKeys,
   pageFolderId,
   pageFolderOf,
+  readPageSources,
   withoutPageKeys,
 } from "./front-folder";
+import type { BinderItem } from "./play-file";
 import type { PlayFile } from "./play-file";
 
 const play = (frontMatter?: { folder: string }): PlayFile =>
@@ -105,5 +107,62 @@ describe("a script's pages before the script, kept as files (docs/app/formatting
       contact: ["a@example.com"],
     });
     expect(hasPageKeys(withoutPageKeys(fm))).toBe(false);
+  });
+});
+
+describe("a folder's pages read for the page view (docs/app/formatting/formats-and-layout.md#FMT-169)", () => {
+  const items = [
+    { id: "t", type: "document", path: "Front Matter/Title Page.md" },
+    { id: "c", type: "document", path: "Front Matter/Characters.md" },
+  ] as unknown as BinderItem[];
+
+  it("a held page is its store's words, every other page its file's, an unreadable one empty", async () => {
+    const pages = await readPageSources(
+      [...items, { id: "x", type: "document", path: "Front Matter/Gone.md" } as BinderItem],
+      (id) => (id === "c" ? { content: "MARA" } : undefined),
+      async (path) => {
+        if (path.endsWith("Gone.md")) throw new Error("not down yet");
+        return { content: `file of ${path}` };
+      },
+    );
+    expect(pages.map((p) => [p.id, p.text])).toEqual([
+      ["t", "file of Front Matter/Title Page.md"],
+      ["c", "MARA"],
+      ["x", ""],
+    ]);
+  });
+
+  it("takes the words the store adopted while the other files were read", async () => {
+    // Characters.md is held, and changed from outside: the store adopts the
+    // new words while the Title Page is still being read, as on a PC.
+    let held = "MARA";
+    let finish = (_: { content: string }) => {};
+    const slow = new Promise<{ content: string }>((resolve) => {
+      finish = resolve;
+    });
+    const reading = readPageSources(
+      items,
+      (id) => (id === "c" ? { content: held } : undefined),
+      () => slow,
+    );
+    held = "MARA\n\nZEPHYR";
+    finish({ content: "TITLE" });
+    expect((await reading).map((p) => p.text)).toEqual(["TITLE", "MARA\n\nZEPHYR"]);
+  });
+
+  it("keeps the words of a page the store let go of during the read", async () => {
+    let open = true;
+    let finish = (_: { content: string }) => {};
+    const slow = new Promise<{ content: string }>((resolve) => {
+      finish = resolve;
+    });
+    const reading = readPageSources(
+      items,
+      (id) => (id === "c" && open ? { content: "MARA" } : undefined),
+      (path) => (path.endsWith("Characters.md") ? Promise.reject(new Error("unread")) : slow),
+    );
+    open = false;
+    finish({ content: "TITLE" });
+    expect((await reading).map((p) => p.text)).toEqual(["TITLE", "MARA"]);
   });
 });

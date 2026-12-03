@@ -471,9 +471,11 @@ mod win {
     const PATIENCE: Duration = Duration::from_secs(2);
 
     /// A path as Win32 takes it: wide, terminated, and verbatim when it is an
-    /// absolute drive path, so a name past MAX_PATH reaches its file, as std's
-    /// own calls make sure it does.
-    fn wide(path: &Path) -> io::Result<Vec<u16>> {
+    /// absolute drive path or a network share's (`\\server\share\…` as
+    /// `\\?\UNC\server\share\…`), so a name past MAX_PATH reaches its file,
+    /// as std's own calls make sure it does. A play on a share comes here in
+    /// the plain form, as the vault keeps its root (long_path.rs).
+    pub(super) fn wide(path: &Path) -> io::Result<Vec<u16>> {
         let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
         if wide.contains(&0) {
             return Err(io::Error::new(
@@ -486,9 +488,20 @@ mod win {
             && wide[0] < 0x80
             && wide[1] == u16::from(b':')
             && wide[2] == u16::from(b'\\');
+        // `\\server\…`, never `\\?\…` or `\\.\…`, which are already Win32's own.
+        let share = wide.len() >= 3
+            && wide[0] == u16::from(b'\\')
+            && wide[1] == u16::from(b'\\')
+            && wide[2] != u16::from(b'?')
+            && wide[2] != u16::from(b'.')
+            && wide[2] != u16::from(b'\\');
         if drive && !wide.contains(&u16::from(b'/')) {
             let mut verbatim: Vec<u16> = r"\\?\".encode_utf16().collect();
             verbatim.append(&mut wide);
+            wide = verbatim;
+        } else if share && !wide.contains(&u16::from(b'/')) {
+            let mut verbatim: Vec<u16> = r"\\?\UNC\".encode_utf16().collect();
+            verbatim.extend_from_slice(&wide[2..]);
             wide = verbatim;
         }
         wide.push(0);
@@ -671,6 +684,28 @@ mod win {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A drive path and a share's are both given to Win32 verbatim, so either
+    /// reaches a file past MAX_PATH; one already in Win32's own form is as it was.
+    #[cfg(windows)]
+    #[test]
+    fn a_share_reaches_win32_verbatim_as_a_drive_does() {
+        let said = |p: &str| {
+            let w = win::wide(Path::new(p)).unwrap();
+            String::from_utf16(&w[..w.len() - 1]).unwrap()
+        };
+        assert_eq!(said(r"C:\Plays\Lear"), r"\\?\C:\Plays\Lear");
+        assert_eq!(
+            said(r"\\server\share\Plays\Lear"),
+            r"\\?\UNC\server\share\Plays\Lear"
+        );
+        assert_eq!(said(r"\\?\C:\Plays\Lear"), r"\\?\C:\Plays\Lear");
+        assert_eq!(
+            said(r"\\?\UNC\server\share\Plays"),
+            r"\\?\UNC\server\share\Plays"
+        );
+        assert_eq!(said(r"\\.\pipe\x"), r"\\.\pipe\x");
+    }
 
     #[test]
     fn exchange_keeps_the_displaced_file_and_new_install_is_exclusive() {

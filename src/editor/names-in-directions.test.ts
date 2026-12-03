@@ -319,6 +319,98 @@ describe("when it fires, and when it never does (docs/app/writing/editor-ux.md#E
     page = run(page, undo);
     expect(line(page)).toBe("A room. Charlie ");
   });
+
+  // A name typed into a direction already written, in front of what follows
+  // it or over a word selected, had its boundary there already: no key
+  // finished it, and it stayed as typed. Leaving the word finishes it.
+  describe("when the caret leaves a name typed in front of a boundary already there", () => {
+    const select = (state: EditorState, from: number, to: number) =>
+      state.apply(state.tr.setSelection(TextSelection.create(state.doc, from, to)));
+    /** The caret taken to the end of the page's last line, as a click or a key would. */
+    const away = (state: EditorState) => at(state, endOf(state, state.doc.childCount - 1));
+
+    it("typed over a word selected at the start of a direction", () => {
+      const page = open("She looks up.\n\nA door.\n");
+      let state = select(page, startOf(page, 0), startOf(page, 0) + 3);
+      state = type(state, "june");
+      expect(line(state)).toBe("june looks up.");
+      state = away(state);
+      expect(line(state)).toBe("JUNE looks up.");
+    });
+
+    it("typed in front of punctuation already there", () => {
+      const page = open("She hands it to .\n\nA door.\n");
+      let state = type(at(page, endOf(page, 0) - 1), "june");
+      state = away(state);
+      expect(line(state)).toBe("She hands it to JUNE.");
+    });
+
+    it("typed at the end of a direction, with no boundary after it", () => {
+      const page = open("She hands it to\n\nA door.\n");
+      let state = type(at(page, endOf(page, 0)), " june");
+      state = away(state);
+      expect(line(state)).toBe("She hands it to JUNE");
+    });
+
+    it("keeps the possessive as typed", () => {
+      const page = open("She takes hat.\n\nA door.\n");
+      let state = type(at(page, startOf(page, 0) + "She takes".length), " june's");
+      state = away(state);
+      expect(line(state)).toBe("She takes JUNE's hat.");
+    });
+
+    it("not while the caret stays in the word, then when it leaves", () => {
+      const page = open("She looks up.\n\nA door.\n");
+      let state = select(page, startOf(page, 0), startOf(page, 0) + 3);
+      state = type(state, "june");
+      state = at(state, startOf(state, 0) + 2);
+      expect(line(state)).toBe("june looks up.");
+      state = away(state);
+      expect(line(state)).toBe("JUNE looks up.");
+    });
+
+    it("never a word that is not a name", () => {
+      const page = open("She sings.\n\nA door.\n");
+      // Typed against the next word: the word is "junesings".
+      const joined = away(type(at(page, startOf(page, 0) + "She ".length), "june"));
+      expect(line(joined)).toBe("She junesings.");
+      // A longer word that begins with a name.
+      const longer = away(type(at(page, startOf(page, 0) + "She".length), " junebug"));
+      expect(line(longer)).toBe("She junebug sings.");
+    });
+
+    it("never a name the writer did not type, whatever the caret does", () => {
+      const page = open("Charlie looks up.\n\nA door.\n");
+      const state = away(at(page, startOf(page, 0) + "Charlie".length));
+      expect(line(state)).toBe("Charlie looks up.");
+    });
+
+    it("never on an undo of the typing", () => {
+      const page = open("She looks up.\n\nA door.\n");
+      let state = select(page, startOf(page, 0), startOf(page, 0) + 3);
+      state = type(state, "june");
+      state = away(run(state, undo));
+      expect(line(state)).toBe("She looks up.");
+    });
+
+    it("is a step of its own, which ⌘Z takes back and declines", () => {
+      const page = open("She looks up.\n\nA door.\n");
+      let state = select(page, startOf(page, 0), startOf(page, 0) + 3);
+      state = away(type(state, "june"));
+      expect(line(state)).toBe("JUNE looks up.");
+      state = run(state, undo);
+      expect(line(state)).toBe("june looks up.");
+      expect(marked(state, CAST_KEPT)).toBe("june");
+    });
+
+    it("leaves Backspace where the caret is to delete as normal", () => {
+      const page = open("She looks up.\n\nA door.\n");
+      let state = select(page, startOf(page, 0), startOf(page, 0) + 3);
+      state = backspace(away(type(state, "june")));
+      expect(line(state)).toBe("JUNE looks up.");
+      expect(line(state, state.doc.childCount - 1)).toBe("A door");
+    });
+  });
 });
 
 describe("the writer's override (docs/app/writing/editor-ux.md#EDIT-205)", () => {

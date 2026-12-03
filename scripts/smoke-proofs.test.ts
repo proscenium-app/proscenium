@@ -10,10 +10,16 @@ import { ACTS, ENGINES, actRunsIn, proofEngines } from "./smoke-checks.mjs";
 import {
   PROOF_RUNS,
   checkHash,
+  judgeProof,
+  mergedProofs,
+  onlyOnPC,
+  proofPlan,
+  proofsText,
   proveCommand,
   textHash,
   unproven,
   unprovenInBatch,
+  withProofs,
 } from "./smoke-proofs.mjs";
 
 const check = (name: string, body: string) => ({
@@ -191,5 +197,132 @@ describe("a new or changed check is proven before it lands", () => {
     } finally {
       rmSync(top, { recursive: true, force: true });
     }
+  });
+});
+
+describe("the batch on main proves every landing's checks together, each act once", () => {
+  const acts = [
+    { name: "opening", checks: ["welcome"] },
+    { name: "editor", checks: ["e1", "e2", "e3"] },
+    { name: "spell", checks: ["s1"] },
+    { name: "files another program holds", checks: ["pc1"], engines: ["webview2"] },
+    { name: "webkit alone", checks: ["w1"], engines: ["webkit"] },
+  ];
+  const enginesOf = (act: { engines?: string[] }) => act.engines;
+
+  test("two branches that each add a check to one act: that act is proven once, for both", () => {
+    // Two landings in one batch, each with a check of its own in `editor`.
+    const items = [
+      { kind: "check", name: "e3" },
+      { kind: "check", name: "e1" },
+    ];
+    expect(proofPlan({ items, acts, enginesOf })).toEqual({
+      groups: [{ act: "editor", engines: ["chromium", "webkit"], checks: ["e1", "e3"] }],
+      elsewhere: [],
+      loose: [],
+      gone: [],
+    });
+  });
+
+  test("acts in ACTS' order; a changed snapshot brings the check that holds it; a debt is proven again", () => {
+    const items = [
+      { kind: "check", name: "s1" },
+      { kind: "snapshot", name: "undo-toast", check: "e2" },
+      { kind: "snapshot", name: "new-surface", check: null },
+      { kind: "snapshot", name: "nobody", check: null },
+      { kind: "check", name: "removed since" },
+    ];
+    const p = proofPlan({
+      items,
+      owed: ["e1", "w1", "gone too"],
+      acts,
+      enginesOf,
+      holders: (slug: string) => (slug === "new-surface" ? ["e2", "s1"] : []),
+    });
+    expect(p.groups).toEqual([
+      { act: "editor", engines: ["chromium", "webkit"], checks: ["e1", "e2"] },
+      { act: "spell", engines: ["chromium", "webkit"], checks: ["s1"] },
+      { act: "webkit alone", engines: ["webkit"], checks: ["w1"] },
+    ]);
+    expect(p.loose).toEqual(["nobody"]);
+    expect(p.gone).toEqual(["removed since", "gone too"]);
+  });
+
+  test("a check of an act only the real Windows app runs is not the Mac's to prove", () => {
+    const items = [{ kind: "check", name: "pc1", engines: ["webview2"] }];
+    const p = proofPlan({ items, acts, enginesOf });
+    expect(p.groups).toEqual([]);
+    expect(p.elsewhere).toEqual([
+      { act: "files another program holds", engines: ["webview2"], checks: ["pc1"] },
+    ]);
+    // A landing refuses it without its proof, and nothing else (scripts/ops/land.mjs).
+    expect(items.filter(onlyOnPC)).toHaveLength(1);
+    expect(
+      [
+        { kind: "check", name: "e1", engines: ["chromium", "webkit"] },
+        { kind: "check", name: "w1", engines: ["webkit"] },
+        { kind: "check", name: "x" },
+        { kind: "snapshot", name: "s", check: null },
+      ].filter(onlyOnPC),
+    ).toEqual([]);
+  });
+});
+
+describe("what a failed proof is: broken holds the batch, flaky is set aside", () => {
+  const phases = [
+    { label: "loaded", runs: 10 },
+    { label: "clock +1 year", runs: 5 },
+    { label: "as a pass runs", runs: 40 },
+  ];
+  const fail = (engine: string, phase: string, n: number) =>
+    Array.from({ length: n }, () => ({ engine, phase }));
+
+  test("no failure is proven; some failures that came and went are flaky", () => {
+    expect(judgeProof({ failures: [], phases })).toBe("proven");
+    expect(judgeProof({ failures: fail("webkit", "loaded", 3), phases })).toBe("flaky");
+    // Four of five a year ahead in one engine, one in the other: still came and went.
+    const mixed = [...fail("webkit", "clock +1 year", 4), ...fail("chromium", "clock +1 year", 1)];
+    expect(judgeProof({ failures: mixed, phases })).toBe("flaky");
+  });
+
+  test("every run of one condition in one engine is broken: a real failure", () => {
+    expect(judgeProof({ failures: fail("webkit", "clock +1 year", 5), phases })).toBe("broken");
+    expect(judgeProof({ failures: fail("chromium", "as a pass runs", 40), phases })).toBe("broken");
+  });
+});
+
+describe("two copies of the proofs file", () => {
+  const e = (hash: string, provenAt: string) => ({
+    hash,
+    runs: { chromium: PROOF_RUNS, webkit: PROOF_RUNS },
+    snapshots: {},
+    provenAt,
+  });
+
+  test("a run's proofs go onto main as it is now, check by check, sorted", () => {
+    const main = { v: 1, checks: { b: e("old", "2026-11-01"), z: e("z", "2026-11-02") } };
+    const doc = withProofs(main, { b: e("new", "2026-11-27"), a: e("a", "2026-11-27") });
+    expect(Object.keys(JSON.parse(proofsText(doc)).checks)).toEqual(["a", "b", "z"]);
+    expect(doc.checks.b.hash).toBe("new");
+    expect(doc.checks.z.hash).toBe("z");
+    expect(proofsText(doc).endsWith("}\n")).toBe(true);
+  });
+
+  test("a rebase that met both sides keeps every check, and the later proof of one both name", () => {
+    const ours = { v: 1, checks: { a: e("a1", "2026-11-20"), b: e("b1", "2026-11-27") } };
+    const theirs = {
+      v: 1,
+      checks: { a: e("a2", "2026-11-26"), b: e("b2", "2026-11-25"), c: e("c", "2026-11-26") },
+    };
+    const m = mergedProofs(ours, theirs);
+    expect(Object.fromEntries(Object.entries(m.checks).map(([k, v]) => [k, v.hash]))).toEqual({
+      a: "a2",
+      b: "b1",
+      c: "c",
+    });
+    // A tie goes to the commit being replayed.
+    expect(
+      mergedProofs({ checks: { a: e("x", "d") } }, { checks: { a: e("y", "d") } }).checks.a.hash,
+    ).toBe("y");
   });
 });
