@@ -61,6 +61,8 @@ const QUERIES = [
   "usage-by-day",
   "launches-by-day",
   "active-by-day",
+  // Every answer the Worker gave a crash report, by day and reason (docs/engineering/services-and-feedback.md#SERV-292).
+  "crash-answers",
 ];
 const DAY = /^\d{4}-\d\d-\d\d$/;
 /** A build's whole version, the one binding besides the days (?3). */

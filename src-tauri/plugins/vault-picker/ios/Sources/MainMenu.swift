@@ -232,6 +232,21 @@ final class MainMenu {
     return command
   }
 
+  /// F1 to F12 as UIKit names them, for a chord menu.rs writes `f1` to `f12`
+  /// (Change Case's ⇧F3).
+  private static let functionKeys: [String] = [
+    UIKeyCommand.f1, UIKeyCommand.f2, UIKeyCommand.f3, UIKeyCommand.f4,
+    UIKeyCommand.f5, UIKeyCommand.f6, UIKeyCommand.f7, UIKeyCommand.f8,
+    UIKeyCommand.f9, UIKeyCommand.f10, UIKeyCommand.f11, UIKeyCommand.f12,
+  ]
+
+  /// The function key menu.rs writes as `f1` to `f12`, by its number.
+  private static func functionKey(_ key: String) -> String? {
+    guard key.count > 1, key.hasPrefix("f"), let n = Int(key.dropFirst()), (1...12).contains(n)
+    else { return nil }
+    return functionKeys[n - 1]
+  }
+
   private static func input(_ key: String?) -> String? {
     switch key {
     case .none: return nil
@@ -239,7 +254,7 @@ final class MainMenu {
     case "tab"?: return "\t"
     case "up"?: return UIKeyCommand.inputUpArrow
     case "down"?: return UIKeyCommand.inputDownArrow
-    case let key?: return key
+    case let key?: return functionKey(key) ?? key
     }
   }
 
@@ -311,6 +326,8 @@ final class MainMenu {
     case "\t"?: text += "⇥"
     case UIKeyCommand.inputUpArrow?: text += "↑"
     case UIKeyCommand.inputDownArrow?: text += "↓"
+    case let input? where functionKeys.contains(input):
+      text += "F\((functionKeys.firstIndex(of: input) ?? 0) + 1)"
     case let input?: text += input.uppercased()
     case .none: break
     }

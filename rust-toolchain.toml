@@ -12,9 +12,15 @@
 # Windows release is built for x64 and for Arm64 from the same commit. Both
 # iOS targets: the iPad's build is a device's, and every batch with Rust files
 # compiles it for the simulator too, so the iPad cannot fall behind unseen.
+#
+# llvm-tools for the iPad's Xcode 27: its SwiftPM makes a Swift plugin's
+# `@_cdecl` entry point local in the static library, and swift-rs makes it
+# global again only with rustup's llvm-objcopy. Without it a plugin whose entry
+# is not `public` (the dialog plugin's `init_plugin_dialog`) does not link, and
+# swift-rs says so only as a warning.
 [toolchain]
 channel = "1.96.0"
-components = ["clippy", "rustfmt"]
+components = ["clippy", "rustfmt", "llvm-tools"]
 targets = [
   "aarch64-apple-darwin",
   "x86_64-apple-darwin",

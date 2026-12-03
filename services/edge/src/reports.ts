@@ -228,5 +228,6 @@ export async function expireCounts(db: D1Database, now: Date): Promise<void> {
   await db.batch([
     db.prepare("DELETE FROM update_counts WHERE day < ?").bind(day),
     db.prepare("DELETE FROM usage_counts WHERE day < ?").bind(day),
+    db.prepare("DELETE FROM crash_answers WHERE day < ?").bind(day),
   ]);
 }

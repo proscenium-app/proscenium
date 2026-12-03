@@ -30,8 +30,10 @@ import { ElementEntry } from "./element-entry";
 import { AutoDetect, EllipsisFloor } from "./input-rules";
 import { AutoCaps, autoCapsKey } from "./auto-caps";
 import { CastNames, namesInDirectionsOn } from "./names-in-directions";
+import { ScriptCase } from "./script-case";
 import { useOrdinaryWords } from "./use-ordinary-words";
 import { SpeechCues } from "./speech-cues";
+import { SpeechParagraphs } from "./speech-paragraphs";
 import { CharacterAutocomplete } from "./character-autocomplete";
 import { LeaderKey } from "./leader-key";
 import { ElementBar, elementLabel } from "./ElementBar";
@@ -263,7 +265,10 @@ export function PlayEditor({
       EllipsisFloor,
       AutoCaps,
       CastNames,
+      // Script › Change Case and ⇧F3 (docs/app/writing/editor-ux.md#EDIT-221).
+      ScriptCase,
       SpeechCues,
+      SpeechParagraphs,
       CharacterAutocomplete,
       LeaderKey,
       Pagination,
@@ -377,6 +382,12 @@ export function PlayEditor({
     if (editor && autoCapsKey.getState(editor.state)?.on !== autoCaps)
       editor.commands.setAutoCaps(autoCaps);
   }, [editor, autoCaps]);
+
+  // Change Case writes `I` as a capital in an English play alone.
+  useEffect(() => {
+    const storage = editor?.storage as unknown as Record<string, { english?: boolean }> | undefined;
+    if (storage?.changeCase) storage.changeCase.english = /^en\b/i.test(language);
+  }, [editor, language]);
 
   /* Names in the directions (names-in-directions.ts): on where the format asks
      and auto-caps is on, from the binder's cast and the title page's
@@ -610,7 +621,14 @@ export function PlayEditor({
       {editable && !tutorialActive && <FirstRunCard editor={editor} />}
       {/* Comments live beside the page they annotate; the whole list lives in
           the feed pane, which App owns (docs/app/writing/comments.md#COMM-D4, docs/app/writing/comments.md#COMM-D5). */}
-      {editor && <CommentsMargin editor={editor} onMargin={setMargin} onNoRoom={onShowComments} />}
+      {editor && (
+        <CommentsMargin
+          editor={editor}
+          onMargin={setMargin}
+          onNoRoom={onShowComments}
+          zoom={zoom}
+        />
+      )}
       {/* The zoom scales the page's own lengths and type (`--page-scale`,
           formatToCss), never CSS `zoom`, which iPadOS kept from the editor's
           words (docs/app/writing/editor-ux.md#EDIT-196): the page is laid out

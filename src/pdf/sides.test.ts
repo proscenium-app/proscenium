@@ -249,3 +249,51 @@ describe("sidesDoc", () => {
     ]);
   });
 });
+
+describe("sidesDoc for one actor's roles (docs/app/formatting/formats-and-layout.md#FMT-186)", () => {
+  const play = doc(
+    b("sceneHeading", "SCENE 1"),
+    b("character", "THE PILOT"),
+    b("dialogue", "Hold on."),
+    b("character", "MARA"),
+    b("dialogue", "To what?"),
+    b("character", "A SURVEYOR"),
+    b("dialogue", "The valley is wider than the map."),
+    b("character", "THE CLERK (V.O.)"),
+    b("dialogue", "Stamped."),
+    b("sceneHeading", "SCENE 2"),
+    b("character", "JONAH"),
+    b("dialogue", "Nobody here."),
+    b("sceneHeading", "SCENE 3"),
+    b("character", "MARA"),
+    b("dialogue", "Is it you again?"),
+    b("character", "THE CLERK"),
+    b("dialogue", "Always."),
+  );
+
+  test("holds every speech of any role, in script order, under the names joined by slashes", () => {
+    expect(texts(sidesDoc(play, ["THE PILOT", "a surveyor", "THE CLERK"]))).toEqual([
+      "centered:THE PILOT / A SURVEYOR / THE CLERK — SIDES",
+      "sceneHeading:SCENE 1",
+      "character:THE PILOT",
+      "dialogue:Hold on.",
+      "character:MARA",
+      "dialogue:To what?",
+      "character:A SURVEYOR",
+      "dialogue:The valley is wider than the map.",
+      // The actor's own line before is in the sides already: no cue-in.
+      "character:THE CLERK (V.O.)",
+      "dialogue:Stamped.",
+      "sceneHeading:SCENE 3",
+      "character:MARA",
+      "dialogue:Is it you again?",
+      "character:THE CLERK",
+      "dialogue:Always.",
+    ]);
+  });
+
+  test("a set of one is that character's sides exactly", () => {
+    expect(sidesDoc(play, ["THE CLERK"])).toEqual(sidesDoc(play, "THE CLERK"));
+    expect(sidesDoc(play, ["MARA", "MARA"])).toEqual(sidesDoc(play, "mara"));
+  });
+});

@@ -101,7 +101,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { apiOf, appOf, makeProfile, profileDue } from "./app-store-connect.mjs";
 import { holdHostBench } from "./host-bench.mjs";
+import { iosEnv } from "./ios-xcode.mjs";
 import { commandsMissingFrom } from "./ipad/plugin-commands.mjs";
+import { dropStaleSwift } from "./ipad/stale-swift.mjs";
 import { readAltool } from "./release-app-store.mjs";
 import { PROFILE_DIR, load, readProfile, storeIds } from "./release-keychain.mjs";
 
@@ -115,6 +117,8 @@ export const IOS_PROFILE = join(PROFILE_DIR, "Proscenium_iPad_App_Store.mobilepr
 const XCODE_PROFILES = join(homedir(), "Library/Developer/Xcode/UserData/Provisioning Profiles");
 const APPLE = join(ROOT, "src-tauri/gen/apple");
 const ARCHIVE = join(APPLE, "build/proscenium_iOS.xcarchive");
+/** Cargo's target folder, as the build hands it to Cargo. */
+const TARGET = process.env.CARGO_TARGET_DIR || join(ROOT, "src-tauri/target");
 /** Files the CLI writes into the committed project on every build, put back after. */
 const WRITTEN = [
   "src-tauri/gen/apple/proscenium_iOS/Info.plist",
@@ -526,6 +530,10 @@ async function build() {
   await holdHostBench(`the iPad's ${track} build (scripts/release-ios.mjs)`);
   step("the archive, unsigned");
   rmSync(join(APPLE, "build"), { recursive: true, force: true });
+  // A plugin's Swift built before the toolchain had llvm-objcopy, built again
+  // (scripts/ipad/stale-swift.mjs).
+  const stale = dropStaleSwift(join(TARGET, "aarch64-apple-ios", "release"));
+  if (stale.length) console.log(`  built again, with llvm-objcopy: ${stale.join(", ")}`);
   const config = JSON.stringify({ version, bundle: { iOS: { bundleVersion: number } } });
   try {
     run(
@@ -551,7 +559,8 @@ async function build() {
         "--",
         "--no-default-features",
       ],
-      { cwd: ROOT },
+      // The iPad's Xcode, which has the SDK the App Store asks for (scripts/ios-xcode.mjs).
+      { cwd: ROOT, env: iosEnv() },
     );
   } finally {
     spawnSync("git", ["checkout", "--", ...WRITTEN], { cwd: ROOT, stdio: "ignore" });
@@ -610,7 +619,7 @@ async function build() {
         "-exportOptionsPlist",
         options,
       ],
-      { env: { ...process.env, PATH: systemToolsFirst(process.env.PATH) } },
+      { env: iosEnv({ ...process.env, PATH: systemToolsFirst(process.env.PATH) }) },
     );
     const ipa = readdirSync(exported).find((f) => f.endsWith(".ipa"));
     if (!ipa) fail("the export made no .ipa");

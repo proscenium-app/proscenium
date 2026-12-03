@@ -259,6 +259,50 @@ function writtenBlocks(blocks: BlockNode[]): BlockNode[] {
 }
 
 /**
+ * The blocks with each cue that has no name between two runs of one speech
+ * taken as the paragraph break it shows on the page
+ * (docs/engineering/fountain-model.md#EDIT-217). A cue whose name has been
+ * deleted stays on the page over its speech, so a name typed next goes where
+ * the old one was, and it shows there as an empty line. Written as one, it
+ * ended the speech above in the script, and every paragraph under it read
+ * back as a stage direction: a speaker's three speeches made one by deleting
+ * the names between them came back as one paragraph of speech and two of
+ * directions. So the speech under it goes on from the speech above: two
+ * paragraphs of dialogue are joined by Fountain's two-space line, and a
+ * bracketed or sung line either side carries the speech on with no line
+ * between. A cue with no name after anything else is written as it always
+ * was, an empty line.
+ */
+function speechesGoOn(blocks: BlockNode[]): BlockNode[] {
+  const out: BlockNode[] = [];
+  const inNamedSpeech = (): boolean => {
+    let k = out.length - 1;
+    if (k < 0 || !UNDER_A_CUE.has(out[k].type)) return false;
+    while (k >= 0 && UNDER_A_CUE.has(out[k].type)) k--;
+    return k >= 0 && out[k].type === "character" && hasCueLine(out[k]);
+  };
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    const next = blocks[i + 1];
+    const nameless = block.type === "character" && !hasCueLine(block);
+    if (!nameless || !next || !SPEECH_CONT.has(next.type) || !inNamedSpeech()) {
+      out.push(block);
+      continue;
+    }
+    const prev = out[out.length - 1];
+    if (prev.type === "dialogue" && next.type === "dialogue") {
+      const paragraphBreak: InlineNode = { type: "text", text: "\n\n" };
+      out[out.length - 1] = {
+        ...prev,
+        content: [...(prev.content ?? []), paragraphBreak, ...(next.content ?? [])],
+      };
+      i++;
+    }
+  }
+  return out;
+}
+
+/**
  * One block as its lines. `inSpeech`: it stands in its cue's own block of
  * lines, where a blank line would end the speech, so a lyric's verses are
  * parted there by the empty line that does not.
@@ -522,7 +566,7 @@ function overNoBlock(script: string): string {
 function serializeBody(blocks: BlockNode[], atTop: boolean): string {
   // A block that is not written is not there: the lines around it meet, and
   // a cue over nothing else is a cue with no speech.
-  const written = writtenBlocks(blocks);
+  const written = speechesGoOn(writtenBlocks(blocks));
   const held = heldInSpeech(written);
   const lines = written.map((block, i) => serializeBlock(block, held.has(i)));
   const joined = () => {

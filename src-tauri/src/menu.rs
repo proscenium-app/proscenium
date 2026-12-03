@@ -45,6 +45,13 @@ const FILE: &[Item] = &[
     ("all-plays", "All Plays", Some("CmdOrCtrl+Shift+O")),
     ("", "", None), // separator
     ("save", "Save", Some("CmdOrCtrl+S")),
+    // docs/app/organizing/workspace-model.md#WORK-95. A PC's Ctrl+Shift+S is
+    // Scene Heading's, so Save As has no entry in PC_KEYS.
+    ("save-as", "Save As…", Some("CmdOrCtrl+Shift+S")),
+    // docs/app/keeping-work/storage-and-file-format.md#STOR-203: the script as it is now, kept.
+    ("save-draft", "Save Draft…", None),
+    // docs/app/keeping-work/storage-and-file-format.md#STOR-208.
+    ("rename-play", "Rename Play…", None),
     ("reveal", "Reveal in Finder", None),
     ("", "", None),
     ("export-pdf", "Export PDF…", Some("CmdOrCtrl+Shift+E")),
@@ -53,6 +60,8 @@ const FILE: &[Item] = &[
     ("export-odt", "Export .odt…", None),
     // docs/app/formatting/formats-and-layout.md#FMT-171: the script and its pages as one .fountain.
     ("export-fountain", "Export Fountain…", None),
+    // docs/app/keeping-work/storage-and-file-format.md#STOR-199: the whole play as one .zip.
+    ("export-play", "Export Play…", None),
     ("print", "Print…", Some("CmdOrCtrl+P")),
 ];
 
@@ -70,6 +79,10 @@ const SCRIPT: &[Item] = &[
     ("mark-strong", "Bold", Some("CmdOrCtrl+B")),
     ("mark-em", "Italic", Some("CmdOrCtrl+I")),
     ("mark-underline", "Underline", Some("CmdOrCtrl+U")),
+    // docs/app/writing/editor-ux.md#EDIT-221: sentence case, lower case and
+    // capitals in turn, on the selection or the caret's line. ⇧F3 is the key
+    // word processors give it.
+    ("change-case", "Change Case", Some("Shift+F3")),
     ("", "", None),
     ("line-break", "Line Break", Some("Shift+Enter")),
     ("page-break", "Page Break", Some("CmdOrCtrl+Enter")),
@@ -170,6 +183,7 @@ pub const PC_KEYS: &[(&str, &str)] = &[
     ("mark-strong", "Ctrl+B"),
     ("mark-em", "Ctrl+I"),
     ("mark-underline", "Ctrl+U"),
+    ("change-case", "Shift+F3"),
     ("line-break", "Shift+Enter"),
     ("page-break", "Ctrl+Enter"),
     ("spelling-next", "Ctrl+;"),
@@ -486,9 +500,10 @@ fn ipad_item(
 }
 
 /// An accelerator as UIKit's key commands take it: the key, a character or
-/// `return`, `tab`, `up` or `down`, and its modifiers, `command`, `shift`, `alternate`
-/// and `control`. `None` for anything else, which the tests refuse, so no
-/// chord is lost on the way to the iPad.
+/// `return`, `tab`, `up`, `down` or a function key `f1` to `f12`, and its
+/// modifiers, `command`, `shift`, `alternate` and `control`. `None` for
+/// anything else, which the tests refuse, so no chord is lost on the way to
+/// the iPad.
 #[cfg(any(target_os = "ios", test))]
 fn ipad_chord(accel: &str) -> Option<(String, Vec<String>)> {
     let mut modifiers = Vec::new();
@@ -514,6 +529,14 @@ fn ipad_chord(accel: &str) -> Option<(String, Vec<String>)> {
             "Tab" => "tab".to_string(),
             "Up" => "up".to_string(),
             "Down" => "down".to_string(),
+            // Change Case's ⇧F3 (MainMenu.swift has UIKit's names for them).
+            f if f
+                .strip_prefix('F')
+                .and_then(|n| n.parse::<u8>().ok())
+                .is_some_and(|n| (1..=12).contains(&n)) =>
+            {
+                f.to_lowercase()
+            }
             one if one.chars().count() == 1 => one.to_lowercase(),
             _ => return None,
         });
@@ -603,6 +626,10 @@ mod tests {
         assert_eq!(chord("CmdOrCtrl+-"), ("-".into(), words(&["command"])));
         assert_eq!(chord("CmdOrCtrl+;"), (";".into(), words(&["command"])));
         assert_eq!(chord("CmdOrCtrl+,"), (",".into(), words(&["command"])));
+        assert_eq!(chord("Shift+F3"), ("f3".into(), words(&["shift"])));
+        assert_eq!(chord("F12"), ("f12".into(), words(&[])));
+        assert_eq!(ipad_chord("Shift+F13"), None);
+        assert_eq!(ipad_chord("Shift+Fx"), None);
         assert_eq!(ipad_chord("CmdOrCtrl+Space+X"), None);
         assert_eq!(ipad_chord("CmdOrCtrl+Shift"), None);
     }

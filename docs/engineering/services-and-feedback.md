@@ -371,6 +371,21 @@ This reference covers owned endpoints, service behavior, protection and operatio
   - <a id="SERV-30"></a> **SERV-30** A report is stack traces, never a memory dump (no minidump), since memory
     can hold a play's words.
   - <a id="SERV-31"></a> **SERV-31** It carries no message text and no file path, since either can name a play.
+- <a id="SERV-292"></a> **SERV-292** **Every answer to a crash report is counted.** A report the
+  Worker refuses leaves nothing in Sentry and nothing in the Worker's logs, so
+  a validator that drifted from the app's envelope, a release missing from the
+  admission list or a Sentry outage would lose every crash unseen. The Worker
+  adds one to a row of D1 `crash_answers` (migration 0010) for each request to
+  the crash route that its own rate limit lets through: the UTC day, the HTTP
+  status answered and a reason from a closed set (`forwarded`, `content-type`,
+  `too-large`, `envelope`, `event`, `day`, `system`, `exception`, `invalid`,
+  `unreleased`, `sentry-429`, `sentry-5xx`, `sentry-other`, `failed`). The 503
+  while reports are switched off and the limit's own 429 come before the limit
+  and are not counted, so no one address can spend the database's writes, which
+  usage counts and feedback share. Nothing of the copy is held: no
+  version, system or address. A failed count write is swallowed and the answer
+  is unchanged. Rows older than two years go in the daily retention job, and
+  `crash-answers.sql` reads them (CHECKS-D102).
 - <a id="SERV-272"></a> **SERV-272** **A published beta's reports are taken as a release's, and
   counted apart.** A copy reports its whole build version (the version it asks
   for updates with): a release `X.Y.Z`, the same as its package's, or a track
@@ -886,6 +901,7 @@ Dates are UTC `YYYY-MM-DD`, with start inclusive and end exclusive.
 | `usage-by-day.sql` | start, end | Each day's count of every event and property value, by version and track: one feature over time, for the usage page (CHECKS-D105) |
 | `launches-by-day.sql` | start, end | Each day's launches by version, track, channel, chip and macOS: which releases and systems the app is opened on (CHECKS-D105) |
 | `active-by-day.sql` | start, end | Each day's active copies by version, track, platform, chip, system version, channel, period and installed; a period's rows summed over its days are its distinct active copies (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-86, CHECKS-D105) |
+| `crash-answers.sql` | start, end | Every answer the Worker gave a crash report, by day and reason: a refused report is seen, and forwarded ones compare with what Sentry received (SERV-292) |
 
 The scheduled service checks use Cloudflare's D1 query API with a D1 Read
 token. A release's clock reads the two queries it needs through

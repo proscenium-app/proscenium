@@ -31,6 +31,7 @@ import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table
 import { CaretOnFocus } from "../ui/caret-on-focus";
 import { PendingSelection } from "../ui/pending-selection";
 import { FormatInput } from "../ui/format-input";
+import { ChangeCase } from "../ui/change-case";
 import { BarPress } from "./bar-press";
 import { DocumentCaret } from "./caret";
 import { toDoc, toMarkdown, type Node } from "./doc";
@@ -136,6 +137,9 @@ export const PROSE_EXTENSIONS = [
   aligned(TableCell),
   // A click is never undone by an update arriving with it (docs/app/writing/editor-ux.md#EDIT-211).
   PendingSelection,
+  // ⇧F3 and Script › Change Case, on a document's words as on the script's
+  // (docs/app/writing/editor-ux.md#EDIT-221).
+  ChangeCase,
 ];
 
 export interface ProseEditorProps {
@@ -209,7 +213,7 @@ export function ProseEditor({
   );
   const readAs = useMemo(() => ({ pageFile: !!page }), [page]);
   // A page keeps a line that is set and waiting for words; a document does not.
-  const writeAs = useMemo(() => ({ emptyLines: !!page }), [page]);
+  const writeAs = useMemo(() => ({ emptyLines: !!page, blankRows: !!page }), [page]);
   const values = pageFile?.values;
   /**
    * Which props are this editor's own words coming back (prose-sync.ts): the

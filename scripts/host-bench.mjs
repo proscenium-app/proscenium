@@ -27,6 +27,25 @@ export async function holdHostBench(what) {
 }
 
 /**
+ * The bench for one part of a run, given up when that part is done while the
+ * process goes on: a driver of several heavy parts takes it for each, so a run
+ * waiting behind it waits for one part, not for them all. Returns the
+ * function that gives it up. Anywhere that names no module, nothing waits and
+ * giving up does nothing.
+ */
+export async function takeHostBench(what) {
+  const name = process.env.PROSCENIUM_BENCH_MODULE;
+  if (!name) return () => {};
+  const { holdBench, leaveBench } = await import(pathToFileURL(resolve(ROOT, name)).href);
+  await holdBench(what);
+  return () => {
+    // holdBench gives the bench up when the process exits; this part is done sooner.
+    process.off("exit", leaveBench);
+    leaveBench();
+  };
+}
+
+/**
  * `node scripts/host-bench.mjs "<what>" -- <command…>`: the command, run
  * holding the bench, so a heavy step the pipeline runs directly (cargo's)
  * never shares the host with a native self-test, whose tree reads a heavy

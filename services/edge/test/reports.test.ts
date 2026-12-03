@@ -14,6 +14,7 @@ const migrations = await Promise.all(
     "0006_usage_track.sql",
     "0008_update_kinds.sql",
     "0009_crawler_kind.sql",
+    "0010_crash_answers.sql",
   ].map((f) => Bun.file(new URL(`../migrations/${f}`, import.meta.url)).text()),
 );
 const launch = { name: "app_launched", props: {} };
@@ -382,8 +383,11 @@ test("both kinds of daily counts expire after two years", async () => {
   f.db.run(
     "INSERT INTO update_counts VALUES ('2024-09-17','check','darwin','aarch64','0.9.0','14.6',1)",
   );
+  f.db.run("INSERT INTO crash_answers VALUES ('2024-09-17', 204, 'forwarded', 1)");
+  f.db.run("INSERT INTO crash_answers VALUES ('2026-09-17', 204, 'forwarded', 1)");
   await expireCounts(f.env.DB, new Date("2026-09-18T12:00:00Z"));
   expect(f.db.query("SELECT * FROM update_counts").all()).toHaveLength(0);
+  expect(f.db.query("SELECT day FROM crash_answers").all()).toEqual([{ day: "2026-09-17" }]);
   await expireCounts(f.env.DB, new Date("2028-09-19T12:00:00Z"));
   expect(f.db.query("SELECT * FROM usage_counts").all()).toHaveLength(0);
 });

@@ -129,3 +129,37 @@ export function backPageItems(
 export function frontPageSource(item: BinderItem, text: string): FrontPageSource {
   return { id: item.id, name: titleOf(item), text };
 }
+
+/**
+ * A folder's pages read as the page view prints them: a page an editor holds
+ * as the store knows it (its words, saved or not, are the page's), every other
+ * page from its file, and a file not readable now as a page with nothing on it.
+ *
+ * The store is asked once every file has been read, not before. A page's file
+ * changed from outside is heard while it is open, and two reads then run side
+ * by side: the store's own, which takes the new words, and this one, which a
+ * change heard starts too. Asked first, this one kept the words from before
+ * the change, and where the other files' reads were slower than the store's,
+ * as on a PC, it put them back on the page after the store's new words had
+ * been printed, and nothing printed the change again.
+ */
+export async function readPageSources(
+  items: BinderItem[],
+  held: (id: string) => { content: string } | undefined,
+  read: (path: string) => Promise<{ content: string }>,
+): Promise<FrontPageSource[]> {
+  const files = await Promise.all(
+    items.map(async (item) => {
+      // Held now: what the store holds, in case it lets the page go first.
+      const open = held(item.id);
+      if (open) return open.content;
+      if (!item.path) return "";
+      try {
+        return (await read(item.path)).content;
+      } catch {
+        return "";
+      }
+    }),
+  );
+  return items.map((item, i) => frontPageSource(item, held(item.id)?.content ?? files[i]));
+}

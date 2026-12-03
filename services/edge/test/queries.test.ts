@@ -13,6 +13,7 @@ for (const name of [
   "0007_feedback_version.sql",
   "0008_update_kinds.sql",
   "0009_crawler_kind.sql",
+  "0010_crash_answers.sql",
 ])
   db.exec(await Bun.file(new URL(`../migrations/${name}`, import.meta.url)).text());
 const queries = new Map<string, string>();
@@ -31,6 +32,7 @@ for (const name of [
   "usage-by-day",
   "launches-by-day",
   "active-by-day",
+  "crash-answers",
 ])
   queries.set(name, await Bun.file(new URL(`../queries/${name}.sql`, import.meta.url)).text());
 function query(name: string, ...params: string[]): Record<string, unknown>[] {
@@ -535,4 +537,16 @@ test("a build's copies and feedback for a release's clock, by SQLite's bindings 
   const ids = ask("feedback-by-version", "2026-10-01T14:00:00Z", "2026-10-02T14:00:00Z");
   expect(ids).toEqual([{ id: "a" }, { id: "b" }]);
   expect(JSON.stringify(ids)).not.toContain("Private");
+});
+test("crash-answers reads each day's answers in order, from the start day to before the end day", () => {
+  db.exec("PRAGMA query_only = OFF");
+  db.run("INSERT INTO crash_answers VALUES ('2026-09-17', 400, 'envelope', 2)");
+  db.run("INSERT INTO crash_answers VALUES ('2026-09-17', 204, 'forwarded', 5)");
+  db.run("INSERT INTO crash_answers VALUES ('2026-09-18', 204, 'forwarded', 9)");
+  db.run("INSERT INTO crash_answers VALUES ('2026-09-16', 204, 'forwarded', 1)");
+  expect(query("crash-answers", "2026-09-17", "2026-09-18")).toEqual([
+    { day: "2026-09-17", answer: 204, reason: "forwarded", count: 5 },
+    { day: "2026-09-17", answer: 400, reason: "envelope", count: 2 },
+  ]);
+  db.exec("PRAGMA query_only = ON");
 });

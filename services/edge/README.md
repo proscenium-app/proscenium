@@ -340,6 +340,11 @@ explicit HTTP header set. Starting `fetch` with fresh headers alone does not
 prove visitor-address removal: Cloudflare can add them. Tests inspect every
 outbound byte; the live deployment still needs the separate Sentry proof.
 Sentry redirects are never followed. No crash body is saved in D1 or logs.
+Each answer the route gives once its rate limit lets a request through is
+counted by day, status and a reason from a
+closed set in `crash_answers` (migration `0010_crash_answers.sql`), with
+nothing of the copy, so a refused report is seen; a failed count never changes
+the answer (docs/engineering/services-and-feedback.md#SERV-292).
 
 Before enabling `CRASHES_ENABLED`, the maintainer must create the Sentry account, then
 approve the project and its settings: Prevent Storing of IP Addresses on;

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Habiby LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import { crashes, parseEnvelope, CRASH_PATH, MAX_CRASH_BODY, type CrashEnv } from "../src/crashes";
 import { forward, type Connect } from "../src/sentry-forward";
 import { REPORTS } from "../src/reports";
@@ -24,6 +25,7 @@ const env: CrashEnv = {
       return { success: true };
     },
   },
+  DB: undefined as unknown as D1Database,
   RELEASED_VERSIONS_JSON: '["1.0.0"]',
   SENTRY_DSN: `https://${"a".repeat(32)}@o123.ingest.us.sentry.io/123456`,
 };
@@ -350,4 +352,151 @@ test("a published beta's crash reaches Sentry with its whole version as its rele
   objects.delete("admission.json");
   cache.clear();
   expect(sent).toEqual(["1.0.1-beta.2", "1.0.0", "1.0.1"]);
+});
+/** D1's prepare/bind/run over SQLite with the real migration; `fail` makes every write throw. */
+const migration = await Bun.file(
+  new URL("../migrations/0010_crash_answers.sql", import.meta.url),
+).text();
+function counting(fail = false) {
+  const db = new Database(":memory:");
+  db.exec(migration);
+  const D1 = {
+    prepare(sql: string) {
+      return {
+        bind(...args: (string | number)[]) {
+          return {
+            async run() {
+              if (fail) throw new Error("D1 is down");
+              db.query(sql).run(...args);
+              return { success: true };
+            },
+          };
+        },
+      };
+    },
+  } as unknown as D1Database;
+  const rows = () =>
+    db.query("SELECT day, answer, reason, count FROM crash_answers ORDER BY answer, reason").all();
+  return { env: { ...env, DB: D1 } as CrashEnv, rows };
+}
+test("every answer to a crash report is counted by day, status and reason (docs/engineering/services-and-feedback.md#SERV-292)", async () => {
+  const ok = async () => 200;
+  const cases: [string, number, (e: CrashEnv) => Promise<Response>][] = [
+    ["forwarded", 204, (e) => crashes(request(), e, now, ok, source)],
+    [
+      "content-type",
+      400,
+      (e) =>
+        crashes(
+          new Request(REPORTS + CRASH_PATH, { method: "POST", body: sample }),
+          e,
+          now,
+          ok,
+          source,
+        ),
+    ],
+    [
+      "too-large",
+      413,
+      (e) => crashes(request(new Uint8Array(MAX_CRASH_BODY + 1)), e, now, ok, source),
+    ],
+    ["envelope", 400, (e) => crashes(request(encoder.encode(sample + "{}\n")), e, now, ok, source)],
+    [
+      "event",
+      400,
+      (e) => crashes(request(altered((ev) => (ev.release = "4.0"))), e, now, ok, source),
+    ],
+    ["day", 400, (e) => crashes(request(altered((ev) => ev.timestamp++)), e, now, ok, source)],
+    [
+      "system",
+      400,
+      (e) => crashes(request(altered((ev) => (ev.tags.os = "15.6.1"))), e, now, ok, source),
+    ],
+    [
+      "exception",
+      400,
+      (e) =>
+        crashes(
+          request(altered((ev) => (ev.exception.values[0].type = "Secret"))),
+          e,
+          now,
+          ok,
+          source,
+        ),
+    ],
+    ["invalid", 400, (e) => crashes(request(encoder.encode("a\nb\nc\n")), e, now, ok, source)],
+    [
+      "unreleased",
+      400,
+      (e) => crashes(request(altered((ev) => (ev.release = "1.0.1-alpha.57"))), e, now, ok, source),
+    ],
+    ["sentry-429", 429, (e) => crashes(request(), e, now, async () => 429, source)],
+    ["sentry-5xx", 503, (e) => crashes(request(), e, now, async () => 502, source)],
+    ["sentry-other", 400, (e) => crashes(request(), e, now, async () => 403, source)],
+    [
+      "failed",
+      503,
+      (e) =>
+        crashes(
+          request(),
+          e,
+          now,
+          async () => {
+            throw new Error("socket");
+          },
+          source,
+        ),
+    ],
+  ];
+  for (const [reason, answer, run] of cases) {
+    const c = counting();
+    const r = await run(c.env);
+    expect(r.status, reason).toBe(answer);
+    expect(c.rows(), reason).toEqual([{ day: "2026-09-18", answer, reason, count: 1 }]);
+  }
+});
+test("an answer before the rate limit lets a request through is never counted: a flood cannot spend D1's writes", async () => {
+  const ok = async () => 200;
+  const off = counting();
+  const r1 = await crashes(request(), { ...off.env, CRASHES_ENABLED: "false" }, now, ok, source);
+  expect(r1.status).toBe(503);
+  expect(off.rows()).toEqual([]);
+  const limited = counting();
+  const r2 = await crashes(
+    request(),
+    { ...limited.env, CRASH_LIMIT: { limit: async () => ({ success: false }) } },
+    now,
+    ok,
+    source,
+  );
+  expect(r2.status).toBe(429);
+  expect(limited.rows()).toEqual([]);
+});
+test("two of one answer on one day are a count of two", async () => {
+  const c = counting();
+  for (let i = 0; i < 2; i++) await crashes(request(), c.env, now, async () => 200, source);
+  await crashes(request(), c.env, now, async () => 502, source);
+  expect(c.rows()).toEqual([
+    { day: "2026-09-18", answer: 204, reason: "forwarded", count: 2 },
+    { day: "2026-09-18", answer: 503, reason: "sentry-5xx", count: 1 },
+  ]);
+});
+test("a count write that throws, or no database at all, leaves the answer as it was", async () => {
+  const c = counting(true);
+  expect((await crashes(request(), c.env, now, async () => 200, source)).status).toBe(204);
+  expect((await crashes(request(), c.env, now, async () => 429, source)).status).toBe(429);
+  const none = { ...c.env, DB: undefined as never };
+  expect((await crashes(request(), none, now, async () => 200, source)).status).toBe(204);
+});
+test("a wrong path is a 404 and records nothing", async () => {
+  const c = counting();
+  const r = await crashes(
+    new Request(REPORTS + "/api/other/envelope/", { method: "POST" }),
+    c.env,
+    now,
+    async () => 200,
+    source,
+  );
+  expect(r.status).toBe(404);
+  expect(c.rows()).toEqual([]);
 });

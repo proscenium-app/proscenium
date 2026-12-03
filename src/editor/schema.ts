@@ -331,6 +331,25 @@ function caseMark(name: string, dataName: string) {
 export const CastCaps = caseMark("castCaps", "data-cast-caps");
 export const CastKept = caseMark("castKept", "data-cast-kept");
 
+/**
+ * Capitals auto-caps made when a line became one it keeps in capitals (a
+ * Character, an Act, a Scene, a Transition), and the letters they were
+ * (auto-caps.ts, docs/app/writing/editor-ux.md#EDIT-220). The line that
+ * leaves capitals again has them back. It paints nothing and is never written
+ * to the script (the bridge drops it). Nothing reads it back from the
+ * clipboard: text copied out of a cue is pasted in the capitals it shows.
+ */
+export const CapsFrom = Mark.create({
+  name: "capsFrom",
+  inclusive: false,
+  addAttributes() {
+    return { was: { default: "", rendered: false } };
+  },
+  renderHTML() {
+    return ["span", { "data-caps-from": "" }, 0];
+  },
+});
+
 /** The element type names that carry inline content, in keymap-ring order. */
 export const BODY_ELEMENTS = [
   "action",
@@ -380,6 +399,7 @@ export const playExtensions = [
   CommentRangeEnd,
   CastCaps,
   CastKept,
+  CapsFrom,
 ];
 
 /** The same set plus editor behavior (undo/redo). Used by the live editor. */

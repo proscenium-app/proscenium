@@ -93,12 +93,22 @@ function pushText(out: InlineNode[], text: string, marks?: TextNode["marks"]) {
   out.push(marks?.length ? { type: "text", text, marks } : { type: "text", text });
 }
 
+/**
+ * The page's memory of the letters auto-caps replaced (`capsFrom`,
+ * docs/app/writing/editor-ux.md#EDIT-220) is the page's alone: the model never
+ * holds it, so nothing that writes a script or lays out a page meets it.
+ */
+function modelMarks(marks?: TextNode["marks"]): TextNode["marks"] {
+  if (!marks?.some((m) => (m.type as string) === "capsFrom")) return marks;
+  return marks.filter((m) => (m.type as string) !== "capsFrom");
+}
+
 function fromEditorInline(content?: EditorInline[]): InlineNode[] | undefined {
   if (!content) return content as InlineNode[] | undefined;
   const out: InlineNode[] = [];
   for (const node of content) {
     if (node.type === LINE_BREAK) pushText(out, "\n");
-    else if (node.type === "text") pushText(out, node.text, node.marks);
+    else if (node.type === "text") pushText(out, node.text, modelMarks(node.marks));
     else if (node.type === "note") {
       out.push({ ...node, content: fromEditorInline(node.content) });
     } else out.push(node as InlineNode);

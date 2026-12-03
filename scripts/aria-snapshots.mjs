@@ -167,8 +167,13 @@ export function normalize(text) {
       // whichever the burst check before it left. The row, its place and what
       // was changed stay; the check that makes the burst holds its words.
       .replace(/(Changed somewhere else [^"\n]*?· )\d+ saves?\b[^"\n]*/g, "$1<a burst of saves>")
-      // Where the autosave is, which is how long ago the last check typed.
-      .replace(/^(\s*- text: )(?:Saved(?: · <time>)?|Saving…|Editing…)$/gm, "$1<save status>")
+      // Where the autosave is, which is how long ago the last check typed, and
+      // whether a check before pressed Save, which the status answers until the
+      // next word typed (docs/app/keeping-work/storage-and-file-format.md#STOR-201).
+      .replace(
+        /^(\s*- text: )(?:Saved(?: · <time>)?(?: · Proscenium saves as you write)?|Saving…|Editing…)$/gm,
+        "$1<save status>",
+      )
       .replace(/[ \t]+$/gm, ""),
   ).trimEnd();
 }

@@ -419,6 +419,10 @@ A line that opens with `@` it takes for a forced cue, and the `@` is gone from t
 
 ### Round-trip rules & fidelity guarantees
 
+<a id="EDIT-217"></a>
+
+**EDIT-217** **A character line with no name between two runs of one speech is a paragraph break in it.** A cue whose name has been deleted stays on the page over its speech, so a name typed next goes where the old one was ([docs/app/writing/editor-ux.md#EDIT-193](../app/writing/editor-ux.md#EDIT-193)), and the page shows it as an empty line. It was written as one: an empty line, which ends the speech above in the script, so every paragraph under it came back a stage direction (or, in capitals, a cue). A writer who made one speaker's three speeches one by deleting the directions and the names between them saw one speech on the page, and the save held one paragraph of speech and the rest as directions. Now `serialize` takes such a line, after a line of a speech with a named cue and over a line of dialogue or a bracketed line, as the break the page shows: two paragraphs of dialogue are joined by Fountain's two-space line, and a bracketed line either side carries the speech on with no line between. The speech reads back as one, under the first name. A character line with no name after anything else is written as before, an empty line. `src/fountain/speech-paragraphs.test.ts` writes each and reads it back, and reads a speech parted by two-space lines and writes it again byte for byte.
+
 <a id="EDIT-157"></a>
 
 **EDIT-157** The module must satisfy these, and they are the test contract:

@@ -122,6 +122,14 @@ export const SHORTCUTS: Shortcut[] = [
     owner: "editor",
     binding: "Mod-;",
   },
+  // docs/app/writing/editor-ux.md#EDIT-221.
+  {
+    keys: "⇧F3",
+    what: "Change Case — sentence case, lower case, capitals in turn",
+    group: "The script",
+    owner: "editor",
+    binding: "Shift-F3",
+  },
   { keys: "⌘Z / ⌘⇧Z", what: "Undo and Redo", group: "The script", owner: "editor" },
 
   { keys: "⌘⇧E", what: "Export PDF…", group: "The play", owner: "app" },
