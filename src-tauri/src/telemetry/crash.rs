@@ -9,7 +9,7 @@ use std::{
     collections::HashSet,
     fs, io,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Mutex, OnceLock},
 };
 
 pub const KEPT: usize = 20;
@@ -80,10 +80,10 @@ struct Target {
 }
 static TARGET: Mutex<Option<Target>> = Mutex::new(None);
 static PAGE_SEEN: Mutex<Option<HashSet<String>>> = Mutex::new(None);
-fn number(v: u64) -> bool {
+pub(super) fn number(v: u64) -> bool {
     (1..=10_000_000).contains(&v)
 }
-fn symbol_allowed(s: &str) -> bool {
+pub(super) fn symbol_allowed(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 256
         && s.contains("::")
@@ -93,7 +93,7 @@ fn symbol_allowed(s: &str) -> bool {
 /// A Mac's `major.minor` from 14, an iPad's from iPadOS 17, its floor, or
 /// Windows' `10.0.<build>` from 19045, Windows 10 22H2
 /// (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-15).
-fn os_allowed(s: &str) -> bool {
+pub(super) fn os_allowed(s: &str) -> bool {
     if cfg!(windows) {
         return windows_os_allowed(s);
     }
@@ -165,7 +165,48 @@ pub fn set_target(dir: PathBuf, version: String, os: String, arch: String) {
         });
     }
 }
+/// Whether this build names the functions on its stack truly
+/// (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-109). A frame is named
+/// after the symbol found where it ran. A build that carries its own symbols,
+/// as a Mac's does and any build with debug tables, finds the function that
+/// ran. One that does not, as a Windows build without its program database,
+/// finds the nearest symbol it has, which is another function's, and would
+/// name the frame after that, confidently and wrongly. So the build is asked
+/// once to name a private function of its own; one that cannot names no frame.
+pub(super) fn names_hold() -> bool {
+    #[cfg(test)]
+    if let Some(hold) = NAMES_HOLD.with(std::cell::Cell::get) {
+        return hold;
+    }
+    static HOLD: OnceLock<bool> = OnceLock::new();
+    *HOLD.get_or_init(name_check)
+}
+#[cfg(test)]
+thread_local! {
+    /// What [`names_hold`] answers on this thread, in place of the build.
+    pub(super) static NAMES_HOLD: std::cell::Cell<Option<bool>> =
+        const { std::cell::Cell::new(None) };
+}
+/// Whether the frame of this very function is named after it. Private, called
+/// from here alone and never inlined, so it is no symbol a build would carry
+/// for another module's sake: a build that names it names its own functions.
+#[inline(never)]
+fn name_check() -> bool {
+    let mut named = false;
+    let mut seen = 0;
+    backtrace::trace(|frame| {
+        backtrace::resolve_frame(frame, |symbol| {
+            named |= symbol
+                .name()
+                .is_some_and(|n| format!("{n:#}").ends_with("telemetry::crash::name_check"));
+        });
+        seen += 1;
+        !named && seen < 32
+    });
+    named
+}
 fn native_frames() -> Vec<Frame> {
+    let named = names_hold();
     let mut frames = Vec::new();
     backtrace::trace(|frame| {
         backtrace::resolve_frame(frame, |symbol| {
@@ -174,6 +215,7 @@ fn native_frames() -> Vec<Frame> {
             }
             let function = symbol
                 .name()
+                .filter(|_| named)
                 .map(|name| name.to_string())
                 .filter(|s| symbol_allowed(s));
             // No filename(), address(), registers, memory or panic message.
@@ -393,8 +435,25 @@ mod tests {
         *TARGET.lock().unwrap() = None;
         assert!(outcome.is_err());
         let records = read_all(dir.path());
-        assert!(!records.is_empty());
-        let raw = serde_json::to_string(&records[0].1).unwrap();
+        // A build that cannot name its frames, and has no line tables, has
+        // no usable stack, and a crash without one is not kept.
+        assert!(!names_hold() || !records.is_empty());
+        for (_, record) in &records {
+            panic_record_is_pathless(record);
+        }
+        if names_hold() {
+            assert!(records[0].1.frames.iter().any(|f| f
+                .function
+                .as_ref()
+                .is_some_and(|s| s.contains("the_panic_hook"))));
+        } else {
+            assert!(records
+                .iter()
+                .all(|(_, r)| r.frames.iter().all(|f| f.function.is_none())));
+        }
+    }
+    fn panic_record_is_pathless(record: &CrashRecord) {
+        let raw = serde_json::to_string(record).unwrap();
         for forbidden in [
             "could not write",
             "/Users",
@@ -408,10 +467,23 @@ mod tests {
         ] {
             assert!(!raw.contains(forbidden), "{forbidden}");
         }
-        assert!(records[0].1.frames.iter().any(|f| f
-            .function
-            .as_ref()
-            .is_some_and(|s| s.contains("the_panic_hook"))));
+    }
+    /// A Mac build carries its own symbols, debug tables or none: were the
+    /// check to fail there, every Mac report would lose its names unseen.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_mac_build_names_its_own_functions() {
+        assert!(name_check());
+    }
+    #[test]
+    fn a_build_that_cannot_name_its_own_functions_names_no_frame() {
+        NAMES_HOLD.with(|h| h.set(Some(false)));
+        let frames = native_frames();
+        NAMES_HOLD.with(|h| h.set(None));
+        assert!(frames.iter().all(|f| f.function.is_none()), "{frames:?}");
+        if names_hold() {
+            assert!(native_frames().iter().any(|f| f.function.is_some()));
+        }
     }
     #[test]
     fn local_files_are_bounded_and_revalidated_before_any_payload() {

@@ -21,7 +21,7 @@
  */
 import type { FrontMatter } from "../fountain/model";
 import type { FormatSpec } from "../format/spec";
-import { charsPerLine } from "../format/metrics";
+import { cellsPerLine } from "../format/measure";
 import { maxLinesPerPage, textBlockWidthIn } from "../format/spec";
 import { toDoc, toMarkdown, type Node } from "../markdown/doc";
 import { FIELD_PROMPT } from "../markdown/page-fields";
@@ -103,7 +103,7 @@ function gridOf(spec: FormatSpec, mainTop: number): PageGrid {
   const rows = Math.max(1, maxLinesPerPage(spec));
   return {
     rows,
-    cells: charsPerLine(spec, textBlockWidthIn(spec)),
+    cells: cellsPerLine(spec, textBlockWidthIn(spec)),
     mainTop,
     bottom: rows - spec.frontMatter.contactBottomRows,
   };

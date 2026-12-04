@@ -121,5 +121,11 @@ export function installFixture(newPage = false) {
       await call("steadyCaret", { on });
       window.dispatchEvent(new Event("proscenium:system-caret"));
     },
+    // A font off the computer, or every one back, then the page asked
+    // again, as when the window comes forward.
+    __prosceniumFontGone: async (name) => {
+      await call("fontGone", { name: name ?? null });
+      window.dispatchEvent(new Event("proscenium:fonts"));
+    },
   });
 }

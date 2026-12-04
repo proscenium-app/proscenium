@@ -520,6 +520,11 @@ export const ACTS = [
       "formats · designer",
       "formats · unsaved changes and built-ins",
       "formats · move to trash",
+      // Before the Times New Roman check, which changes the play's format and
+      // puts it back only when it passes.
+      "docs/app/formatting/formats-and-layout.md#FMT-198 · Courier breaks at an em dash where the paginator does",
+      "docs/app/formatting/formats-and-layout.md#FMT-196 · every face is offered in its own face and sets the designer's preview; Times New Roman sets the page and the PDF",
+      "docs/app/formatting/formats-and-layout.md#FMT-199 · a font installed on the computer sets the preview, the page and the PDF; gone, its stand-in sets the script and says so",
     ],
   },
   {
@@ -615,14 +620,15 @@ export const ACTS = [
   {
     name: "writes in flight",
     start: "inspector",
-    features: ["storage", "review", "markdown", "workspace"],
-    what: "Writes still out while the writer works on: a slow open, copies kept during a save, Keep this, a restore, a sheet left, an op, a move and a note held behind a write.",
+    features: ["storage", "review", "markdown", "workspace", "diagnostics"],
+    what: "Writes still out while the writer works on: a slow open, copies kept during a save, Keep this, a restore, a sheet left, an op, a move and a note held behind a write, and the report of a read refused.",
     checks: [
       "scripts · a slow open never mixes two scripts",
       "copies kept during a save are readable in Changes",
       "alternate event spelling gates unsaved words and Keep this preserves theirs",
       "versions · a restore lands in the script it was chosen from, or nowhere",
       "saving · a script that cannot be read is logged as one",
+      "errors · a shown error is reported from where it arose, with nothing of the play",
       "sheets · leaving the play keeps a sheet's last words",
       "binder · an op waiting on a slow write never runs in the Plays folder",
       "board · a scene moved while the writer types keeps both",
@@ -634,8 +640,8 @@ export const ACTS = [
   {
     name: "saving",
     start: "inspector",
-    features: ["storage"],
-    what: "Folder access retried, saves refused and retried, and what opening writes.",
+    features: ["storage", "diagnostics"],
+    what: "Folder access retried, saves refused and retried (counted, never reported), and what opening writes.",
     checks: [
       "saving · opening a play saves nothing and keeps no version",
       "folder access can be retried and reauthorised",
@@ -10174,7 +10180,7 @@ export function smokeChecks({ audit, hold }) {
           "\n",
         );
         for (const said of [
-          /Crash reports include stack traces and the kind of failure/,
+          /Crash and error reports include stack traces, the kind of failure, the system’s error number/,
           /Never includes your writing, titles, character names, file names/,
           /discards reports that haven’t been sent/,
         ]) {
@@ -11201,6 +11207,681 @@ export function smokeChecks({ audit, hold }) {
           throw new Error("Smoke House is still listed after Move to Trash");
         await page.keyboard.press("Escape");
         await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+      },
+    },
+    {
+      // A face chosen in the designer sets the preview, the page and the PDF
+      // in it, and the page holds the paginator's lines word for word
+      // (docs/app/formatting/formats-and-layout.md#FMT-196,
+      // docs/app/formatting/formats-and-layout.md#FMT-192,
+      // docs/app/formatting/formats-and-layout.md#FMT-193). The Face menu
+      // offers every face the app carries, each name drawn in its own face,
+      // and each sets the preview in its bundled files under the app's own
+      // name. Times New Roman is drawn from the bundled Liberation Serif,
+      // kerning off. A duplicate of a built-in takes it and the play uses it;
+      // the play is given long speeches of narrow and wide words, bold and
+      // italic among them, so its lines wrap many times, and every line of
+      // the export's preview is a line on the page. The play's own words come
+      // back after, and the format goes to the trash, the play back in
+      // Dramatists Guild — Modern.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-196 · every face is offered in its own face and sets the designer's preview; Times New Roman sets the page and the PDF",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await closeDesigner(page);
+        }
+      },
+      async body(page) {
+        const NAME = "Smoke Serif";
+        const SERIF = "Proscenium Serif";
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+        await page.getByRole("button", { name: "Duplicate “Dramatists Guild — Modern”" }).click();
+        await page.waitForSelector(".designer", { timeout: 10000 });
+        await visible(page, ".designer__page .exportpanel__line", { minWidth: 10, minHeight: 4 });
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.type(NAME);
+
+        // The face, chosen from those the app carries: a built-in's copy
+        // starts in Courier Prime, and the note says how each reaches a PDF
+        // and a word processor. Each face: its name, the page's own name for
+        // its bundled files (Courier Prime's is the format's family), and the
+        // face its note says it is set in.
+        const FACES = [
+          ["Courier Prime", "Courier Prime", /typewriter/],
+          ["Courier New", "Proscenium Mono", /Liberation Mono/],
+          ["Times New Roman", SERIF, /Liberation Serif/],
+          ["Arial", "Proscenium Sans", /Liberation Sans/],
+          ["Georgia", "Proscenium Georgia", /Gelasio/],
+          ["Calibri", "Proscenium Calibri", /Carlito/],
+          ["Cambria", "Proscenium Cambria", /Caladea/],
+        ];
+        const faceButton = page.getByRole("button", { name: /^Face: / });
+        const chosen = async () => (await faceButton.getAttribute("aria-label")).slice(6);
+        if ((await chosen()) !== "Courier Prime")
+          throw new Error(`a copy of a built-in starts in ${await chosen()}`);
+        await faceButton.click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        const offered = await page.evaluate(() =>
+          [...document.querySelectorAll('.menu [role="menuitemradio"]')].map((item) => [
+            item.textContent.trim(),
+            getComputedStyle(item.querySelector("span[style]") ?? item).fontFamily,
+          ]),
+        );
+        // The carried faces first; the computer's fonts follow (the next check).
+        const names = offered.slice(0, FACES.length).map(([name]) => name);
+        if (names.join("|") !== FACES.map(([name]) => name).join("|"))
+          throw new Error(`the Face menu offers ${names.join(", ")}`);
+        for (const [i, [name, family]] of FACES.entries())
+          if (!offered[i][1].includes(family))
+            throw new Error(`${name} is named in ${offered[i][1]}, not in itself`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        // Each face in turn, Times New Roman last: the preview is set in it,
+        // all four of its bundled files drawn, and the note names its face.
+        const SERIF_FACE = FACES.find(([name]) => name === "Times New Roman");
+        const others = FACES.slice(1).filter((face) => face !== SERIF_FACE);
+        for (const [name, family, note] of [...others, SERIF_FACE]) {
+          await faceButton.click();
+          await page.getByRole("menuitemradio", { name, exact: true }).click();
+          await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+          await until(
+            page,
+            `${name} chosen, and the note saying what carries it`,
+            (note) =>
+              new RegExp(note).test(document.querySelector("#dz-face-note")?.textContent ?? ""),
+            note.source,
+          );
+          if ((await chosen()) !== name)
+            throw new Error(`the face shows ${await chosen()} after ${name} was chosen`);
+          await until(
+            page,
+            `the preview set in ${name}'s bundled face`,
+            (family) =>
+              getComputedStyle(
+                document.querySelector(".designer__page .exportpanel__paper"),
+              ).fontFamily.includes(family),
+            family,
+          );
+          const drawn = await page.evaluate(async (family) => {
+            for (const style of ["", "bold ", "italic ", "italic bold "])
+              await document.fonts.load(`${style}12pt "${family}"`);
+            return [...document.fonts].filter(
+              (face) => face.family.replace(/"/g, "") === family && face.status === "loaded",
+            ).length;
+          }, family);
+          if (drawn !== 4) throw new Error(`${drawn} of ${family}'s four files loaded`);
+        }
+
+        await page.keyboard.press("Meta+s");
+        await until(page, "the format to be saved", () =>
+          /Saved as smoke-serif\.json/.test(
+            document.querySelector(".designer__status")?.textContent ?? "",
+          ),
+        );
+        await page.locator(".sheet__foot .btn", { hasText: "Use for This Play" }).click();
+        await until(page, "the play to take the format", () =>
+          document.querySelector(".sheet__foot")?.textContent?.includes("Used for This Play"),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".designer", { state: "detached", timeout: 5000 });
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        await laidOutIn(page, NAME);
+        const words = [
+          "Iced", "tea,", "William", "whatever's", "WWII", "Mmm,", "lit", "illicit", "well-known",
+          "storm—never", "minimum", "jiffy", "quay", "harbour", "lighthouse", "keeper's", "if",
+          "I'll", "mind", "it.", "Twenty-seven", "years", "of", "rain", "on", "slate;", "whose",
+          "kettle?", "MMXXVI", "fill", "ill", "wall", "mummy", "Wimbledon", "—", "a", "I",
+        ];
+        let seed = 11;
+        const pick = () => words[(seed = (seed * 1103515245 + 12345) % 2147483648) % words.length];
+        const sentence = (n) => Array.from({ length: n }, pick).join(" ");
+        const content = [];
+        for (let i = 0; i < 18; i++) {
+          content.push({
+            type: "character",
+            content: [{ type: "text", text: i % 2 ? "JONAH" : "MARA" }],
+          });
+          content.push({
+            type: "dialogue",
+            content: [
+              { type: "text", text: `${sentence(20 + ((i * 13) % 40))} ` },
+              { type: "text", text: sentence(4 + (i % 5)), marks: [{ type: i % 2 ? "em" : "strong" }] },
+              { type: "text", text: ` ${sentence(10 + ((i * 7) % 30))}` },
+            ],
+          });
+          if (i % 3 === 2)
+            content.push({
+              type: "action",
+              content: [{ type: "text", text: sentence(25 + ((i * 5) % 30)) }],
+            });
+        }
+        const original = await page.evaluate((content) => {
+          const editor = document.querySelector(".editor-surface .ProseMirror").editor;
+          const original = editor.getJSON();
+          editor.commands.setContent({ type: "doc", content });
+          return original;
+        }, content);
+        try {
+          await laidOutIn(page, NAME);
+          // The page: the bundled face, kerning off, and its lines as they stand.
+          const onPage = await page.evaluate(async (serif) => {
+            for (const style of ["", "bold ", "italic ", "italic bold "])
+              await document.fonts.load(`${style}12pt "${serif}"`);
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const sheet = getComputedStyle(document.querySelector(".play-page"));
+            const lines = [];
+            const range = document.createRange();
+            const blocks = document.querySelectorAll(
+              '.editor-surface .ProseMirror [data-pl="dialogue"], .editor-surface .ProseMirror [data-pl="action"]',
+            );
+            for (const block of blocks) {
+              const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+              let line = "";
+              let top = null;
+              for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                // The page's own chrome (a page's break, its header) is no word of the script.
+                const chrome = node.parentElement.closest('[contenteditable="false"]');
+                if (chrome && block.contains(chrome)) continue;
+                for (let i = 0; i < node.length; i++) {
+                  range.setStart(node, i);
+                  range.setEnd(node, i + 1);
+                  // The character's own box: the widest of its range's rects.
+                  // At a line's start the real app's WebKit also gives the
+                  // range an empty rect at the end of the line before, so its
+                  // bounding rect would put the character on that line.
+                  const rect = Array.from(range.getClientRects()).reduce(
+                    (box, one) => (one.width > (box?.width ?? 0) ? one : box),
+                    null,
+                  );
+                  if (rect?.height && (top === null || rect.top > top + 4)) {
+                    if (top !== null) lines.push(line);
+                    line = "";
+                    top = rect.top;
+                  }
+                  line += node.data[i];
+                }
+              }
+              if (line) lines.push(line);
+            }
+            return {
+              family: sheet.fontFamily,
+              kerning: sheet.fontKerning,
+              loaded: document.fonts.check(`12pt "${serif}"`),
+              lines: lines.map((text) => text.replace(/\s+/g, " ").trim()),
+            };
+          }, SERIF);
+          if (!onPage.family.includes(SERIF) || onPage.kerning !== "none")
+            throw new Error(`the page is set in ${onPage.family}, kerning ${onPage.kerning}`);
+          if (!onPage.loaded) throw new Error(`the page could not load ${SERIF}`);
+
+          // The paginator's lines, as the export's preview draws them, each
+          // script page brought into view to be drawn.
+          await openFromDocumentMenu(page, /Export PDF/);
+          await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+          await until(
+            page,
+            "the export's preview set in the bundled face",
+            (serif) =>
+              getComputedStyle(
+                document.querySelector(".exportpanel__pane .exportpanel__paper"),
+              ).fontFamily.includes(serif),
+            SERIF,
+          );
+          const keys = await page.evaluate(() =>
+            [...document.querySelectorAll('.exportpanel__pane [data-sheet^="page-"]')].map(
+              (sheet) => sheet.dataset.sheet,
+            ),
+          );
+          const paginated = [];
+          for (const key of keys.slice(0, 8)) {
+            const sheet = page.locator(`.exportpanel__pane [data-sheet="${key}"]`);
+            await sheet.scrollIntoViewIfNeeded();
+            await until(
+              page,
+              `${key} of the export's preview drawn`,
+              (key) =>
+                !!document
+                  .querySelector(`.exportpanel__pane [data-sheet="${key}"]`)
+                  ?.querySelector(".exportpanel__line"),
+              key,
+            );
+            paginated.push(
+              ...(await sheet.evaluate((sheet) =>
+                [...sheet.querySelectorAll(".exportpanel__line")]
+                  .map((line) => line.textContent.replace(/\s+/g, " ").trim())
+                  .filter((text) => text.length >= 24 && /[a-z]/.test(text)),
+              )),
+            );
+          }
+          if (paginated.length < 60)
+            throw new Error(`the export's preview drew ${paginated.length} lines of speech and action`);
+          const shown = new Set(onPage.lines);
+          const missing = paginated.filter((text) => !shown.has(text));
+          if (missing.length) {
+            const lead = missing[0].split(" ").slice(0, 3).join(" ");
+            throw new Error(
+              `${missing.length} of the paginator's ${paginated.length} lines are not lines on the page, the first ${JSON.stringify(missing[0])}; the page has ${JSON.stringify(onPage.lines.filter((text) => text.includes(lead)).slice(0, 2))}`,
+            );
+          }
+
+          // The PDF embeds the face, and no Courier anywhere.
+          const pdf = await exportedPdf(page);
+          const { PDFDocument, PDFDict, PDFName } = await import("pdf-lib");
+          const doc = await PDFDocument.load(pdf.bytes);
+          const embedded = [];
+          for (const [, object] of doc.context.enumerateIndirectObjects()) {
+            if (!(object instanceof PDFDict)) continue;
+            if (String(object.get(PDFName.of("Type"))) !== "/Font") continue;
+            const base = object.get(PDFName.of("BaseFont"));
+            if (base) embedded.push(String(base));
+          }
+          if (!embedded.some((name) => /LiberationSerif/.test(name)))
+            throw new Error(`${pdf.name} embeds ${embedded.join(", ") || "no font"}`);
+          if (embedded.some((name) => /Courier/i.test(name)))
+            throw new Error(`${pdf.name} still embeds ${embedded.join(", ")}`);
+        } finally {
+          if (await page.locator(".exportpanel__body").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          await page.evaluate(
+            (original) =>
+              document.querySelector(".editor-surface .ProseMirror").editor.commands.setContent(original),
+            original,
+          );
+        }
+
+        // The format to the trash: the play goes back to the format it had.
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+        await page.getByRole("button", { name: `More actions for “${NAME}”` }).click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        await page
+          .locator(".menu__item", {
+            hasText: /^Move to (Trash|the Recycle Bin|Proscenium’s Trash)$/,
+          })
+          .click();
+        await until(page, "the Trash toast", () =>
+          /moved to (the Trash|the Recycle Bin|Proscenium’s Trash)/.test(
+            document.querySelector(".toast__title")?.textContent ?? "",
+          ),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await laidOutIn(page, "Dramatists Guild — Modern");
+      },
+    },
+    {
+      // Courier breaks inside a word where its page does
+      // (docs/app/formatting/formats-and-layout.md#FMT-198): before an em dash
+      // that follows a word, never between two that touch or before the
+      // bracket or quotation mark that closes after one, and never inside a
+      // minus. Each case is slid across every column of a speech in the
+      // play's own Courier format, so each break falls at the edge somewhere,
+      // and every line the page draws is a line of the paginator's, as the
+      // export's preview draws it. The play's own words come back after.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-198 · Courier breaks at an em dash where the paginator does",
+      feature: "format",
+      async run(page) {
+        const FORMAT = "Dramatists Guild — Modern";
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        await laidOutIn(page, FORMAT);
+        const tails = [
+          "a storm—never again",
+          "the storm——never again",
+          "going to—) and so",
+          "“going to—” and so",
+          "at -40 below",
+        ];
+        const content = tails.flatMap((tail) =>
+          // Wider than the format's dialogue column (60 cells), so the case meets its edge.
+          Array.from({ length: 64 }, (_, pad) => [
+            { type: "character", content: [{ type: "text", text: "MARA" }] },
+            {
+              type: "dialogue",
+              content: [{ type: "text", text: `${"x".repeat(pad + 1)} ${tail} and on` }],
+            },
+          ]).flat(),
+        );
+        const speeches = content.length / 2;
+        const original = await page.evaluate((content) => {
+          const editor = document.querySelector(".editor-surface .ProseMirror").editor;
+          const original = editor.getJSON();
+          editor.commands.setContent({ type: "doc", content });
+          return original;
+        }, content);
+        try {
+          await laidOutIn(page, FORMAT);
+          const onPage = await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const lines = [];
+            const range = document.createRange();
+            for (const block of document.querySelectorAll(
+              '.editor-surface .ProseMirror [data-pl="dialogue"]',
+            )) {
+              const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+              let line = "";
+              let top = null;
+              for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                // The page's own chrome (a page's break, its header) is no word of the script.
+                const chrome = node.parentElement.closest('[contenteditable="false"]');
+                if (chrome && block.contains(chrome)) continue;
+                for (let i = 0; i < node.length; i++) {
+                  range.setStart(node, i);
+                  range.setEnd(node, i + 1);
+                  // The character's own box: the widest of its range's rects.
+                  // At a line's start the real app's WebKit also gives the
+                  // range an empty rect at the end of the line before, so its
+                  // bounding rect would put the character on that line.
+                  const rect = Array.from(range.getClientRects()).reduce(
+                    (box, one) => (one.width > (box?.width ?? 0) ? one : box),
+                    null,
+                  );
+                  if (rect?.height && (top === null || rect.top > top + 4)) {
+                    if (top !== null) lines.push(line);
+                    line = "";
+                    top = rect.top;
+                  }
+                  line += node.data[i];
+                }
+              }
+              if (line) lines.push(line);
+            }
+            return lines.map((text) => text.replace(/\s+/g, " ").trim()).filter(Boolean);
+          });
+          if (onPage.length < speeches)
+            throw new Error(`the page drew ${onPage.length} lines of ${speeches} speeches`);
+
+          await openFromDocumentMenu(page, /Export PDF/);
+          await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+          const keys = await page.evaluate(() =>
+            [...document.querySelectorAll('.exportpanel__pane [data-sheet^="page-"]')].map(
+              (sheet) => sheet.dataset.sheet,
+            ),
+          );
+          const paginated = new Set();
+          for (const key of keys) {
+            const sheet = page.locator(`.exportpanel__pane [data-sheet="${key}"]`);
+            await sheet.scrollIntoViewIfNeeded();
+            await until(
+              page,
+              `${key} of the export's preview drawn`,
+              (key) =>
+                !!document
+                  .querySelector(`.exportpanel__pane [data-sheet="${key}"]`)
+                  ?.querySelector(".exportpanel__line"),
+              key,
+            );
+            for (const text of await sheet.evaluate((sheet) =>
+              [...sheet.querySelectorAll(".exportpanel__line")].map((line) =>
+                line.textContent.replace(/\s+/g, " ").trim(),
+              ),
+            ))
+              paginated.add(text);
+          }
+          // The case this holds: a line the paginator starts with the dash.
+          if (![...paginated].some((text) => text.startsWith("—")))
+            throw new Error(
+              `no line of the paginator's starts with an em dash, of ${paginated.size} in ${keys.length} pages: ${JSON.stringify([...paginated].filter((t) => t.includes("storm")).slice(0, 4))}; the page: ${JSON.stringify(onPage.filter((t) => t.includes("storm")).slice(0, 4))}`,
+            );
+          const missing = onPage.filter((text) => !paginated.has(text));
+          if (missing.length)
+            throw new Error(
+              `${missing.length} of the page's ${onPage.length} lines are not the paginator's, the first ${JSON.stringify(missing[0])}`,
+            );
+        } finally {
+          if (await page.locator(".exportpanel__body").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          await page.evaluate(
+            (original) =>
+              document.querySelector(".editor-surface .ProseMirror").editor.commands.setContent(original),
+            original,
+          );
+        }
+        await laidOutIn(page, FORMAT);
+      },
+    },
+    {
+      // A font installed on the computer sets the designer's preview, the
+      // page and the PDF, measured from its own files and drawn under the
+      // app's own name; taken off the computer, the script is set in the
+      // carried face its format names to stand in for it, and the status bar
+      // and the export sheet say so
+      // (docs/app/formatting/formats-and-layout.md#FMT-199,
+      // docs/app/formatting/formats-and-layout.md#FMT-202,
+      // docs/app/formatting/formats-and-layout.md#FMT-203). The Face menu
+      // lists the computer's fonts under "On this computer", after the faces
+      // the app carries, none of those twice; a family that cannot set a
+      // script is listed, dimmed, with why. Verdana is on every Mac and PC
+      // (in a browser, the in-memory vault's computer draws it from
+      // Liberation Sans). A duplicate of a built-in takes it and the play
+      // uses it; the font goes and comes back, and the format goes to the
+      // trash, the play back in Dramatists Guild — Modern.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-199 · a font installed on the computer sets the preview, the page and the PDF; gone, its stand-in sets the script and says so",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await page.evaluate(() => window.__prosceniumFontGone(null));
+          await closeDesigner(page);
+          if (await page.locator(".exportpanel__body").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+        }
+      },
+      async body(page) {
+        const NAME = "Smoke Installed";
+        const FONT = "Verdana";
+        const REFUSED =
+          /^(Licence forbids embedding|Bitmaps only|Variable font|No regular style|Name not supported)$/;
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+        await page.getByRole("button", { name: "Duplicate “Dramatists Guild — Modern”" }).click();
+        await page.waitForSelector(".designer", { timeout: 10000 });
+        await visible(page, ".designer__page .exportpanel__line", { minWidth: 10, minHeight: 4 });
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.type(NAME);
+
+        // The menu: the carried faces, then the computer's fonts.
+        const faceButton = page.getByRole("button", { name: /^Face: / });
+        await faceButton.click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        const menu = await until(page, "the computer's fonts in the Face menu", () => {
+          const items = [
+            ...document.querySelectorAll(".menu [role='menuitemradio'], .menu .menu__section"),
+          ];
+          if (!items.some((item) => item.textContent === "On this computer")) return null;
+          return items.map((item) =>
+            item.matches(".menu__section")
+              ? { section: item.textContent }
+              : {
+                  name: item.querySelector(".menu__label")?.textContent.trim(),
+                  why: item.querySelector(".menu__trail")?.textContent.trim(),
+                  disabled: item.disabled,
+                },
+          );
+        });
+        const at = menu.findIndex((row) => row.section === "On this computer");
+        const carried = menu.slice(0, at).map((row) => row.name);
+        if (carried.length !== 7 || carried.some((name) => !name))
+          throw new Error(`the carried faces come first: ${JSON.stringify(menu.slice(0, at))}`);
+        const fonts = menu.slice(at + 1).filter((row) => row.name);
+        const font = fonts.find((row) => row.name === FONT);
+        if (!font || font.disabled || font.why)
+          throw new Error(`${FONT} is offered as ${JSON.stringify(font)}`);
+        const twice = fonts.filter((row) =>
+          carried.some((name) => name.toLowerCase() === row.name.toLowerCase()),
+        );
+        if (twice.length)
+          throw new Error(`the menu offers a carried face again: ${JSON.stringify(twice)}`);
+        const refused = fonts.filter((row) => row.disabled);
+        if (!refused.length) throw new Error("no font this computer has is refused, with why");
+        const unsaid = refused.filter((row) => !REFUSED.test(row.why ?? ""));
+        if (unsaid.length)
+          throw new Error(`fonts refused without why: ${JSON.stringify(unsaid.slice(0, 3))}`);
+        const quiet = fonts.filter((row) => !row.disabled && row.why);
+        if (quiet.length)
+          throw new Error(`fonts offered with a why: ${JSON.stringify(quiet.slice(0, 3))}`);
+
+        // Chosen: read, measured, and the preview set in it under the app's name.
+        await page.getByRole("menuitemradio", { name: FONT, exact: true }).click();
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        await until(
+          page,
+          `${FONT} read, and the note saying where it is set`,
+          (font) =>
+            (document.querySelector("#dz-face-note")?.textContent ?? "") ===
+            `On this computer only. Where ${font} isn't installed, the script is set in Times New Roman.`,
+          FONT,
+          15000,
+        );
+        const label = async (name) =>
+          (
+            await page
+              .getByRole("button", { name: new RegExp(`^${name}: `) })
+              .getAttribute("aria-label")
+          ).slice(name.length + 2);
+        if ((await label("Face")) !== FONT)
+          throw new Error(`the face shows ${await label("Face")}`);
+        if ((await label("Elsewhere, set in")) !== "Times New Roman")
+          throw new Error(`elsewhere, the script is set in ${await label("Elsewhere, set in")}`);
+        const drawnIn = await until(page, "the preview set in the font's own files", () => {
+          const family = getComputedStyle(
+            document.querySelector(".designer__page .exportpanel__paper"),
+          ).fontFamily;
+          return /"?(Proscenium Installed \d+)"?/.exec(family)?.[1] ?? null;
+        });
+        const drawn = await page.evaluate(async (family) => {
+          for (const style of ["", "bold ", "italic ", "italic bold "])
+            await document.fonts.load(`${style}12pt "${family}"`);
+          return [...document.fonts].filter(
+            (face) => face.family.replace(/"/g, "") === family && face.status === "loaded",
+          ).length;
+        }, drawnIn);
+        if (drawn !== 4) throw new Error(`${drawn} of ${FONT}'s four styles loaded`);
+
+        await page.keyboard.press("Meta+s");
+        await until(page, "the format to be saved", () =>
+          /Saved as smoke-installed\.json/.test(
+            document.querySelector(".designer__status")?.textContent ?? "",
+          ),
+        );
+        await page.locator(".sheet__foot .btn", { hasText: "Use for This Play" }).click();
+        await until(page, "the play to take the format", () =>
+          document.querySelector(".sheet__foot")?.textContent?.includes("Used for This Play"),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".designer", { state: "detached", timeout: 5000 });
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+
+        // The page and the PDF, set in the font.
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        await laidOutIn(page, NAME);
+        await until(
+          page,
+          `the page set in ${FONT}'s files`,
+          (family) =>
+            getComputedStyle(document.querySelector(".play-page")).fontFamily.includes(family),
+          drawnIn,
+        );
+        if (await page.locator(".statusbar .chip", { hasText: /^Set in / }).count())
+          throw new Error("the status bar says the font is not set, where it is");
+        await openFromDocumentMenu(page, /Export PDF/);
+        await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+        const pdf = await exportedPdf(page);
+        const { PDFDocument, PDFDict, PDFName } = await import("pdf-lib");
+        const doc = await PDFDocument.load(pdf.bytes);
+        const embedded = [];
+        for (const [, object] of doc.context.enumerateIndirectObjects()) {
+          if (!(object instanceof PDFDict)) continue;
+          if (String(object.get(PDFName.of("Type"))) !== "/Font") continue;
+          const base = object.get(PDFName.of("BaseFont"));
+          if (base) embedded.push(String(base));
+        }
+        if (!embedded.length || embedded.some((name) => /LiberationSerif|Courier/i.test(name)))
+          throw new Error(`${pdf.name} embeds ${embedded.join(", ") || "no font"}, not ${FONT}`);
+
+        // Taken off the computer: the stand-in sets the script, and says so.
+        await page.evaluate((font) => window.__prosceniumFontGone(font), FONT);
+        await until(page, "the status bar to say the script is set in its stand-in", () =>
+          [...document.querySelectorAll(".statusbar .chip")].some(
+            (chip) =>
+              chip.textContent === "Set in Times New Roman" &&
+              /^Set in Times New Roman here: Verdana isn't on this (Mac|PC)\.$/.test(chip.title),
+          ),
+        );
+        await until(page, "the page set in Times New Roman", () => {
+          const family = getComputedStyle(document.querySelector(".play-page")).fontFamily;
+          return family.includes("Proscenium Serif") && !family.includes("Proscenium Installed");
+        });
+        await laidOutIn(page, NAME);
+        await openFromDocumentMenu(page, /Export PDF/);
+        await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+        const hint = await page.locator(".exportpanel__foothint").innerText();
+        if (!/^Set in Times New Roman here: Verdana isn't on this (Mac|PC)\.$/.test(hint))
+          throw new Error(`the export sheet says "${hint}"`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+
+        // Back on the computer: set in it again, and nothing said.
+        await page.evaluate(() => window.__prosceniumFontGone(null));
+        await until(page, `the page set in ${FONT} again`, () =>
+          /Proscenium Installed/.test(
+            getComputedStyle(document.querySelector(".play-page")).fontFamily,
+          ),
+        );
+        await until(
+          page,
+          "the status bar to say nothing of it",
+          () =>
+            ![...document.querySelectorAll(".statusbar .chip")].some((chip) =>
+              /^Set in /.test(chip.textContent),
+            ),
+        );
+
+        // The format to the trash: the play goes back to the format it had.
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+        await page.getByRole("button", { name: `More actions for “${NAME}”` }).click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        await page
+          .locator(".menu__item", {
+            hasText: /^Move to (Trash|the Recycle Bin|Proscenium’s Trash)$/,
+          })
+          .click();
+        await until(page, "the Trash toast", () =>
+          /moved to (the Trash|the Recycle Bin|Proscenium’s Trash)/.test(
+            document.querySelector(".toast__title")?.textContent ?? "",
+          ),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await laidOutIn(page, "Dramatists Guild — Modern");
       },
     },
     {
@@ -22702,6 +23383,9 @@ export function smokeChecks({ audit, hold }) {
         await page.waitForSelector(".play-page", { timeout: 10000 });
         await dismissToasts(page);
         const logged = (await errorCodes()).length;
+        const reports = async () =>
+          (await page.evaluate(() => window.__prosceniumTelemetry())).errorReports ?? [];
+        const reportedBefore = (await reports()).length;
 
         // The file locked: Finder's Locked on a Mac, Read-only on a PC, as each
         // system's vault reports it (vault/mod.rs `refused`).
@@ -22783,6 +23467,12 @@ export function smokeChecks({ audit, hold }) {
             `one refusal, retried, logged ${JSON.stringify(locked)} (T4's error log keeps the code, once)`,
           );
         }
+        // Counted, and never reported: the computer refusing is no fault of the
+        // app's (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-108). The
+        // report would have come with the count, which came.
+        const reported = (await reports()).slice(reportedBefore);
+        if (reported.length)
+          throw new Error(`a refused save was reported as a fault: ${JSON.stringify(reported)}`);
 
         // Refused for another reason: that is news.
         await refuse(said("No space left on device (os error 28)", "No space left on device"));
@@ -22860,6 +23550,79 @@ export function smokeChecks({ audit, hold }) {
             `a script that could not be read was logged as ${codes.join() || "nothing"}`,
           );
         // The open failed, so the script that was open still is.
+        await dismissToasts(page);
+      },
+    },
+    {
+      // Every error the app shows is reported, as a crash is
+      // (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8): by its code,
+      // the stack where it arose as numbers in the bundle, its kind and the
+      // state the app was in. The words the writer was shown name the play
+      // and stay on the page. In the real app the report also names the
+      // command whose refusal it was; the browser's stand-in has no commands.
+      name: "errors · a shown error is reported from where it arose, with nothing of the play",
+      feature: "diagnostics",
+      async run(page) {
+        const second = "Second Draft.fountain";
+        const reports = async () =>
+          (await page.evaluate(() => window.__prosceniumTelemetry())).errorReports ?? [];
+        await dismissToasts(page);
+        const before = (await reports()).length;
+        await page.evaluate(
+          (rel) =>
+            window.__prosceniumGate("read", rel, {
+              fail: "“The Weight of Water/Second Draft.fountain” is in use by another process",
+            }),
+          second,
+        );
+        await page.locator(".binder .binder__label", { hasText: "Second Draft" }).first().click();
+        await until(page, "the refusal", () =>
+          /is in use by another process/.test(document.querySelector(".toast")?.textContent ?? ""),
+        );
+        await page.evaluate(() => window.__prosceniumOpenGates());
+        await eventually(
+          page,
+          async (n) => ((await window.__prosceniumTelemetry()).errorReports ?? []).length > n,
+          before,
+        );
+        const fresh = (await reports()).slice(before);
+        // The browser's stand-in keeps what the page sent; the real app keeps
+        // the record it would send, its page cause apart.
+        const said = fresh.map((r) => ({
+          code: r.code,
+          how: r.how,
+          kind: r.kind ?? r.page?.kind,
+          frames: r.frames ?? r.page?.frames ?? [],
+          command: r.command ?? null,
+          surface: r.surface,
+          play: r.play,
+        }));
+        const shown = said.find((r) => r.code === "E-SCRIPT-OPEN");
+        if (!shown) throw new Error(`no report of the error shown: ${JSON.stringify(said)}`);
+        if (shown.how !== "shown") throw new Error(`the error was reported as ${shown.how}`);
+        if (!["CommandRefused", "Raised", "Error"].includes(shown.kind))
+          throw new Error(`the error was reported as a ${shown.kind}`);
+        if (
+          !shown.frames.length ||
+          !shown.frames.every((f) => Number.isInteger(f.lineno) && Number.isInteger(f.colno))
+        )
+          throw new Error(`the report has no stack of numbers: ${JSON.stringify(shown.frames)}`);
+        if (shown.surface !== "script" || shown.play !== "open")
+          throw new Error(`the report says the app was on ${shown.surface}, play ${shown.play}`);
+        const native = await page.evaluate(() => !!window.__TAURI_INTERNALS__);
+        if (native && shown.command !== "vault_read")
+          throw new Error(`the real app's report names ${shown.command}, not vault_read`);
+        const carried = JSON.stringify(fresh);
+        for (const leak of [
+          "Weight of Water",
+          "Second Draft",
+          ".fountain",
+          "in use",
+          "another process",
+          "/dev",
+          "sample-vault",
+        ])
+          if (carried.includes(leak)) throw new Error(`an error report carries "${leak}": ${carried}`);
         await dismissToasts(page);
       },
     },
@@ -25063,6 +25826,69 @@ async function laidOutIn(page, name) {
     },
     name,
   );
+}
+
+/**
+ * A PDF exported from the open Export panel: Export PDF… pressed, and the
+ * file read back, from the real app's record of what it wrote or, in a
+ * browser, from the download.
+ */
+async function exportedPdf(page) {
+  const native = await page.evaluate(() => !!window.__TAURI_INTERNALS__);
+  if (!native) {
+    await page.evaluate(() => {
+      window.__exportCreateURL = URL.createObjectURL;
+      window.__exportPdf = null;
+      URL.createObjectURL = (blob) => {
+        if (blob.type === "application/pdf") window.__exportPdf = blob;
+        return window.__exportCreateURL(blob);
+      };
+    });
+  }
+  const before = native
+    ? await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("selftest_exported"))
+    : null;
+  let file;
+  try {
+    await page.getByRole("button", { name: "Export PDF…", exact: true }).click();
+    await page.waitForSelector(".sheet", { state: "detached", timeout: 30000 });
+    file = native
+      ? await until(
+          page,
+          "the PDF on disk",
+          (earlier) =>
+            window.__TAURI_INTERNALS__
+              .invoke("selftest_exported")
+              .then((f) => (f && f.base64 !== earlier?.base64 ? f : null)),
+          before,
+          30000,
+        )
+      : await until(
+          page,
+          "the exported PDF",
+          async () => {
+            if (!window.__exportPdf) return null;
+            const all = new Uint8Array(await window.__exportPdf.arrayBuffer());
+            let text = "";
+            for (let i = 0; i < all.length; i += 0x8000)
+              text += String.fromCharCode(...all.subarray(i, i + 0x8000));
+            return { name: "download", base64: btoa(text) };
+          },
+          undefined,
+          30000,
+        );
+  } finally {
+    if (!native) {
+      await page.evaluate(() => {
+        URL.createObjectURL = window.__exportCreateURL;
+        delete window.__exportCreateURL;
+        delete window.__exportPdf;
+      });
+    }
+  }
+  const bytes = Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0));
+  if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") throw new Error(`${file.name} is not a PDF`);
+  return { name: file.name, bytes };
 }
 
 /**

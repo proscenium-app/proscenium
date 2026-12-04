@@ -374,6 +374,7 @@ error_codes! {
     ScriptOpen => "E-SCRIPT-OPEN": "A script in an open play could not be read.",
     PlayMissing => "E-PLAY-MISSING": "A play is not in the Plays folder any more.",
     PlayCreate => "E-PLAY-CREATE": "A new play could not be made.",
+    NameTaken => "E-NAME-TAKEN": "A play or file was not made: one of that name is already there.",
     Save => "E-SAVE": "Words could not be saved.",
     SaveLocked => "E-SAVE-LOCKED": "Words could not be saved: the file, or its folder, is locked in Finder.",
     SavePermission => "E-SAVE-PERMISSION": "Words could not be saved: the Mac's user may not change the folder.",

@@ -6,6 +6,7 @@ import { watcherHealth, type WatchHealth } from "../storage/ipc";
 import { announce } from "../ui/announce";
 import { Chip, WarnIcon } from "../ui";
 import { FRESH, hear } from "./watcher-words";
+import { swallowed } from "../diagnostics/report";
 
 /** File observation is separate from whether the latest save succeeded. */
 export function WatcherStatus({ root }: { root: string | null }) {
@@ -37,7 +38,8 @@ export function WatcherStatus({ root }: { root: string | null }) {
       try {
         const next = await watcherHealth.state();
         if (before === revision) receive(next);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         receive({ root, status: "unavailable" });
       }
     };

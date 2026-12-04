@@ -19,6 +19,7 @@
  * Every character past ASCII is a `\u` escape, so the file is plain ASCII and
  * needs no code page.
  */
+import { faceOf } from "../format/faces";
 import { PAGE_SIZES, linePitchIn, textBlockWidthIn, type ElementAlign } from "../format/spec";
 import { familyNames } from "./fonts";
 import {
@@ -447,9 +448,23 @@ function bodyRtf(doc: WpDocument, g: Geometry): string {
 /* The file                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The one font an .rtf names. A Courier Prime format names its next family,
+ * Courier New, since an .rtf cannot carry a face
+ * (docs/app/formatting/formats-and-layout.md#FMT-154); any other face is
+ * named with the free face it is set in as the alternative
+ * (docs/app/formatting/formats-and-layout.md#FMT-194).
+ */
+function fontTable(spec: WpDocument["spec"]): string {
+  const { primary, fallback } = familyNames(spec);
+  const { document: named } = faceOf(spec);
+  if (named.embeds) return `{\\fonttbl{\\f0\\fmodern\\fprq1\\fcharset0 ${rtfText(fallback)};}}\n`;
+  const pitch = named.pitch === "fixed" ? 1 : 2;
+  return `{\\fonttbl{\\f0\\f${named.generic}\\fprq${pitch}\\fcharset0 ${rtfText(primary)}{\\*\\falt ${rtfText(fallback)}};}}\n`;
+}
+
 export function writeRtf(doc: WpDocument): Uint8Array {
   const { spec } = doc;
-  const { fallback } = familyNames(spec);
   const lang = languageNumber(doc.language);
   const primaryLanguage = doc.language.split("-")[0].toLowerCase();
   const languageProps =
@@ -478,8 +493,10 @@ export function writeRtf(doc: WpDocument): Uint8Array {
     // The format's next family, fixed-pitch: an .rtf cannot carry the first
     // in a form readers use, and a reader without it sets a proportional face
     // whatever the file says to use instead
-    // (docs/app/formatting/formats-and-layout.md#FMT-154).
-    `{\\fonttbl{\\f0\\fmodern\\fprq1\\fcharset0 ${rtfText(fallback)};}}\n` +
+    // (docs/app/formatting/formats-and-layout.md#FMT-154). A Times New Roman
+    // format names Times New Roman, roman and variable, with Liberation Serif
+    // as its alternative (docs/app/formatting/formats-and-layout.md#FMT-194).
+    fontTable(spec) +
     `${stylesheet(doc, g)}\n` +
     `${info}\n{\\*\\generator Proscenium;}\n` +
     `\\paperw${tw(widthIn)}\\paperh${tw(heightIn)}` +

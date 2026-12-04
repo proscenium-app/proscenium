@@ -39,6 +39,194 @@
 }
 
 /*
+ * Liberation Serif 2.1.5, the face a Times New Roman format is set in
+ * (docs/app/formatting/formats-and-layout.md#FMT-189). OFL 1.1, © 2010 Google
+ * Corporation, © 2012 Red Hat, Inc.; license text beside the files in
+ * src/pdf/fonts/LiberationSerif-OFL.txt. The same files the PDF embeds, under
+ * a family name of the app's own, so an installed font of the same name never
+ * stands in and the page measures exactly what the paginator measured (docs/app/formatting/formats-and-layout.md#FMT-192).
+ */
+@font-face {
+  font-family: "Proscenium Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSerif-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSerif-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Serif";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSerif-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Serif";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSerif-BoldItalic.ttf") format("truetype");
+}
+
+/*
+ * The other carried faces (docs/app/formatting/formats-and-layout.md#FMT-D112),
+ * each under a family name of the app's own, as above:
+ * Liberation Mono 2.1.5, the face a Courier New format is set in;
+ * Liberation Sans 2.1.5, the face an Arial format is set in;
+ * Gelasio 1.008, the face a Georgia format is set in;
+ * Carlito 1.103, the face a Calibri format is set in;
+ * Caladea 1.002, the face a Cambria format is set in.
+ * Their licences and copyrights are in REUSE.toml.
+ */
+@font-face {
+  font-family: "Proscenium Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationMono-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationMono-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationMono-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Mono";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationMono-BoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSans-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSans-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSans-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Sans";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSans-BoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Georgia";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Gelasio-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Georgia";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Gelasio-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Georgia";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Gelasio-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Georgia";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Gelasio-BoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Calibri";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Carlito-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Calibri";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Carlito-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Calibri";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Carlito-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Calibri";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Carlito-BoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Cambria";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Caladea-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Cambria";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Caladea-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Cambria";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Caladea-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Cambria";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Caladea-BoldItalic.ttf") format("truetype");
+}
+
+/*
  * ── Design system v2 ──────────────────────────────────────────────────────
  *
  * Apple's structure, Proscenium's palette (docs/engineering/design-system.md#UI-D100). Every

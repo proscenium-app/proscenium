@@ -10,6 +10,7 @@
  *
  * Loaded lazily, like the PDF path, so none of it is in the editor's startup.
  */
+import { faceOf } from "../format/faces";
 import { exporter } from "../storage";
 import { loadPdfFonts } from "../pdf/fonts";
 import { writeDocx } from "./docx";
@@ -24,8 +25,10 @@ export { buildDocument } from "./model";
 export type { WpInput } from "./model";
 
 /**
- * The file, from its model and the faces it embeds (an .rtf embeds none).
- * Pure: the tests call this.
+ * The file, from its model and the faces it embeds (an .rtf embeds none, nor
+ * a document of a face it names without carrying:
+ * docs/app/formatting/formats-and-layout.md#FMT-194). Pure: the tests
+ * call this.
  */
 export function writeScriptDocument(
   type: DocumentType,
@@ -34,7 +37,6 @@ export function writeScriptDocument(
 ): Uint8Array {
   const doc = buildDocument(input);
   if (type === "rtf") return writeRtf(doc);
-  if (!fonts) throw new Error(`An .${type} needs the faces it embeds.`);
   return type === "docx" ? writeDocx(doc, fonts) : writeOdt(doc, fonts);
 }
 
@@ -42,8 +44,12 @@ export async function renderScriptDocument(
   type: DocumentType,
   input: WpInput,
 ): Promise<Uint8Array> {
-  // The Courier Prime files the PDF embeds (docs/app/formatting/formats-and-layout.md#FMT-154).
-  return writeScriptDocument(type, input, type === "rtf" ? null : await loadPdfFonts());
+  // The Courier Prime files the PDF embeds (docs/app/formatting/formats-and-layout.md#FMT-154);
+  // a Times New Roman format's documents carry none
+  // (docs/app/formatting/formats-and-layout.md#FMT-194).
+  const face = faceOf(input.spec);
+  const embeds = type !== "rtf" && face.document.embeds;
+  return writeScriptDocument(type, input, embeds ? await loadPdfFonts(face) : null);
 }
 
 export async function exportScriptDocument(

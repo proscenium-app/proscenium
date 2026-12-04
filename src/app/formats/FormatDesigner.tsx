@@ -48,6 +48,8 @@ import {
   useToast,
 } from "../../ui";
 import { DesignerPreview } from "./DesignerPreview";
+import { FaceField } from "./FaceField";
+import { useInstalledFont } from "./installed-fonts";
 import {
   ELEMENT_LABELS,
   changedParts,
@@ -175,7 +177,12 @@ export function FormatDesigner(props: {
   const nameRef = useRef<HTMLInputElement | null>(null);
   const size = useWindowSize();
 
-  const check = useMemo(() => checkDraft(draft), [draft]);
+  // A font installed on the computer, read and measured once the draft names
+  // it: then the draft is checked again, and the preview set in it
+  // (docs/app/formatting/formats-and-layout.md#FMT-202).
+  const draftFont = useInstalledFont(draft.type.family);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a font measured is a new spec
+  const check = useMemo(() => checkDraft(draft), [draft, draftFont.version]);
   const [lastGood, setLastGood] = useState<FormatSpec>(
     () =>
       check.spec ??
@@ -514,10 +521,19 @@ export function FormatDesigner(props: {
               <h3 id="dz-type" className="seclabel">
                 Type
               </h3>
-              <p className="designer__note">
-                Every format uses Courier Prime, which keeps the page on screen and the printed page
-                the same.
-              </p>
+              {/* The face: one the app carries, or a font installed on this
+                  computer and a carried face to stand in for it
+                  (docs/app/formatting/formats-and-layout.md#FMT-196,
+                  docs/app/formatting/formats-and-layout.md#FMT-199). */}
+              <FaceField
+                family={draft.type.family}
+                font={draftFont}
+                onFamily={(family) =>
+                  edit((d) => {
+                    d.type.family = family;
+                  })
+                }
+              />
               <div className="designer__grid">
                 <NumberField
                   id="dz-type-size"

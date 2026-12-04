@@ -116,6 +116,10 @@
     - heading "Acknowledgments" [level=4]
     - list:
       - listitem: "Courier Prime: the typeface for scripts, by the Courier Prime Project Authors. SIL Open Font License 1.1."
+      - listitem: "Liberation Serif, Sans and Mono: the typefaces for scripts set in Times New Roman, Arial and Courier New, by Google and Red Hat. SIL Open Font License 1.1."
+      - listitem: "Gelasio: the typeface for scripts set in Georgia, by the Gelasio Project Authors. SIL Open Font License 1.1."
+      - listitem: "Carlito: the typeface for scripts set in Calibri, by Łukasz Dziedzic. SIL Open Font License 1.1."
+      - listitem: "Caladea: the typeface for scripts set in Cambria, by Huerta Tipográfica. Apache License 2.0."
       - listitem: "SCOWL: the word list for checking spelling in scripts, by Kevin Atkinson and contributors. The SCOWL license."
       - listitem: "Tauri: the app framework. MIT or Apache 2.0."
       - listitem: "React: the interface. MIT."

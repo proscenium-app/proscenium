@@ -177,6 +177,8 @@ struct Stand {
     accent: Option<Option<String>>,
     /// Whether the system asks for a caret that does not blink.
     caret: Option<bool>,
+    /// Fonts taken off the computer, by lower-case family name (fonts.rs).
+    fonts_gone: std::collections::BTreeSet<String>,
     /// The version of the update a check staged, ready to install. A store
     /// build has no updater to stage one for.
     #[cfg_attr(not(all(desktop, feature = "updater")), allow(dead_code))]
@@ -200,6 +202,9 @@ struct Stand {
     asked: Vec<Value>,
     /// Every page error the page reported, by its name and frame count.
     page_errors: Vec<String>,
+    /// Every handled error the app built a report for, as it would send it
+    /// (telemetry/report.rs), switch or no switch.
+    error_reports: Vec<Value>,
 }
 
 /// The updater's state, where there is an updater. A store build has none: the
@@ -230,6 +235,11 @@ pub fn staged_accent() -> Option<Option<String>> {
 /// The caret setting a check stands in for the system's (caret.rs).
 pub fn staged_caret() -> Option<bool> {
     stand().caret
+}
+
+/// Whether a check has taken a font off the computer (fonts.rs).
+pub fn font_gone(family: &str) -> bool {
+    stand().fonts_gone.contains(&family.to_lowercase())
 }
 
 /// The update a check staged, by version (updates.rs `update_restart`).
@@ -295,6 +305,14 @@ pub fn page_error(name: &str, frames: usize) {
     stand()
         .page_errors
         .push(format!("{name} {frames} frames").trim().to_string());
+}
+
+/// A handled error's report, as the app built it (telemetry/mod.rs).
+pub fn error_reported(report: Value) {
+    let mut stand = stand();
+    if stand.error_reports.len() < 200 {
+        stand.error_reports.push(report);
+    }
 }
 
 /// The quits a check asked, and what became of them.
@@ -530,6 +548,10 @@ pub enum Call {
     SystemAccent { hex: Option<String> },
     /// The system asks, or does not ask, for a caret that does not blink.
     SteadyCaret { on: bool },
+    /// The computer no longer has the font `name`, as when the writer has
+    /// removed it; null puts every one back. The page is told as it is when
+    /// the window comes forward (fixture.mjs).
+    FontGone { name: Option<String> },
     /// The updater's state is `state`, as another build's would be (a store
     /// copy's is `{ kind: "unavailable" }`); answers the state it replaced.
     UpdateState { state: Value },
@@ -811,6 +833,16 @@ pub async fn selftest_fixture(
             stand().caret = Some(on);
             Ok(Value::Null)
         }
+        Call::FontGone { name } => {
+            let mut stand = stand();
+            match name {
+                Some(name) => {
+                    stand.fonts_gone.insert(name.to_lowercase());
+                }
+                None => stand.fonts_gone.clear(),
+            }
+            Ok(Value::Null)
+        }
         // A store build has no updater to stand in for: its state is the
         // store copy's, always, which is the only state a check may ask for.
         #[cfg(not(all(desktop, feature = "updater")))]
@@ -883,6 +915,7 @@ pub async fn selftest_fixture(
                 "queued": queued,
                 "errors": crate::telemetry::shown_errors(&app),
                 "pageErrors": stand.page_errors,
+                "errorReports": stand.error_reports,
             }))
         }
         Call::Menu { id } => {

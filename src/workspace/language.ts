@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** Writing and PDF language, saved per play independently of page format. */
+import { swallowed } from "../diagnostics/report";
 export const DEFAULT_PLAY_LANGUAGE = "en-US";
 
 export type SpellingLanguage = "en-US" | "en-GB";
@@ -30,7 +31,8 @@ export function canonicalLanguage(value: string): string | null {
   if (!code || code.length > 100) return null;
   try {
     return Intl.getCanonicalLocales(code)[0] ?? null;
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }

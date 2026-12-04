@@ -82,6 +82,7 @@ export {
   contentsWidth,
   contentsEntries,
   contentsLines,
+  contentsMeasure,
   listsCast,
   listsContents,
   type ContentsEntry,

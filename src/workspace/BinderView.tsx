@@ -41,6 +41,7 @@ import { BinderMoveSheet } from "./BinderMoveSheet";
 import { CARD_COLORS, ColorChoice } from "./card-colors";
 import { AS_TYPED } from "../ui/as-typed";
 import { expandedKey } from "./play-memory";
+import { swallowed } from "../diagnostics/report";
 
 /** One scene, as the rail shows it. Not a file: it opens, and takes a color, and that is all. */
 export interface BinderScene {
@@ -346,7 +347,8 @@ export function Binder(props: BinderProps) {
     try {
       const raw = localStorage.getItem(expandKey(playTitle));
       return raw ? new Set<string>(JSON.parse(raw) as string[]) : new Set<string>();
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return new Set<string>();
     }
   });
@@ -369,7 +371,8 @@ export function Binder(props: BinderProps) {
   useEffect(() => {
     try {
       localStorage.setItem(expandKey(playTitle), JSON.stringify([...collapsed]));
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* a preference that won't persist still works this session */
     }
   }, [collapsed, playTitle]);

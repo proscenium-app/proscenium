@@ -43,7 +43,8 @@ invisible: the page is the object of attention; chrome recedes.
 
 **PROD-3** The drafting table: warm paper, ink, one oxide-red accent. A physical desk
 with sheets of typescript on it, not a web app. Quiet, precise, craftsmanlike.
-Typewriter monospace (Courier Prime) for script text; unobtrusive system UI
+Typewriter monospace (Courier Prime) for script text, or Times New Roman where a
+format asks for it ([FMT-189](formatting/formats-and-layout.md#FMT-189)); unobtrusive system UI
 type for chrome. The corkboard palette (cream, oxide, ink, sea, moss, amber,
 ash) is established vocabulary.
 

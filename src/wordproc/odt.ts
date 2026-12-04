@@ -14,6 +14,7 @@
  * which keeps an empty act number's separator out too
  * (docs/app/formatting/formats-and-layout.md#FMT-142).
  */
+import { faceOf } from "../format/faces";
 import { PAGE_SIZES, linePitchIn, textBlockWidthIn, type HeaderFooterSpec } from "../format/spec";
 import { FACES, familyNames, type Face, type FontFaces } from "./fonts";
 import {
@@ -96,15 +97,21 @@ function languageAttrs(tag: string): string {
   return western + asian + complex;
 }
 
-function fontDecls(doc: WpDocument): string {
+function fontDecls(doc: WpDocument, embeds: boolean): string {
   const { primary, fallback } = familyNames(doc.spec);
+  const { document: named } = faceOf(doc.spec);
+  const kind = `style:font-family-generic="${named.generic}" style:font-pitch="${named.pitch}"`;
   const uri = (face: Face) =>
     `<svg:font-face-uri xlink:href="${FONT_FILE[face]}" xlink:type="simple"><svg:font-face-format svg:string="truetype"/></svg:font-face-uri>`;
+  // A face the document names and does not carry is declared alone
+  // (docs/app/formatting/formats-and-layout.md#FMT-194).
+  const primaryDecl = `<style:font-face style:name="${esc(primary)}" svg:font-family="'${esc(primary)}'" ${kind}`;
   return (
     `<office:font-face-decls>` +
-    `<style:font-face style:name="${esc(primary)}" svg:font-family="'${esc(primary)}'" style:font-family-generic="modern" style:font-pitch="fixed">` +
-    `<svg:font-face-src>${FACES.map(uri).join("")}</svg:font-face-src></style:font-face>` +
-    `<style:font-face style:name="${esc(fallback)}" svg:font-family="'${esc(fallback)}'" style:font-family-generic="modern" style:font-pitch="fixed"/>` +
+    (embeds
+      ? `${primaryDecl}><svg:font-face-src>${FACES.map(uri).join("")}</svg:font-face-src></style:font-face>`
+      : `${primaryDecl}/>`) +
+    `<style:font-face style:name="${esc(fallback)}" svg:font-family="'${esc(fallback)}'" ${kind}/>` +
     `</office:font-face-decls>`
   );
 }
@@ -482,8 +489,17 @@ function dualXml(
 /* The package                                                          */
 /* ------------------------------------------------------------------ */
 
-export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
+/**
+ * The package. `fonts` are the faces it carries: a Courier Prime format's,
+ * and null for a face a document names and does not carry
+ * (docs/app/formatting/formats-and-layout.md#FMT-194).
+ */
+export function writeOdt(doc: WpDocument, fonts: FontFaces | null): Uint8Array {
   const { spec } = doc;
+  const embeds = faceOf(spec).document.embeds;
+  if (embeds && !fonts) throw new Error("An .odt of this format needs the faces it embeds.");
+  const carried = embeds && fonts ? fonts : null;
+  const files = carried ? FACES : [];
   const names = new Map<StyleKey, string>(
     doc.styles.map((style) => [style.key, styleName(style.name)]),
   );
@@ -567,7 +583,7 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
     `<style:paragraph-properties fo:margin-top="${NONE}" fo:margin-bottom="${NONE}" fo:line-height="${points(g.pitchPt)}"/></style:style>`;
 
   const stylesXml =
-    `${XML_DECLARATION}<office:document-styles ${NS} office:version="1.3">${fontDecls(doc)}` +
+    `${XML_DECLARATION}<office:document-styles ${NS} office:version="1.3">${fontDecls(doc, carried !== null)}` +
     `<office:styles>${standard}${doc.styles.map((style) => styleXml(style, doc, g)).join("")}</office:styles>` +
     `<office:automatic-styles>` +
     pageLayout("PageFront", doc, false, false) +
@@ -576,7 +592,7 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
     `</office:automatic-styles><office:master-styles>${masters}</office:master-styles></office:document-styles>`;
 
   const contentXml =
-    `${XML_DECLARATION}<office:document-content ${NS} office:version="1.3">${fontDecls(doc)}` +
+    `${XML_DECLARATION}<office:document-content ${NS} office:version="1.3">${fontDecls(doc, carried !== null)}` +
     `<office:automatic-styles>${auto.xml.join("")}</office:automatic-styles>` +
     `<office:body><office:text>${body.join("")}</office:text></office:body></office:document-content>`;
 
@@ -597,10 +613,12 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
           `<manifest:file-entry manifest:full-path="${path}" manifest:media-type="text/xml"/>`,
       )
       .join("") +
-    FACES.map(
-      (face) =>
-        `<manifest:file-entry manifest:full-path="${FONT_FILE[face]}" manifest:media-type="application/x-font-ttf"/>`,
-    ).join("") +
+    files
+      .map(
+        (face) =>
+          `<manifest:file-entry manifest:full-path="${FONT_FILE[face]}" manifest:media-type="application/x-font-ttf"/>`,
+      )
+      .join("") +
     `</manifest:manifest>`;
 
   return zipEntries([
@@ -609,7 +627,7 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
     { path: "content.xml", data: contentXml },
     { path: "styles.xml", data: stylesXml },
     { path: "meta.xml", data: metaXml },
-    ...FACES.map((face) => ({ path: FONT_FILE[face], data: fonts[face] })),
+    ...(carried ? files.map((face) => ({ path: FONT_FILE[face], data: carried[face] })) : []),
     { path: "META-INF/manifest.xml", data: manifest },
   ]);
 }

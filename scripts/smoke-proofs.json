@@ -1003,6 +1003,62 @@
       "snapshots": {},
       "provenAt": "2026-11-15"
     },
+    "docs/app/formatting/formats-and-layout.md#FMT-196 · every face is offered in its own face and sets the designer's preview; Times New Roman sets the page and the PDF": {
+      "hash": "4caa3b0a00d37519",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-04"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-196 · Times New Roman chosen in the designer sets the preview, the page and the PDF in it": {
+      "hash": "4c95aafbb32829cd",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-04"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-198 · Courier breaks at an em dash where the paginator does": {
+      "hash": "1b234358812ad2f2",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-04"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-199 · a font installed on the computer sets the preview, the page and the PDF; gone, its stand-in sets the script and says so": {
+      "hash": "696caf5e02471367",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-04"
+    },
     "docs/app/keeping-work/storage-and-file-format.md#STOR-197 · a play duplicated from its row opens as a play of its own": {
       "hash": "6abc9516d1b6aa84",
       "runs": {
@@ -1300,6 +1356,20 @@
       },
       "provenAt": "2026-11-28"
     },
+    "errors · a shown error is reported from where it arose, with nothing of the play": {
+      "hash": "6b65877dc71bde9d",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-03"
+    },
     "export · a PDF written and read back": {
       "hash": "ea702c1d67e1acbc",
       "runs": {
@@ -1420,10 +1490,10 @@
       },
       "snapshots": {
         "send-feedback--2": "f0599c8d1779a5df",
-        "send-feedback--3": "75415da1c33914eb",
+        "send-feedback--3": "b5725d6f0ef80396",
         "send-feedback": "f0599c8d1779a5df"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-04"
     },
     "find · replace leaves comments alone": {
       "hash": "40c19038a51e9585",
@@ -1543,10 +1613,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "format-designer-this-play": "500c203fa2779bf7",
-        "format-designer": "bc5314840a94262e"
+        "format-designer-this-play": "c9cbffdc79b7a181",
+        "format-designer": "32aa9c7cd41034c8"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-04"
     },
     "formats · move to trash": {
       "hash": "9b9dfc1791b5d8f1",
@@ -1590,10 +1660,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "format-designer-built-in": "8cda51baea7239aa",
-        "format-designer-unsaved-changes": "115f15cca1c59e3c"
+        "format-designer-built-in": "15b6d41c6e81367c",
+        "format-designer-unsaved-changes": "869dd2556e443ce5"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-04"
     },
     "front pages · a page's file changed from outside prints its new words": {
       "hash": "8b611b0ab913aa36",
@@ -1841,9 +1911,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "ipad-settings-reduce-motion-and-increase-contrast": "284f7fe004fafd1c"
+        "ipad-settings-reduce-motion-and-increase-contrast": "b265f7f521b749d6"
       },
-      "provenAt": "2026-11-21"
+      "provenAt": "2026-12-03"
     },
     "iPad · Settings by a tap, the menu's chords, and nothing shown in Files": {
       "hash": "668fb14c115773b5",
@@ -2709,9 +2779,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-about-diagnostics": "50af22025cb7a85b"
+        "settings-about-diagnostics": "d6803b9d431d31fc"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-04"
     },
     "production notes print last before the script, and an export leaves them out until ticked": {
       "hash": "a593d67d3b1d1618",
@@ -2876,7 +2946,7 @@
       "provenAt": "2026-10-15"
     },
     "saving · a refused save is said once, plainly, and lands when it can": {
-      "hash": "98eef96bee778f53",
+      "hash": "e5c8029d91c1235e",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2889,7 +2959,7 @@
       "snapshots": {
         "toast-a-refused-save": "1d656490edbdf6e0"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-03"
     },
     "saving · a refused sheet says where its words went": {
       "hash": "edb1c6b22c3ed327",
@@ -3036,17 +3106,17 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-about": "c1f8aabd3f4d7cd5",
+        "settings-about": "faaea38ea8858a1e",
         "settings-appearance": "51a635a386529682",
         "settings-formats": "87085eef3e9de126",
         "settings-general": "60eec872809620bc",
         "settings-help-feedback": "b2f86fbc5edd625f",
         "settings-keyboard-shortcuts": "c3776d02c563e1e0",
-        "settings-privacy": "7b86c00637ea9fca",
+        "settings-privacy": "c92db09e08913250",
         "settings-updates": "86ebba97a8748053",
         "settings-writing": "b2e95bdb08368775"
       },
-      "provenAt": "2026-12-01"
+      "provenAt": "2026-12-04"
     },
     "settings · Follow Mac takes the Mac's accent": {
       "hash": "93ec52dd1b6606f8",
@@ -3082,7 +3152,7 @@
       "provenAt": "2026-10-16"
     },
     "settings · privacy": {
-      "hash": "bf06fff22722178b",
+      "hash": "c998cba65e46e17f",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3093,9 +3163,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-privacy-reports-off": "9cd4f21cd45bff26"
+        "settings-privacy-reports-off": "79f88bd97dd0baff"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-03"
     },
     "settings · updates": {
       "hash": "cfce01866b2c45f2",

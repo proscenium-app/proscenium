@@ -73,7 +73,7 @@ export function system(platform: unknown, arch: unknown, os: unknown): boolean {
  * told apart by their whole version as a Mac's tracks are. A channel is its
  * own system's or the batch is refused.
  */
-const CHANNELS: Record<ReportingSystem, readonly string[]> = {
+export const CHANNELS: Record<ReportingSystem, readonly string[]> = {
   darwin: ["developer-id", "app-store"],
   windows: ["download", "microsoft-store"],
   ios: ["app-store"],

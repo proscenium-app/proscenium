@@ -26,6 +26,7 @@
  * colour deeper rather than a greyer one; chroma is cut only as far as sRGB
  * needs.
  */
+import { swallowed } from "../diagnostics/report";
 
 /** sRGB components, 0…1. */
 type Rgb = [number, number, number];
@@ -248,7 +249,8 @@ const REMEMBERED = "proscenium:system-accent";
 export function rememberedSystemAccent(): string | null {
   try {
     return localStorage.getItem(REMEMBERED);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }
@@ -265,7 +267,8 @@ export function applySystemAccent(hex: string | null): void {
   try {
     if (derived) localStorage.setItem(REMEMBERED, derived.swatch);
     else localStorage.removeItem(REMEMBERED);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* no storage: the next launch asks again before painting its colour */
   }
   for (const name of PROPERTY_NAMES) root.style.removeProperty(name);

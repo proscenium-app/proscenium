@@ -5,6 +5,7 @@ import { Button, PopupButton, Sheet } from "../ui";
 import { useAnnouncedStatus } from "../ui/use-announced-status";
 import { canonicalLanguage, languageHelp } from "../workspace/language";
 import { AS_TYPED } from "../ui/as-typed";
+import { swallowed } from "../diagnostics/report";
 
 export function LanguageSheet({
   language,
@@ -32,7 +33,8 @@ export function LanguageSheet({
         setError(
           "The language could not be saved. Check that this play is still open and writable, then try again.",
         );
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       setError("The language could not be saved. Try again.");
     } finally {
       pending.current = false;

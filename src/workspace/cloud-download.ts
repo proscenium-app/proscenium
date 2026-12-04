@@ -21,6 +21,7 @@
  * discovery or the open files' check for changes from outside.
  */
 import type { CloudDownload } from "../storage";
+import { swallowed } from "../diagnostics/report";
 
 /** How soon the next pass looks while something is still coming down. */
 export const CLOUD_FAST_MS = 1500;
@@ -138,7 +139,8 @@ export function cloudDownloader({
       let answer: CloudDownload | null;
       try {
         answer = await ask();
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         // No answer is no information: nothing came down and nothing is gone.
         answer = null;
       }

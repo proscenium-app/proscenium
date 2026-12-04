@@ -293,7 +293,7 @@ pub fn write_atomic(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let parent = target.parent().ok_or_else(|| {
         std::io::Error::new(std::io::ErrorKind::InvalidInput, "no parent directory")
     })?;
-    std::fs::create_dir_all(parent)?;
+    crate::telemetry::report::at("create-dir", std::fs::create_dir_all(parent))?;
 
     let name = tmp_stem(target);
     for _ in 0..8 {
@@ -946,14 +946,20 @@ impl Vault for LocalFsVault {
 
     fn list(&self, rel_dir: &str) -> std::io::Result<Vec<Entry>> {
         let dir = self.resolve(rel_dir)?;
-        coordination::with(&dir, coordination::Access::List, |dir| {
-            self.list_in(rel_dir, dir)
-        })
+        crate::telemetry::report::at(
+            "list",
+            coordination::with(&dir, coordination::Access::List, |dir| {
+                self.list_in(rel_dir, dir)
+            }),
+        )
     }
 
     fn read(&self, rel: &str) -> std::io::Result<Vec<u8>> {
         let path = self.resolve(rel)?;
-        coordination::with(&path, coordination::Access::Read, read_available)
+        crate::telemetry::report::at(
+            "read",
+            coordination::with(&path, coordination::Access::Read, read_available),
+        )
     }
 
     fn exists(&self, rel: &str) -> bool {
@@ -966,7 +972,7 @@ impl Vault for LocalFsVault {
         // Deletes are recoverable, never a silent unlink (docs/app/organizing/workspace-model.md#WORK-D100).
         // The mechanism is platform-specific; the contract is not — see
         // `trash_impl`.
-        self.trash_impl(rel, &self.resolve(rel)?, note)
+        crate::telemetry::report::at("trash", self.trash_impl(rel, &self.resolve(rel)?, note))
     }
 
     fn rename(&self, from: &str, to: &str) -> std::io::Result<()> {

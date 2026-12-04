@@ -42,6 +42,7 @@ export function StatusBar({
   status,
   savedTime,
   formatWarnings,
+  fontNotice = null,
   conflictCopies,
   preserved,
   saveNote = false,
@@ -58,6 +59,11 @@ export function StatusBar({
   /** The clock the last save landed at; the bar states it rather than "just now". */
   savedTime: string | null;
   formatWarnings: string[];
+  /**
+   * The format names a font this computer does not set: what the script is
+   * set in instead, and why (docs/app/formatting/formats-and-layout.md#FMT-203).
+   */
+  fontNotice?: { short: string; long: string } | null;
   conflictCopies: unknown[];
   preserved: unknown[];
   /**
@@ -96,6 +102,11 @@ export function StatusBar({
           <WarnIcon size={10} />
           {formatWarnings.length} format warning
           {formatWarnings.length === 1 ? "" : "s"}
+        </Chip>
+      )}
+      {fontNotice && (
+        <Chip tiny news title={fontNotice.long}>
+          {fontNotice.short}
         </Chip>
       )}
       {conflictCopies.length > 0 && (

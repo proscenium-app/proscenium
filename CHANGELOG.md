@@ -13,6 +13,8 @@ into that version's section.
 
 ## [Unreleased]
 
+## [1.1.3]
+
 ## [1.1.2] - 2026-12-03
 
 ### Added

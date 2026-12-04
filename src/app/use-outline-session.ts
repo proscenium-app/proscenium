@@ -35,6 +35,7 @@ import {
 import { oneAtATime, type Line } from "./one-at-a-time";
 import type { SaveStatus, VersionsTarget } from "./useWorkspace";
 import type { DocumentScope } from "./document-scope";
+import { swallowed } from "../diagnostics/report";
 
 type BinderOperation = (
   fn: (ctx: BinderContext) => Promise<ApplyResult>,
@@ -413,7 +414,8 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
             "md",
           );
           if (outcome === "landed") outcome = "kept";
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           outcome = "lost";
           keptNowhere.add(text);
         }
@@ -460,7 +462,8 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
             );
             setPreserved((p) => [...p, pinned]);
           }
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           setError("Your version couldn't be kept in Versions, so nothing was replaced.");
           return;
         }
@@ -485,7 +488,8 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
         if (!playId) throw new Error("no play");
         const pinned = await versions.snapshot(playId, note.id, "pre-keep", gate.theirs, "md");
         setPreserved((p) => [...p, pinned]);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         setError("The other version couldn't be kept in Versions, so nothing was replaced.");
         return;
       }
@@ -727,7 +731,8 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
             outlineKeepMineRef.current = false;
             setOutlineBody(split.body);
             setOutlineReset((n) => n + 1);
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             /* unreadable right now: the scratchpad keeps what it shows (docs/app/keeping-work/storage-and-file-format.md#STOR-104) */
           }
         })();

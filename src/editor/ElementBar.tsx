@@ -53,6 +53,7 @@ import {
   type MenuEntry,
   type PopupOption,
 } from "../ui";
+import { swallowed } from "../diagnostics/report";
 
 interface ElementChoice {
   type: string;
@@ -187,7 +188,8 @@ function bestFit(bar: HTMLElement): string {
    mode the default had already left. */
 try {
   localStorage.removeItem("proscenium:elementBarOpen");
-} catch {
+} catch (caught) {
+  swallowed(caught);
   /* chrome preference only — never worth failing a mount over */
 }
 

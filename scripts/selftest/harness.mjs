@@ -594,6 +594,12 @@ class Locator {
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, width: r.width, height: r.height };
   }
+
+  /** Playwright's: nothing when the element is in view, else WebKit's own scroll to it. */
+  async scrollIntoViewIfNeeded() {
+    (await this.element()).scrollIntoViewIfNeeded(true);
+    await frame();
+  }
 }
 
 // --- native input --------------------------------------------------------------

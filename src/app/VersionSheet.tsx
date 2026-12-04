@@ -14,6 +14,7 @@ import { AS_TYPED } from "../ui/as-typed";
 import { useAnnouncedStatus } from "../ui/use-announced-status";
 import type { HeaderFooterSlot } from "../format/spec";
 import type { VersionPrint } from "../layout/furniture";
+import { swallowed } from "../diagnostics/report";
 
 type Where = VersionPrint["in"];
 
@@ -73,7 +74,8 @@ export function VersionSheet({
         setError(
           "The version could not be saved. Check that this play is still open and writable, then try again.",
         );
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       setError("The version could not be saved. Try again.");
     } finally {
       pending.current = false;

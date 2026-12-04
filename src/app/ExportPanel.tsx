@@ -42,7 +42,15 @@ import { CLOSED_EXPORT, publishExportFacts, tutorialActions } from "../tutorial/
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { elementColumnIn, formatCssVars, inchesToCh, pageSizeIn, type FormatSpec } from "../format";
+import {
+  elementColumnIn,
+  faceOf,
+  pageFamilyOf,
+  formatCssVars,
+  inchesToCh,
+  pageSizeIn,
+  type FormatSpec,
+} from "../format";
 import type { FrontMatterLine, FrontMatterPage, LayoutPage, LayoutResult } from "../layout";
 import {
   frontSheetLabel,
@@ -82,6 +90,11 @@ export const WORD_PROCESSOR_HINT =
 export interface ExportPanelProps {
   scriptTitle: string;
   spec: FormatSpec;
+  /**
+   * The format names a font this computer does not set: what the file is set
+   * in instead, and why (docs/app/formatting/formats-and-layout.md#FMT-203).
+   */
+  fontNotice?: string | null;
   /** The whole play (or the whole part), paginated — the export filters this, never re-flows it. */
   layout: LayoutResult;
   /** Every unnumbered sheet the play has to put before page 1, as the engine lays them out. */
@@ -610,11 +623,13 @@ export function ExportPanel(props: ExportPanelProps) {
           {/* One hint, beside the buttons, so sides don't cost the preview a
               row: what sides hold, and whose page numbers these are. */}
           <span className="sheet__hint exportpanel__foothint">
-            {forWordProcessor
-              ? WORD_PROCESSOR_HINT
-              : props.sidesFor
-                ? `${props.sidesFor}'s speeches, each after the line that cues it (in italics), and the scene headings. Sides number their own pages.`
-                : "Pages keep their own numbers — 7–10 prints as 7–10."}
+            {props.fontNotice
+              ? props.fontNotice
+              : forWordProcessor
+                ? WORD_PROCESSOR_HINT
+                : props.sidesFor
+                  ? `${props.sidesFor}'s speeches, each after the line that cues it (in italics), and the scene headings. Sides number their own pages.`
+                  : "Pages keep their own numbers — 7–10 prints as 7–10."}
           </span>
           <Button onClick={props.onClose}>Cancel</Button>
           {/* The way out the writer asked for is the default, at the end. */}
@@ -917,13 +932,24 @@ function SheetPreview(props: { sheet: PlannedSheet; spec: FormatSpec; scale: num
  * the sheet itself is drawn at full size and transformed, which keeps every
  * inch inside it exactly the format's inch. */
 export function sheetStyle(spec: FormatSpec, scale: number): React.CSSProperties {
+  const face = faceOf(spec);
   return {
     ...formatCssVars(spec),
     ["--prev-scale" as string]: `${scale}`,
     // From the spec, like everything else on this page: the type is the
-    // format's type, at the format's size.
-    ["--prev-font" as string]: spec.type.family,
+    // format's type, at the format's size. A measured face is the bundled
+    // file the PDF embeds, kerning and ligatures off, as the page draws it
+    // (docs/app/formatting/formats-and-layout.md#FMT-192).
+    ["--prev-font" as string]: pageFamilyOf(spec),
     ["--prev-size" as string]: `${spec.type.size}pt`,
+    ...(face.widths
+      ? {
+          fontKerning: "none",
+          fontVariantLigatures: "none",
+          fontFeatureSettings: '"kern" 0, "liga" 0, "clig" 0, "calt" 0',
+          fontSynthesis: "none",
+        }
+      : {}),
   } as React.CSSProperties;
 }
 

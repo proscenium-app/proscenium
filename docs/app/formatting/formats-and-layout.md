@@ -4,7 +4,7 @@
 
 Formats supply page geometry, element treatment and pagination policy. This contract also covers opening pages, PDF structure, the format designer and the complete file schema.
 
-[Bundled formats](#FMT-D101) · [Pagination](#FMT-D105) · [PDF](#EDIT-D104) · [Anonymous copies](#FMT-D108) · [.docx and .odt](#FMT-D109) · [Designer](#SET-D104) · [Schema](#SCHEMA-D100)
+[Bundled formats](#FMT-D101) · [Pagination](#FMT-D105) · [Faces](#FMT-D111) · [PDF](#EDIT-D104) · [Anonymous copies](#FMT-D108) · [.docx and .odt](#FMT-D109) · [Designer](#SET-D104) · [Schema](#SCHEMA-D100)
 
 ## Requirements
 
@@ -200,6 +200,252 @@ speeches ends the first, so a speech after it is not continued.
 and `frontMatter.contactAlign` places title-page contact text. Old custom
 formats inherit neutral defaults. The designer preserves these fields when
 duplicating or saving; the JSON exposes the advanced layout options.
+
+<a id="FMT-D111"></a>
+
+### Script faces
+
+Festivals, producers and companies often ask for a script in Times New
+Roman. Courier Prime suits a typewriter grid, where every character is one
+cell, but a writer who must send Times New Roman could only export a .docx
+and change the face in a word processor, which moved every page break. A
+format now names one of the faces the app carries, or a font installed on the
+computer ([Fonts on this computer](#FMT-D113)). The one paginator measures
+that face from its own font files. The editor, the export preview, the PDF and
+the word-processor documents all work from those measurements.
+
+<a id="FMT-189"></a>
+
+**FMT-189** A format sets its script in one of the faces the app carries,
+which [Carried faces](#FMT-D112) lists. Courier Prime is the face every
+built-in format uses. Each other carried face is named for a font that script
+calls ask for, and is drawn in a free face with that font's character widths,
+which ships inside the app. So a play set in one breaks its lines and pages in
+the same places on every Mac, PC and iPad, whether or not the font it is named
+for is installed. Each face's character widths are measured from its own font
+files: a table generated from the bundled files (`src/format/faces/`, by
+`scripts/face-metrics.mjs`), which a unit test holds against those files.
+Kerning and ligatures are off on every surface, as they are by default in the
+common word processors, so a line's width is the sum of its characters'
+widths.
+
+<a id="FMT-D112"></a>
+
+#### Carried faces
+
+Each face's fallbacks are the names its family may give after it
+([FMT-201](#FMT-201)). A face drawn in another is named, in a word processor
+document, by the name a script call uses, with the face it is drawn in as the
+alternative ([FMT-194](#FMT-194)).
+
+| Face | Drawn in | Licence | Widths | Fallbacks |
+|---|---|---|---|---|
+| Courier Prime | Courier Prime | SIL Open Font License 1.1 | One cell per character: the grid | Courier New, Courier, monospace |
+| Courier New | Liberation Mono 2.1.5 | SIL Open Font License 1.1 | One cell per character, on Courier Prime's grid, so its pages break as Courier Prime's do. Courier New's widths for every character of a Latin script | Liberation Mono, Cousine, Courier, monospace |
+| Times New Roman | Liberation Serif 2.1.5 | SIL Open Font License 1.1 | Times New Roman's, for every character of a Latin, Greek or Cyrillic script, in all four styles | Liberation Serif, Tinos, Times, serif |
+| Arial | Liberation Sans 2.1.5 | SIL Open Font License 1.1 | Arial's, for every character of a Latin, Greek or Cyrillic script, in all four styles, but three old Cyrillic letters (Ѹ, ѹ, ѣ) | Liberation Sans, Arimo, Helvetica, sans-serif |
+| Georgia | Gelasio 1.008 | SIL Open Font License 1.1 | Georgia's, for every character of English and of the common Western European accented letters, but the bold italic j, 1/2048 em wider. A few others differ: the italic Ò, Ó, Ô, Ö and Ø by 0.014 em, ď, ľ, Ĳ, ĳ, the cedilla alone and the fractions. A line that uses them can break where Georgia in a word processor would not | Gelasio, serif |
+| Calibri | Carlito 1.103 | SIL Open Font License 1.1 | Calibri's, for every character of a Latin, Greek or Cyrillic script but ƒ. Carlito has no no-break space, so one is measured and drawn as a space | Carlito, sans-serif |
+| Cambria | Caladea 1.002 | Apache License 2.0 | Cambria's to a thousandth of an em, for every Western and Central European letter. The bold italic dollar sign and grave accent differ, by 0.018 em and 0.063 em. Caladea has no Greek or Cyrillic | Caladea, serif |
+
+**FMT-190 — Withdrawn 2026-12-03.** Replaced by [FMT-201](#FMT-201): a
+family may name a font installed on the computer before its carried face. The
+original wording is kept in
+[withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-190).
+
+<a id="FMT-191"></a>
+
+**FMT-191** The paginator wraps a proportional face greedily, where a web
+view breaks a line by the Unicode line-breaking rules (UAX #14): at spaces,
+which hang past the column at a break; after a hyphen or dash, and before an
+em dash that follows a word; and at every line break the writer made. It never
+breaks before closing punctuation, after an opening bracket or quotation mark,
+between a minus (a hyphen that starts a word) and its digit, or between two em
+dashes that touch; two with a
+space between them break at the space, as a web view breaks them. A word wider
+than the column breaks at the last character that fits. A line's width is the
+sum of each character's width in its own style: the element's style, with the
+bold and italic the writer gave words inside it, and the tracking. Capitals
+are measured as they print. A character the face does not have is measured at
+the width of the face's missing-character glyph, which is what the PDF draws.
+Every other horizontal decision measures the same way: centred and right
+alignment, a direction that runs into a speech ([FMT-129](#FMT-129)), the
+continued cue, the header and footer slots, and the pages before and after
+the script. On those pages, a cell a writer places a block at is one digit's
+width (the CSS `ch`), and the contents' leader dots are set by measure, so a
+page number ends where the line ends. Courier Prime keeps its grid: every
+character one cell, and the same arithmetic. It breaks inside a word by these
+same rules ([FMT-198](#FMT-198)).
+
+<a id="FMT-192"></a>
+
+**FMT-192** The editor's page view shows the paginator's lines, word for
+word, in a proportional face too. The page draws the bundled face itself,
+under a family name of the app's own, so an installed font of the same name never stands in.
+Kerning and ligatures are off. The web view wraps a paragraph itself, and its
+arithmetic differs from the paginator's by a fraction of a pixel. So each
+column on screen is 0.02 em wider than the paginator's, and the web view never
+breaks a line that the paginator keeps whole. Where the paginator breaks
+before a word that would have ended within 0.04 em past its column, it marks
+the break, and the page view puts a line break of its own at that point. The
+line break is a decoration, never part of the document. No other break is that
+close, so the web view takes each of them too. Every line on screen therefore
+holds the paginator's words, at every zoom and in every engine, and so does
+every page.
+
+<a id="FMT-193"></a>
+
+**FMT-193** The PDF embeds the face the paginator measured, subset, with
+kerning and ligatures off, and places each run of a line at the measured
+width of the text before it. The export preview draws the same face.
+
+<a id="FMT-194"></a>
+
+**FMT-194** A .docx, .odt or .rtf of a format set in a face drawn in another
+([Carried faces](#FMT-D112)) names the face, with the face it is drawn in as
+its alternative, and carries no face. A Times New Roman document names Times
+New Roman, a roman face of variable pitch, with Liberation Serif as its
+alternative. Every word processor on a Mac, a PC or an iPad has Times New
+Roman, and one that lacks it sets Liberation Serif, whose widths are the same.
+A festival that asks for Times New Roman finds it named in every paragraph
+style. A Courier Prime format's documents are as [FMT-154](#FMT-154)
+describes.
+
+<a id="FMT-195"></a>
+
+**FMT-195** The built-in formats keep Courier Prime, and choosing a face
+changes none of their pages. The published guides they follow are set in Courier, and a play that
+uses one keeps its page breaks. A writer who needs Times New Roman duplicates
+a format in the designer and chooses the face there ([FMT-196](#FMT-196)),
+then uses it for the play.
+
+<a id="FMT-197"></a>
+
+**FMT-197** Verification. Unit tests hold each face's width table against its
+font files, the proportional wrap and its marked breaks, alignment, run-in
+directions, the pages before the script, the PDF's embedded face and the
+documents' named face. Courier Prime formats are proven unchanged byte for
+byte. Every play in the sample vault and the format sampler is paginated under
+every built-in format, and its CSS, PDF, .docx and .odt are made, on `main` and
+on the change; the two sets must be identical. A smoke check chooses Times New
+Roman in the designer, holds the preview and the page view to the face and
+their lines to the paginator's, and exports a PDF that embeds the face.
+
+<a id="FMT-198"></a>
+
+**FMT-198** Courier Prime's grid breaks a line where its page does. Every
+character is one cell. A line breaks at spaces, which hang past the column at
+a break, and inside a word by [FMT-191](#FMT-191)'s rules: after a hyphen or
+dash, and before an em dash that follows a word, so "a storm—never" keeps
+"storm" on the line and starts the next with the dash; never before closing
+punctuation, after an opening bracket or quotation mark, between a minus and
+its digit, or between two em dashes that touch. A word longer than the column
+breaks at the grid's edge, and every line break the writer made is a break. A
+unit test holds each rule, a browser test holds the editor's CSS to the
+paginator's lines with each case slid across every column of every built-in in
+Chromium, and a smoke check holds the page view to the export's preview at an
+em dash in every engine and the real apps.
+
+<a id="FMT-D113"></a>
+
+#### Fonts on this computer
+
+A writer may set a play in a font installed on their Mac or PC. A carried face
+is the same on every device. An installed font is on that computer only, so a
+device without it sets the play in a carried face instead, and says so.
+
+<a id="FMT-199"></a>
+
+**FMT-199** On a Mac and a PC, the designer's Face menu offers, after the
+carried faces and under "On this computer", every font family installed on the
+computer, each named in its own face where the system draws it. A family named
+like a carried face is not listed again. The system's own font service lists
+and reads the families: Core Text on a Mac, DirectWrite on a PC. Fonts a font
+manager activates are therefore listed, and the Mac App Store's sandboxed copy
+lists what the direct download lists. The list is asked for again whenever the
+window comes forward, so a font installed or removed meanwhile is found. A
+family is listed but cannot be chosen, and says why, when:
+
+- its licence forbids embedding (its OpenType embedding flags restrict it):
+  "Licence forbids embedding";
+- it has bitmaps alone: "Bitmaps only";
+- it is a variable font, one file of many weights: "Variable font";
+- it has no upright face of normal weight: "No regular style";
+- its name holds anything but letters, digits, spaces, dots, hyphens and
+  underscores, which a format's family cannot hold: "Name not supported".
+
+The iPad's menu offers the carried faces alone. The list and the families'
+names never leave the computer: no report, feedback or diagnostic carries
+them.
+
+<a id="FMT-200"></a>
+
+**FMT-200** Choosing a family reads its regular, bold, italic and bold italic
+faces through the system's font service, as font data, never by a path. Each
+is measured exactly as a carried face is ([FMT-189](#FMT-189)): the same width
+table, made by the same code, from those bytes. A style the family lacks is set
+in the nearest it has, never synthesised: bold italic in bold, then italic,
+then regular; bold in regular; italic in regular. The designer's note names
+the styles set so. Nothing measured is kept: a font is read again each time the
+app starts and a play or the designer names it.
+
+<a id="FMT-201"></a>
+
+**FMT-201** `type.family` names a carried face ([FMT-189](#FMT-189)) first,
+or a font installed on a computer first and a carried face second, for example
+`"Garamond Premier Pro", Times New Roman, Liberation Serif, serif`. The carried
+face is the font's stand-in. After the carried face, a family may name that
+face's fallbacks, as [Carried faces](#FMT-D112) lists them, and nothing else.
+Names may be quoted. Any other family is refused, and the refusal names the
+carried faces. The designer stands Courier Prime in for a monospaced font and
+Times New Roman for any other, and the writer may choose another under
+"Elsewhere, set in". Tracking ([FMT-123](#FMT-123)) adds to every character's
+width in wrapping, alignment, the preview and the PDF, whatever the face.
+
+<a id="FMT-202"></a>
+
+**FMT-202** On a computer that has the font, every surface sets it. The
+paginator wraps it as [FMT-191](#FMT-191) wraps a carried proportional face.
+The page view and the export preview draw the very bytes that were measured,
+under a family name of the app's own, as [FMT-192](#FMT-192) draws a carried
+face. The PDF embeds it ([FMT-193](#FMT-193)), subset, or whole where its
+licence forbids subsetting. A .docx, .odt or .rtf names the font, with its
+stand-in as the alternative, and carries no face ([FMT-194](#FMT-194)).
+
+<a id="FMT-203"></a>
+
+**FMT-203** Where the font is not set, the play is set in its stand-in
+everywhere: the paginator, the page, the preview, the PDF and the documents,
+which name the stand-in and never the font. That is on a computer without the
+font, on an iPad, and where the font could not be read or cannot set a script
+([FMT-199](#FMT-199)). A font removed while the app runs is let go of when the
+window next comes forward, and one installed meanwhile is read then. Each place
+the play is set says so, in a line and never a dialog: "Set in Times New Roman
+here: Garamond Premier Pro isn't on this Mac."
+
+- the status bar, as "Set in Times New Roman", the reason under the pointer or
+  a tap;
+- the designer's note under the face;
+- the export sheet, beside its buttons, before a file is made.
+
+The format is not changed, so on a computer with the font the play is set in
+it again. Its page breaks there can differ from the stand-in's.
+
+<a id="FMT-204"></a>
+
+**FMT-204** Verification. Unit tests hold a table measured at runtime from a
+carried face's files to that face's generated table, the embedding flags, the
+family rule, the reasons a family is refused, the nearest-style rule, the
+stand-in where the font is missing, its notice, and that the page, the export
+preview and the documents never name a font not set. Rust tests list this
+computer's families with their styles and flags and read a face back as a font.
+A smoke check chooses Verdana, which every Mac and PC has, in the designer: in
+Chromium and WebKit the in-memory vault's computer draws it from Liberation
+Sans, and in the Mac app and the Windows app it is the system's own. It holds
+the menu's refusals to their reasons, the preview and the page to the font's
+own files and the PDF to its face, then takes the font off the computer and
+holds the page to the stand-in and the status bar and the export sheet to the
+notice.
 
 <a id="FMT-D106"></a>
 
@@ -1358,8 +1604,9 @@ outline levels 1 to 3, so a reader's navigation and headings find them.
 
 <a id="FMT-154"></a>
 
-**FMT-154** A .docx and an .odt embed the four Courier Prime faces the format
-names ([FMT-115](#FMT-115)). The SIL Open Font License permits embedding and
+**FMT-154** A .docx and an .odt of a Courier Prime format embed the four
+Courier Prime faces the format names ([FMT-201](#FMT-201); a Times New Roman
+format's documents are [FMT-194](#FMT-194)'s). The SIL Open Font License permits embedding and
 the faces allow it. Both mark the family as fixed-pitch, and a .docx also
 names the format's next family, Courier New, as its fallback. A reader that
 ignores embedded fonts therefore still sets a monospace grid. An .rtf cannot
@@ -1416,7 +1663,7 @@ number, from the tag's region or the region the language most likely means;
 a language with none is left to the reader. The file's properties name the
 title and the author (except in an anonymous copy) and Proscenium, and hold
 no dates, so the same play and choices make the same file. Its type is
-[FMT-154](#FMT-154)'s.
+[FMT-154](#FMT-154)'s, or for a Times New Roman format [FMT-194](#FMT-194)'s.
 
 
 <a id="SET-D104"></a>
@@ -1438,9 +1685,13 @@ no dates, so the same play and choices make the same file. Its type is
    keeps the preview biggest, and record the reason in its design.
 2. <a id="FMT-66"></a> **FMT-66** **The editor** (left side), grouped as the schema is grouped:
    - <a id="FMT-67"></a> **FMT-67** **Page:** size (Letter, A4); margins, in inches.
-   - <a id="FMT-68"></a> **FMT-68** **Type:** Courier Prime only — the engine assumes a monospace grid, and
-     non-monospace formats stay parked until a measured-font design exists; size in points; line
-     height.
+   - **FMT-68 — Withdrawn 2026-12-03.** Replaced by [FMT-196](#FMT-196):
+     the designer now offers the faces of [FMT-189](#FMT-189). The original wording is kept in
+     [withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-68).
+   - <a id="FMT-196"></a> **FMT-196** **Type:** the face, chosen from a menu of those the app
+     carries, each named in itself ([FMT-189](#FMT-189)); a note under it says how the
+     face reaches a PDF and a word processor; size in points; line height. Choosing a face writes the family
+     [FMT-201](#FMT-201) asks for, and the preview reflows at once.
    - <a id="FMT-69"></a> **FMT-69** **Header and footer:** left, centre and right slots, with the tokens
      `{page}`, `{title}`, `{author}`, `{act}` and `{scene}` offered from a menu,
      not typed from memory; distance from the edge; suppress on page one.
@@ -1652,13 +1903,11 @@ be edited in the format JSON.
 
 ### Element entries
 
-<a id="FMT-115"></a>
 
-**FMT-115** `type.family` must start with `Courier Prime`, the bundled face used by both
-the editor and PDF. Optional fallbacks are `Courier New`, `Courier`, and
-`monospace`; other faces are rejected until their metrics and PDF embedding
-are supported. Names may be quoted. Tracking contributes to the shared
-character advance, wrapping, alignment, preview, and PDF text placement.
+**FMT-115 — Withdrawn 2026-12-03.** Replaced by FMT-190, itself replaced by
+[FMT-201](#FMT-201): a format may name Times New Roman as well as Courier
+Prime. The original wording
+is kept in [withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-115).
 
 <a id="FMT-116"></a>
 
@@ -1742,7 +1991,7 @@ to start a sheet stay with an immediately preceding act heading.
 
 `formats/*.json` supplies all page geometry, element metrics and pagination policy. Validation, defaults, serialization and CSS generation live in `src/format/`; the designer in `src/app/formats/` edits that same schema.
 
-`src/layout/engine.ts` is the single paginator. The editor, export preview and `src/pdf/` consume its positions, including opening pages and continuations. Font metrics come from bundled Courier Prime. The PDF exporter adds reading structure without recomputing line or page breaks.
+`src/layout/engine.ts` is the single paginator. The editor, export preview and `src/pdf/` consume its positions, including opening pages and continuations. Font metrics come from the faces the app carries ([FMT-189](#FMT-189)): Courier Prime on its one-cell grid, and every other face measured from its bundled files through `src/format/measure.ts`, which every surface shares. A font installed on the computer is measured from its own files by the same code (`src/format/face-table.ts`) where a format names it ([FMT-200](#FMT-200)), and read through `src-tauri/src/fonts.rs`. The PDF exporter adds reading structure without recomputing line or page breaks.
 
 The pages before the script reach the paginator as a list of pages of blocks (`src/layout/front-pages.ts`): which pages a play prints, in order, and each paragraph with its gap, style, alignment and id already chosen from the format. One loop, `layoutFrontPages`, lays out every page: a title page from a third of the paper down, the rest from the section top, each wrapping on the script's grid, continuing onto more sheets, and a title page's contact block set at its foot. The same pages flow as the compact opening of an inline format. `frontPagesOf` reads the front matter's fields and texts into those pages, and `src/layout/front-pages.test.ts` holds the loop to the four hand-written sheets it replaced, line for line, under every built-in format.
 

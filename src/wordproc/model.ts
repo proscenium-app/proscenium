@@ -22,7 +22,7 @@
  * carries its own.
  */
 import type { BlockType, Doc, FrontMatter } from "../fountain/model";
-import { charAdvanceIn } from "../format/metrics";
+import { textWidthIn } from "../format/measure";
 import {
   dualColumnsIn,
   elementColumnIn,
@@ -532,7 +532,6 @@ function frontParagraphs(
   pages: readonly { kind: FrontSheet; lines: readonly FrontMatterLine[] }[],
   spec: FormatSpec,
 ): WpParagraph[] {
-  const advance = charAdvanceIn(spec);
   const out: WpParagraph[] = [];
   let kind: FrontSheet | null = null;
   for (const page of pages) {
@@ -605,7 +604,8 @@ function frontParagraphs(
       const inlines: WpInline[] = [];
       const tabs: NonNullable<WpParagraph["tabs"]> = [];
       for (const [i, line] of across.entries()) {
-        const width = line.text.length * advance;
+        // As wide as the engine measured it (docs/app/formatting/formats-and-layout.md#FMT-191).
+        const width = textWidthIn(spec, line.text, line.fontStyle, line.runs ?? []);
         if (i || line.xIn > 0) {
           inlines.push({ kind: "tab" });
           tabs.push(

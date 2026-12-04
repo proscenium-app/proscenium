@@ -26,6 +26,7 @@
       - paragraph [live=polite]
     - region "TYPE"
       - heading "TYPE" [level=3]
+      - button "Face: Courier Prime" [haspopup]
       - paragraph
       - none
       - textbox "Size , points"

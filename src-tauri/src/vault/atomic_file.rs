@@ -63,6 +63,10 @@ pub fn read_retiring<T>(op: impl FnMut() -> io::Result<T>) -> io::Result<T> {
 /// A folder's entries reach the disk. On Windows a folder has no sync: every
 /// install there is a write-through rename, which is on disk when it returns.
 pub fn sync_dir(path: &Path) -> io::Result<()> {
+    crate::telemetry::report::at("sync-dir", sync_dir_unnoted(path))
+}
+
+fn sync_dir_unnoted(path: &Path) -> io::Result<()> {
     #[cfg(unix)]
     {
         File::open(path)?.sync_all()
@@ -77,6 +81,10 @@ pub fn sync_dir(path: &Path) -> io::Result<()> {
 /// A file's bytes reach the disk. Windows flushes only through a handle that
 /// may write, so the file is opened for writing there, and nothing is written.
 pub fn sync_file(path: &Path) -> io::Result<()> {
+    crate::telemetry::report::at("sync-file", sync_file_unnoted(path))
+}
+
+fn sync_file_unnoted(path: &Path) -> io::Result<()> {
     #[cfg(windows)]
     {
         OpenOptions::new().write(true).open(path)?.sync_all()
@@ -88,6 +96,10 @@ pub fn sync_file(path: &Path) -> io::Result<()> {
 }
 
 pub fn create_dir_durable(path: &Path) -> io::Result<()> {
+    crate::telemetry::report::at("create-dir", create_dir_durable_unnoted(path))
+}
+
+fn create_dir_durable_unnoted(path: &Path) -> io::Result<()> {
     if path.is_dir() {
         return Ok(());
     }
@@ -129,6 +141,10 @@ pub fn sync_parents(from: &Path, to: &Path) -> io::Result<()> {
 /// Made at its own name, it stood there empty for a moment, and a save that
 /// read it then could not parse it and refused.
 pub fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    crate::telemetry::report::at("write-new", write_new_unnoted(path, bytes))
+}
+
+fn write_new_unnoted(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let parent = path
         .parent()
         .ok_or_else(|| io::Error::other("no journal directory"))?;
@@ -166,6 +182,10 @@ pub fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// a link someone planted there, is never opened, and so never truncated. On
 /// Windows it is marked hidden, as its leading dot hides it elsewhere.
 pub fn create_temp(path: &Path) -> io::Result<File> {
+    crate::telemetry::report::at("create-temp", create_temp_unnoted(path))
+}
+
+fn create_temp_unnoted(path: &Path) -> io::Result<File> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(windows)]
@@ -193,6 +213,10 @@ pub fn unhide(file: &File) -> io::Result<()> {
 
 /// Install `from` at `to`, replacing what is there, in one rename.
 pub fn replace(from: &Path, to: &Path) -> io::Result<()> {
+    crate::telemetry::report::at("replace", replace_unnoted(from, to))
+}
+
+fn replace_unnoted(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(windows)]
     {
         win::move_file(from, to, true)
@@ -212,6 +236,10 @@ fn c_path(path: &Path) -> io::Result<std::ffi::CString> {
 
 /// A destination that appeared after name selection is never overwritten.
 pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
+    crate::telemetry::report::at("rename-exclusive", rename_exclusive_unnoted(from, to))
+}
+
+fn rename_exclusive_unnoted(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         let (from, to) = (c_path(from)?, c_path(to)?);
@@ -265,6 +293,10 @@ pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
 
 /// Keep the displaced inode at the temporary name until its bytes are validated.
 pub fn exchange(from: &Path, to: &Path) -> io::Result<()> {
+    crate::telemetry::report::at("exchange", exchange_unnoted(from, to))
+}
+
+fn exchange_unnoted(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     {
         let (from, to) = (c_path(from)?, c_path(to)?);
@@ -339,6 +371,10 @@ pub fn exchange_side(path: &Path) -> io::Result<std::path::PathBuf> {
 /// `from` when it did. Both names taken is never settled by a guess: it is an
 /// error, the intent is kept, and the writer is asked to reopen.
 pub fn finish_exchange(from: &Path, to: &Path) -> io::Result<()> {
+    crate::telemetry::report::at("finish-exchange", finish_exchange_unnoted(from, to))
+}
+
+fn finish_exchange_unnoted(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(windows)]
     {
         let side = exchange_side(from)?;

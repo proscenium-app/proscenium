@@ -15,8 +15,10 @@
  * phrases the workspace writes, which the test checks against every literal
  * `setError` there, so a new sentence without a code fails rather than hiding
  * under E-WORKSPACE. An error passed on in the system's own words is coded by
- * `raisedError`: by its cause when the words name one, else by where it arose.
+ * `raisedError`: by its cause when the words name one, else by where it arose,
+ * and noted where it was raised, for the report of it (raised.ts).
  */
+import { noteRaised } from "./raised";
 
 export const ERROR_CODES = [
   "E-BOOT",
@@ -33,6 +35,7 @@ export const ERROR_CODES = [
   "E-SCRIPT-OPEN",
   "E-PLAY-MISSING",
   "E-PLAY-CREATE",
+  "E-NAME-TAKEN",
   "E-SAVE",
   "E-SAVE-LOCKED",
   "E-SAVE-PERMISSION",
@@ -66,6 +69,74 @@ export const ERROR_CODES = [
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/**
+ * Which side of the line each code is on
+ * (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-108). A `fault` is the
+ * app meeting what it did not expect: reported, with where it arose, when
+ * reports are on (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8). A `refusal` is the
+ * app rightly refusing the writer's choice, or rightly saying what their
+ * computer did: counted as every shown error is (`error_shown`,
+ * docs/app/keeping-work/privacy-and-telemetry.md#PRIV-64), for what a later design might
+ * change, and never reported, so nothing about it raises an alarm. A new code
+ * takes its side here, or the build fails.
+ */
+export const ERROR_SIDE: Readonly<Record<ErrorCode, "fault" | "refusal">> = {
+  "E-BOOT": "fault",
+  "E-FOLDER-OPEN": "fault",
+  // A folder the app will not keep plays in: a play, inside one, or kept by two services.
+  "E-FOLDER-REFUSED": "refusal",
+  "E-FOLDER-ACCESS": "fault",
+  // iCloud Drive is off on this computer.
+  "E-ICLOUD": "refusal",
+  "E-PLAY-OPEN": "fault",
+  "E-PLAY-NO-SCRIPT": "fault",
+  "E-PLAY-DETAILS": "fault",
+  "E-PLAY-SETTINGS": "fault",
+  "E-PLAY-TRASH": "fault",
+  "E-IMPORT-OPEN": "fault",
+  "E-SCRIPT-OPEN": "fault",
+  "E-PLAY-MISSING": "fault",
+  "E-PLAY-CREATE": "fault",
+  // A name the writer chose is already a play's or a file's there.
+  "E-NAME-TAKEN": "refusal",
+  "E-SAVE": "fault",
+  // The computer's own answer to a save, said in its words.
+  "E-SAVE-LOCKED": "refusal",
+  "E-SAVE-PERMISSION": "refusal",
+  "E-SAVE-NOT-ALLOWED": "refusal",
+  "E-SAVE-DISK-FULL": "refusal",
+  "E-SAVE-READ-ONLY": "refusal",
+  "E-SAVE-FOLDER-GONE": "fault",
+  "E-SAVE-UNREACHABLE": "refusal",
+  "E-CHANGED-ON-DISK": "fault",
+  "E-VERSIONS": "fault",
+  "E-BINDER": "fault",
+  "E-ACTION-STALE": "fault",
+  "E-VAULT-READ": "fault",
+  "E-VAULT-PERMISSION": "fault",
+  "E-EXPORT-PDF": "fault",
+  "E-EXPORT-FONT": "fault",
+  "E-PRINT": "fault",
+  "E-FORMAT-READ": "fault",
+  "E-FORMAT-IMPORT": "fault",
+  "E-FORMAT-EXPORT": "fault",
+  "E-FORMAT-SAVE": "fault",
+  "E-FORMAT-TRASH": "fault",
+  "E-FORMATS-FOLDER": "fault",
+  "E-REVEAL": "fault",
+  "E-FINDER-OPEN": "fault",
+  "E-UPDATE-RESTART": "fault",
+  "E-WATCH": "fault",
+  "E-PRACTICE": "fault",
+  "E-WORKSPACE": "fault",
+  "E-OTHER": "fault",
+};
+
+/** Whether an error shown with `code` is the app's fault, to be reported. */
+export function isFault(code: ErrorCode): boolean {
+  return ERROR_SIDE[code] === "fault";
+}
 
 /**
  * The phrases the workspace's sentences are recognised by, first match wins.
@@ -117,7 +188,8 @@ const WORKSPACE_PHRASES: readonly [RegExp, ErrorCode][] = [
     /isn't in your Plays folder any more|isn't your Plays folder now|isn't showing on the Plays screen/,
     "E-PLAY-MISSING",
   ],
-  [/is already there/, "E-PLAY-CREATE"],
+  // The writer's own choice of name refused, where E-PLAY-CREATE is a making that failed.
+  [/is already there/, "E-NAME-TAKEN"],
   [/was not chosen or opened/, "E-FOLDER-OPEN"],
   [/couldn't watch the folder/, "E-WATCH"],
   [/permission denied|operation not permitted|os error (1|13)\b/i, "E-VAULT-PERMISSION"],
@@ -151,6 +223,7 @@ export interface ShownError {
  */
 export function raisedError(e: unknown, where: ErrorCode): ShownError {
   const title = String(e);
+  noteRaised(title, e);
   const said = workspaceErrorCode(title);
   return { title, code: said === "E-WORKSPACE" ? where : said };
 }

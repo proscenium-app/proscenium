@@ -44,6 +44,7 @@ interface Props {
     | "canReveal"
     | "plays"
     | "format"
+    | "fontNotice"
     | "mode"
     | "scriptTitle"
     | "playTitle"

@@ -29,7 +29,15 @@ import { useMaterialSessions, type MaterialGate, type OpenMaterial } from "./use
 export type { MaterialGate, OpenMaterial } from "./use-material-sessions";
 import { joinPath, matchingPath, pathKey } from "../storage/path-key";
 import { flatten } from "../workspace/binder";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { flushSync } from "react-dom";
 import type { Editor } from "@tiptap/core";
 import { revertReviewedFile } from "../review/revert";
@@ -92,6 +100,7 @@ import { defaultVersionPrint, withVersionPrint, type VersionPrint } from "../lay
 import { titlePageOf, withVersionLine } from "../layout/page-files";
 import { detailValue } from "./play-details";
 import { useFormatRegistry } from "./formats/use-formats";
+import { fontNotice, useInstalledFont } from "./formats/installed-fonts";
 import { settingsStore } from "../ui/settings-store";
 import { theTrash } from "../ui/system-words";
 import { announce } from "../ui/announce";
@@ -116,7 +125,7 @@ import {
   type LayoutResult,
   type ScenePageMap,
 } from "../layout";
-import { pdfExported, raisedError, type ShownError } from "../diagnostics";
+import { noteRaised, pdfExported, raisedError, type ShownError } from "../diagnostics";
 import { revalidateFiles } from "../storage/revalidate";
 import { writeState } from "../storage/own-writes";
 import { watcherHealth } from "../storage/ipc";
@@ -250,6 +259,7 @@ import {
   type MaterialBuffer,
   type ParkedWords,
 } from "../workspace";
+import { swallowed } from "../diagnostics/report";
 
 /**
  * The one status line. `unsaved`: the disk refused a save, and the words are
@@ -301,7 +311,8 @@ async function isListed(path: string): Promise<boolean> {
         entries.map((e) => e.name),
       ) !== undefined
     );
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return true;
   }
 }
@@ -319,7 +330,8 @@ async function modifiedMsOf(path: string): Promise<number | null> {
       entries.filter((e) => !e.isDir).map((e) => e.name),
     );
     return entries.find((e) => e.name === match)?.modifiedMs ?? null;
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }
@@ -737,6 +749,12 @@ export interface Workspace {
   savePlayLanguage: (language: string, forScript: string | null) => Promise<boolean>;
   /** Non-fatal format-load problems (bad user files, unknown ids). */
   formatWarnings: string[];
+  /**
+   * Where the format names a font installed on a computer that is not set
+   * here, what it is set in instead and why
+   * (docs/app/formatting/formats-and-layout.md#FMT-203).
+   */
+  fontNotice: { short: string; long: string } | null;
   /** Page view (engine page breaks) vs continuous galley. */
   paginated: boolean;
   setPaginated: (on: boolean) => void;
@@ -1138,7 +1156,8 @@ export function useWorkspace(): Workspace {
   const [conflictCopies, setConflictCopies] = useState<string[]>([]);
   /** Versions pinned because a write could not land (docs/app/keeping-work/storage-and-file-format.md#STOR-D9). */
   const [preserved, setPreserved] = useState<string[]>([]);
-  const [error, setError] = useState<string | ShownError | null>(null);
+  const [error, setErrorState] = useState<string | ShownError | null>(null);
+  const setError = useNotedError(setErrorState);
   const [view, setViewState] = useState<ScriptView>("editor");
   const [cards, setCards] = useState<SceneCard[]>([]);
   /** Read inside async callbacks that must not close over a stale `cards`. */
@@ -1310,7 +1329,8 @@ export function useWorkspace(): Workspace {
   const [paginated, setPaginatedState] = useState<boolean>(() => {
     try {
       return localStorage.getItem(PAGE_VIEW_KEY) !== "0";
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return true;
     }
   });
@@ -1334,12 +1354,18 @@ export function useWorkspace(): Workspace {
     () => versionPrint ?? defaultVersionPrint(formatAsRegistered.spec),
     [versionPrint, formatAsRegistered],
   );
-  const resolvedFormat = useMemo(
-    () => ({
-      ...formatAsRegistered,
-      spec: withVersionPrint(formatAsRegistered.spec, versionPrint, frontMatter.version),
-    }),
-    [formatAsRegistered, versionPrint, frontMatter.version],
+  // A font installed on the computer, read and measured where the format
+  // names one: once it is, or once it is let go of, the spec is a new one, and
+  // everything laid out with it is laid out again
+  // (docs/app/formatting/formats-and-layout.md#FMT-202).
+  const scriptFont = useInstalledFont(formatAsRegistered.spec.type.family);
+  const resolvedFormat = useMemo(() => {
+    const spec = withVersionPrint(formatAsRegistered.spec, versionPrint, frontMatter.version);
+    return { ...formatAsRegistered, spec: scriptFont.version ? { ...spec } : spec };
+  }, [formatAsRegistered, versionPrint, frontMatter.version, scriptFont.version]);
+  const scriptFontNotice = useMemo(
+    () => fontNotice(formatAsRegistered.spec.type.family, scriptFont.state),
+    [formatAsRegistered.spec.type.family, scriptFont.state],
   );
   const formatWarnings = useMemo(() => {
     const all = registry.warnings.map((w) => `${w.source}: ${w.message}`);
@@ -1616,7 +1642,8 @@ export function useWorkspace(): Workspace {
           live.commands.focus();
         }
         scrollPosIntoView(live.view, pos, { center: true });
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* a position the document no longer has: leave the writer at the top */
       }
     };
@@ -1779,7 +1806,8 @@ export function useWorkspace(): Workspace {
       // Contended: adopt disk truth so the next tick starts from a hash that
       // can actually succeed. Never keep the expectation that just failed.
       if (committed.data) void takePlayFromDiskRef.current(playPath);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* best-effort (docs/app/keeping-work/storage-and-file-format.md#STOR-107) — never blocks opening */
     }
   }, []);
@@ -1945,7 +1973,8 @@ export function useWorkspace(): Workspace {
     try {
       const content = serialize({ frontMatter: frontMatterRef.current, doc });
       return await versions.snapshot(playId, sid, reason, content);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return null;
     }
   }, []);
@@ -2076,7 +2105,8 @@ export function useWorkspace(): Workspace {
       const queue = offers.map((offer) => ({ ...offer, playId, scriptId, title: titleOf(item) }));
       recoveryQueueRef.current = queue;
       setRecoveryOffer(queue.shift() ?? null);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* Every old owner stays intact; new typing has its own recovery file. */
     }
   }, []);
@@ -2906,7 +2936,8 @@ export function useWorkspace(): Workspace {
           try {
             await vault.rename(file, wanted);
             file = wanted;
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             /* keep the name we found; the play still opens */
           }
         }
@@ -2962,7 +2993,8 @@ export function useWorkspace(): Workspace {
         facts,
         nesting && open ? { path: open, plays: playsRef.current.length } : null,
       );
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return null;
     }
   }, []);
@@ -2971,7 +3003,8 @@ export function useWorkspace(): Workspace {
   const canListFolder = useCallback(async (path: string): Promise<boolean> => {
     try {
       return (await vault.folderFacts(path)).listable;
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return true;
     }
   }, []);
@@ -3097,7 +3130,8 @@ export function useWorkspace(): Workspace {
         try {
           await openAny(path);
           return true;
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           /* readable a moment ago; the panel is the way in now */
         }
       }
@@ -3265,7 +3299,8 @@ export function useWorkspace(): Workspace {
         // inside this call (and a bookmark iOS renewed gets re-persisted there).
         const last = await settings.reopenLastVault();
         if (last) await line(() => openAny(last));
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* last folder gone — remain on the empty overlay */
       } finally {
         // Files opened from Finder wait for this: where a play goes depends on
@@ -3425,7 +3460,8 @@ export function useWorkspace(): Workspace {
       let theirs: { content: string; hash: string } | null = null;
       try {
         theirs = await vault.read(path);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         // Gone, or there and unreadable here — bytes that are not text, or a
         // download that has not finished. Only gone is safe to write over: the
         // folder listing counts a file whose bytes are still in iCloud.
@@ -3440,7 +3476,8 @@ export function useWorkspace(): Workspace {
         try {
           const pinned = await versions.snapshot(playId, sid, "pre-keep", theirs.content);
           setPreserved((p) => [...p, pinned]);
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           // Ours would replace the only copy of theirs. Both stay as they are.
           setError("The other version couldn't be kept in Versions, so nothing was replaced.");
           return;
@@ -3969,7 +4006,8 @@ export function useWorkspace(): Workspace {
       if (filed.length) {
         setNewlyFiled((prev) => new Set([...prev, ...filed]));
       }
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* the next pass tries again; the binder keeps what it had (docs/app/keeping-work/storage-and-file-format.md#STOR-107) */
     }
   }, [runBinderOp]);
@@ -4036,7 +4074,8 @@ export function useWorkspace(): Workspace {
         async () => {
           try {
             return (await vault.read(last.path)).content;
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             return null;
           }
         },
@@ -4054,7 +4093,8 @@ export function useWorkspace(): Workspace {
       if (!last || !entries.every((e) => e.revertable && e.status !== "reverted")) return false;
       try {
         return (await vault.read(last.path)).hash === last.afterHash;
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return false;
       }
     },
@@ -4074,7 +4114,8 @@ export function useWorkspace(): Workspace {
         const theirs = (await vault.read(path)).content;
         const ours = (await vault.read(dir + original)).content;
         return { theirs, ours };
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return null;
       }
     },
@@ -4115,7 +4156,8 @@ export function useWorkspace(): Workspace {
               target.endsWith(".fountain") ? "fountain" : "md",
             );
             setPreserved((p) => [...p, pinned]);
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             setError(
               "The version there now couldn't be kept in Versions, so nothing was replaced.",
             );
@@ -4479,7 +4521,8 @@ export function useWorkspace(): Workspace {
             if (await vault.exists(item.path)) {
               saved.push({ path: item.path, content: (await vault.read(item.path)).content });
             }
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             /* unreadable is not fatal — it only costs this file its undo */
           }
         } else {
@@ -4492,7 +4535,8 @@ export function useWorkspace(): Workspace {
               for (const row of files)
                 if (await vault.exists(row.path))
                   saved.push({ path: row.path, content: (await vault.read(row.path)).content });
-            } catch {
+            } catch (caught) {
+              swallowed(caught);
               // One of them could not be read: none is put back by halves.
               wholeFolder = false;
               saved.length = 0;
@@ -4842,7 +4886,8 @@ export function useWorkspace(): Workspace {
       takeWrittenRef.current(base, committed);
       refreshLanguage((revision) => revision + 1);
       return true;
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return false;
     }
   }, []);
@@ -5593,7 +5638,8 @@ export function useWorkspace(): Workspace {
     setPaginatedState(on);
     try {
       localStorage.setItem(PAGE_VIEW_KEY, on ? "1" : "0");
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* chrome preference only — losing it is harmless */
     }
   }, []);
@@ -5690,7 +5736,8 @@ export function useWorkspace(): Workspace {
       try {
         await versions.snapshot(offer.playId, offer.scriptId, "recovery", offer.words);
         await recovery.remove(offer.playId, offer.scriptId, offer.owner);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         // Nowhere else to keep them: the offer stays up rather than let them go.
         setError("Those changes couldn't be kept in Versions, so they're still being offered.");
         return;
@@ -6230,7 +6277,8 @@ export function useWorkspace(): Workspace {
               before,
             });
             if (entry && gen === workspaceGenRef.current) setLedger((prev) => [...prev, entry]);
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             /* unreadable right now: nothing to record, and nothing is gated */
           } finally {
             if (recordingRef.current.get(key) === left) recordingRef.current.delete(key);
@@ -6442,7 +6490,8 @@ export function useWorkspace(): Workspace {
       const current = async () => {
         try {
           return (await vault.read(path)).content;
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           return null;
         }
       };
@@ -6457,7 +6506,8 @@ export function useWorkspace(): Workspace {
         // page alone changes no element of the script.
         if (read && scriptRedline(read.before, read.after).changes > 0)
           next = { ids: burst.map((e) => e.id), texts: read };
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* a script we cannot read carries no marks */
       }
       if (dead) return;
@@ -6887,6 +6937,7 @@ export function useWorkspace(): Workspace {
     playLanguage: playRef.current?.data.settings.language ?? DEFAULT_PLAY_LANGUAGE,
     savePlayLanguage,
     formatWarnings,
+    fontNotice: scriptFontNotice,
     paginated,
     setPaginated,
     layoutMeta: layoutMetaShown,
@@ -6989,4 +7040,31 @@ export function useWorkspace(): Workspace {
     restoreDraft,
     workingCopy,
   };
+}
+
+/**
+ * The workspace's error setter, noting each error where it is raised, so its
+ * report carries the stack there rather than the toast's
+ * (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8). Stable as the
+ * setter it wraps; biome.jsonc names it so.
+ */
+function useNotedError(
+  set: Dispatch<SetStateAction<string | ShownError | null>>,
+): Dispatch<SetStateAction<string | ShownError | null>> {
+  return useCallback(
+    (next: SetStateAction<string | ShownError | null>) => {
+      if (typeof next !== "function") {
+        if (next) noteRaised(typeof next === "string" ? next : next.title);
+        set(next);
+        return;
+      }
+      // Noting twice is harmless: a note already made is kept.
+      set((prev) => {
+        const shown = next(prev);
+        if (shown) noteRaised(typeof shown === "string" ? shown : shown.title);
+        return shown;
+      });
+    },
+    [set],
+  );
 }

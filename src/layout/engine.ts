@@ -10,7 +10,9 @@
  *
  * Geometry model: a page is a grid of `maxLinesPerPage(spec)` rows, one line
  * pitch each. Blocks wrap greedily on the Courier character grid
- * (format/metrics.ts); vertical gaps are blank rows, collapsing to
+ * (format/metrics.ts), or by the measured widths of a proportional face
+ * (format/measure.ts, docs/app/formatting/formats-and-layout.md#FMT-191);
+ * vertical gaps are blank rows, collapsing to
  * max(prev.spacingAfter, next.spacingBefore) — exactly what the generated
  * editor CSS produces via margin collapsing.
  *
@@ -32,6 +34,18 @@ import type { FrontBlock, FrontPage } from "./front-pages";
 import { backPagesFor, frontPagesFor } from "./page-files";
 import type { BlockNode, BlockType, Doc, FrontMatter } from "../fountain/model";
 import { charAdvanceIn, charsPerLine } from "../format/metrics";
+import {
+  TIGHT_BREAK_EM,
+  cellIn,
+  cellsPerLine,
+  charEm,
+  emToIn,
+  inToEm,
+  measuredFace,
+  sumEms,
+  textEms,
+} from "../format/measure";
+import type { FaceWidthTable } from "../format/faces";
 import {
   dualColumnsIn,
   elementColumnIn,
@@ -207,8 +221,10 @@ function paragraphsOf(blocks: readonly FrontBlock[]): FrontBlock[][] {
 function layoutPage(page: FrontPage, spec: FormatSpec): PlacedPage {
   const policy = spec.frontMatter;
   const width = textBlockWidthIn(spec);
-  const cpl = charsPerLine(spec, width);
-  const advance = charAdvanceIn(spec);
+  // One cell: a character of the grid, or a measured face's digit (docs/app/formatting/formats-and-layout.md#FMT-191).
+  const cpl = cellsPerLine(spec, width);
+  const advance = cellIn(spec);
+  const table = measuredFace(spec);
   const capacity = Math.max(1, maxLinesPerPage(spec));
   const titleTop =
     (pageSizeIn(spec).heightIn * policy.titleTopFraction - spec.page.margins.top) /
@@ -219,8 +235,13 @@ function layoutPage(page: FrontPage, spec: FormatSpec): PlacedPage {
     Math.max(0, page.top === "title" ? titleTop : policy.sectionTopRows),
   );
 
-  /** A block's lines, and the cell they start at: pulled in when it would run off the text block. */
+  /**
+   * A block's lines, and the cell they start at: pulled in when it would run
+   * off the text block. Each line's width is in cells: its characters on the
+   * grid, its measured width over a digit's for a proportional face.
+   */
   const wrapped = (block: FrontBlock) => {
+    if (table) return wrappedMeasured(block, table);
     let cell = block.cell;
     if (cell !== undefined) {
       const longest = Math.max(0, ...block.text.split("\n").map((line) => line.length));
@@ -229,10 +250,37 @@ function layoutPage(page: FrontPage, spec: FormatSpec): PlacedPage {
         longest <= cpl ? Math.min(cell, cpl - longest) : Math.min(cell, Math.floor(cpl / 2)),
       );
     }
-    const lines = wrapText(block.text, cpl - (cell ?? 0)).map((line) => ({
-      start: line.start,
-      text: block.text.slice(line.start, line.end).replace(/ +$/, ""),
-    }));
+    const lines = wrapText(block.text, cpl - (cell ?? 0)).map((line) => {
+      const text = block.text.slice(line.start, line.end).replace(/ +$/, "");
+      return { start: line.start, text, cells: text.length };
+    });
+    return { cell, lines };
+  };
+  const wrappedMeasured = (block: FrontBlock, widths: FaceWidthTable) => {
+    const ems = textEms(widths, block.text, block.fontStyle, block.runs);
+    const emPerCell = inToEm(spec, advance);
+    const cellsOf = (start: number, end: number) => sumEms(ems, start, end) / emPerCell;
+    let cell = block.cell;
+    if (cell !== undefined) {
+      let longest = 0;
+      let start = 0;
+      for (const line of block.text.split("\n")) {
+        longest = Math.max(longest, cellsOf(start, start + line.length));
+        start += line.length + 1;
+      }
+      cell = Math.max(
+        0,
+        longest <= cpl + 1e-9
+          ? Math.min(cell, Math.floor(cpl - longest + 1e-9))
+          : Math.min(cell, Math.floor(cpl / 2)),
+      );
+    }
+    const lines = wrapMeasured(block.text, ems, inToEm(spec, width - (cell ?? 0) * advance)).map(
+      (line) => {
+        const text = block.text.slice(line.start, line.end).replace(/ +$/, "");
+        return { start: line.start, text, cells: cellsOf(line.start, line.start + text.length) };
+      },
+    );
     return { cell, lines };
   };
   /**
@@ -287,10 +335,10 @@ function layoutPage(page: FrontPage, spec: FormatSpec): PlacedPage {
     const emit = (
       block: FrontBlock,
       cell: number | undefined,
-      line: { start: number; text: string },
+      line: { start: number; text: string; cells: number },
       first: boolean,
     ) => {
-      const xIn = startOf(block, cell, line.text.length);
+      const xIn = startOf(block, cell, line.cells);
       const from = xIn / advance;
       const clipped = block.runs
         .filter((r) => r.end > line.start && r.start < line.start + line.text.length)
@@ -314,7 +362,7 @@ function layoutPage(page: FrontPage, spec: FormatSpec): PlacedPage {
           : {}),
         ...(block.titleStyle ? { titleStyle: block.titleStyle } : {}),
       });
-      const span = { row, from, to: from + line.text.length };
+      const span = { row, from, to: from + line.cells };
       taken.push(span);
       return span;
     };
@@ -331,8 +379,8 @@ function layoutPage(page: FrontPage, spec: FormatSpec): PlacedPage {
         if (!block.text.trim()) continue;
         const { cell, lines } = wrapped(block);
         for (const line of lines) {
-          const from = startOf(block, cell, line.text.length) / advance;
-          spans.push({ row: r, from, to: from + line.text.length });
+          const from = startOf(block, cell, line.cells) / advance;
+          spans.push({ row: r, from, to: from + line.cells });
           r += 1;
         }
       }
@@ -593,6 +641,13 @@ export interface LayoutLine {
   row: number;
   /** Text start, inches from the text-block left edge (alignment applied). */
   xIn: number;
+  /**
+   * This line ends at a break a web view might not take: the word after it
+   * would have ended just past the column, so the page view breaks the line
+   * itself (docs/app/formatting/formats-and-layout.md#FMT-192). Only a
+   * proportional face's lines carry it.
+   */
+  tight?: true;
 }
 
 export interface HeaderText {
@@ -822,15 +877,55 @@ export function printOffsetToSrc(block: LayoutBlock, printOffset: number): numbe
 export interface WrappedLine {
   start: number;
   end: number;
+  /** A proportional break a web view might not take (LayoutLine.tight). */
+  tight?: true;
 }
 
 const BREAK_AFTER = new Set(["-", "–", "—"]); // hyphen, en, em dash
 
+/** Characters no line starts with: closing punctuation and quotation marks. */
+const NO_BREAK_BEFORE = new Set([",", ".", ";", ":", "!", "?", ")", "]", "}", "”", "’", "'", '"']);
+/** Characters no line ends with: opening brackets and quotation marks. */
+const NO_BREAK_AFTER = new Set(["(", "[", "{", "“", "‘", "”", "’", "'", '"']);
+
+/**
+ * Whether a web view may end a line between `text[at - 1]` and `text[at]`,
+ * no space between them, by the Unicode line-breaking rules browsers follow
+ * (UAX #14): after a hyphen or dash, but never before closing punctuation,
+ * inside a minus, or between two em dashes; and before an em dash that follows
+ * a word (its class, B2, breaks on either side). Both wraps break inside a word
+ * only here, the grid's and a measured face's alike, so the page breaks where
+ * the paginator does in every face
+ * (docs/app/formatting/formats-and-layout.md#FMT-191,
+ * docs/app/formatting/formats-and-layout.md#FMT-198).
+ */
+function breaksInsideWord(text: string, at: number): boolean {
+  const before = text[at - 1];
+  const after = text[at];
+  if (NO_BREAK_BEFORE.has(after)) return false;
+  if (before === "—" && after === "—") return false;
+  if (BREAK_AFTER.has(before)) return !isMinus(text, at);
+  return after === "—" && !NO_BREAK_AFTER.has(before) && !BREAK_AFTER.has(before);
+}
+
+/**
+ * A hyphen before a digit that starts a word, or follows an opening bracket,
+ * is a minus, and holds to the digit: "-40" stays whole where "555-1234"
+ * breaks after its hyphen, in Chromium and WebKit alike.
+ */
+function isMinus(text: string, at: number): boolean {
+  if (text[at - 1] !== "-" || !(text[at] >= "0" && text[at] <= "9")) return false;
+  const lead = text[at - 2];
+  return lead === undefined || lead === " " || lead === "\n" || NO_BREAK_AFTER.has(lead);
+}
+
 /**
  * Greedy word wrap on a character grid, matching CSS `pre-wrap` +
- * `overflow-wrap: break-word`: breaks at spaces (trailing spaces hang) and
- * after hyphens/dashes; explicit newlines force breaks; a unit longer than
- * the column hard-breaks at the grid edge.
+ * `overflow-wrap: break-word` (docs/app/formatting/formats-and-layout.md#FMT-198):
+ * breaks at spaces (trailing spaces hang) and inside a word where
+ * `breaksInsideWord` allows, after a dash or before an em dash; explicit
+ * newlines force breaks; a unit longer than the column hard-breaks at the
+ * grid edge.
  */
 export function wrapText(text: string, cpl: number): WrappedLine[] {
   const lines: WrappedLine[] = [];
@@ -874,11 +969,11 @@ function wrapParagraph(
       }
       continue;
     }
-    // A breakable unit: non-space chars up to (and including) a dash.
+    // A breakable unit: non-space chars up to the next break inside a word.
     let unitEnd = i;
     while (unitEnd < to && text[unitEnd] !== " ") {
       unitEnd++;
-      if (BREAK_AFTER.has(text[unitEnd - 1])) break;
+      if (unitEnd < to && text[unitEnd] !== " " && breaksInsideWord(text, unitEnd)) break;
     }
     const unitLen = unitEnd - i;
     if (col > 0 && col + unitLen > cpl) {
@@ -902,6 +997,144 @@ function wrapParagraph(
     i = unitEnd;
   }
   lines.push({ start: lineStart, end: to });
+}
+
+/** A width a line may reach and still fit: float sums of exact widths. */
+const FIT_EM = 1e-9;
+
+/**
+ * Greedy word wrap by measured widths
+ * (docs/app/formatting/formats-and-layout.md#FMT-191): `wrapText`'s rules,
+ * where each character is as wide as `ems` says (in em, tracking included)
+ * and a line holds `capacity` em. Spaces hang at a break, a break may follow
+ * a hyphen or dash, explicit newlines force breaks, and a word wider than the
+ * column breaks at the last character that fits. `inset` takes room from the
+ * first line only (a direction run into a speech). A line ended by a break
+ * whose next word would have ended within TIGHT_BREAK_EM past the column is
+ * marked `tight` (docs/app/formatting/formats-and-layout.md#FMT-192).
+ */
+export function wrapMeasured(
+  text: string,
+  ems: Float64Array,
+  capacity: number,
+  inset = 0,
+): WrappedLine[] {
+  const lines: WrappedLine[] = [];
+  for (const para of splitParagraphs(text)) {
+    wrapMeasuredParagraph(
+      text,
+      ems,
+      para.start,
+      para.end,
+      capacity,
+      lines.length ? 0 : inset,
+      lines,
+    );
+  }
+  if (lines.length === 0) lines.push({ start: 0, end: 0 });
+  return lines;
+}
+
+function isLowSurrogate(code: number): boolean {
+  return code >= 0xdc00 && code <= 0xdfff;
+}
+
+/** Closing punctuation, which no line starts with even after a space (UAX #14 LB13). */
+const CLOSES = new Set([",", ".", ";", ":", "!", "?", ")", "]", "}"]);
+/** Opening brackets and quotation marks, which no line ends with even before a space (LB14, LB15a). */
+const OPENS = new Set(["(", "[", "{", "“", "‘"]);
+
+/**
+ * Whether the spaces between `before` and `after` hold them on one line: a
+ * web view never breaks there before closing punctuation or after an opening
+ * bracket. Two em dashes with a space between them break at the space in
+ * Chromium and WebKit alike, whatever LB17 says.
+ */
+function heldAcrossSpaces(before: string, after: string): boolean {
+  return CLOSES.has(after) || OPENS.has(before);
+}
+
+function wrapMeasuredParagraph(
+  text: string,
+  ems: Float64Array,
+  from: number,
+  to: number,
+  capacity: number,
+  inset: number,
+  lines: WrappedLine[],
+): void {
+  const breakAt = (start: number, end: number, over: number) =>
+    lines.push(over <= TIGHT_BREAK_EM ? { start, end, tight: true } : { start, end });
+  let lineStart = from;
+  let col = inset;
+  let i = from;
+  while (i < to) {
+    if (text[i] === " ") {
+      while (i < to && text[i] === " ") {
+        col += ems[i];
+        i++;
+      }
+      continue;
+    }
+    let unitEnd = i;
+    let unit = 0;
+    while (unitEnd < to) {
+      if (text[unitEnd] === " ") {
+        // Spaces end the unit, unless what they part stays on one line.
+        let next = unitEnd;
+        while (next < to && text[next] === " ") next++;
+        if (next >= to || !heldAcrossSpaces(text[unitEnd - 1], text[next])) break;
+        for (; unitEnd < next; unitEnd++) unit += ems[unitEnd];
+        continue;
+      }
+      unit += ems[unitEnd];
+      unitEnd++;
+      if (unitEnd < to && text[unitEnd] !== " " && breaksInsideWord(text, unitEnd)) break;
+    }
+    const over = col + unit - capacity;
+    if (col > 0 && over > FIT_EM) {
+      breakAt(lineStart, i, over);
+      lineStart = i;
+      col = 0;
+    }
+    if (unit > capacity + FIT_EM) {
+      // A word wider than the column: break it at the last character that fits.
+      let used = col;
+      for (let k = i; k < unitEnd; k++) {
+        const overflow = used + ems[k] - capacity;
+        if (overflow > FIT_EM && k > lineStart && !isLowSurrogate(text.charCodeAt(k))) {
+          breakAt(lineStart, k, overflow);
+          lineStart = k;
+          used = 0;
+        }
+        used += ems[k];
+      }
+      col = used;
+      i = unitEnd;
+      continue;
+    }
+    col += unit;
+    i = unitEnd;
+  }
+  lines.push({ start: lineStart, end: to });
+}
+
+/**
+ * The widths a direction run into a speech takes from the speech's first line
+ * (docs/app/formatting/formats-and-layout.md#FMT-129, docs/app/formatting/formats-and-layout.md#FMT-191), in em: the
+ * direction's printed text, and the space after it. The page view floats the
+ * direction at the first and keeps the second as its margin.
+ */
+export function runInEms(
+  spec: FormatSpec,
+  widths: FaceWidthTable,
+  block: LayoutBlock,
+): { text: number; gap: number } {
+  const el = spec.elements[block.type];
+  return {
+    text: sumEms(textEms(widths, block.text, el.fontStyle, block.runs, el.letterSpacing)),
+    gap: charEm(widths, 0x20, "regular") + el.letterSpacing,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -963,6 +1196,10 @@ interface Prepared {
   fromLine: number;
   besideNext?: boolean;
   firstLineInset?: number;
+  /** A proportional face's widths of the block's text, in em (docs/app/formatting/formats-and-layout.md#FMT-191); null on the grid. */
+  ems?: Float64Array | null;
+  /** A proportional face's first-line inset, in inches, in place of `firstLineInset`'s cells. */
+  insetIn?: number;
 }
 
 interface Placed {
@@ -1045,9 +1282,16 @@ export function runInPairs(blocks: LayoutBlock[], spec: FormatSpec): Set<number>
       spec.elements.parenthetical.letterSpacing !== spec.elements.dialogue.letterSpacing
     )
       continue;
-    if (
-      !block.text.includes("\n") &&
-      block.text.length + 1 < charsPerLine(spec, col.widthIn, spec.elements.dialogue.letterSpacing)
+    if (block.text.includes("\n")) continue;
+    const widths = measuredFace(spec);
+    if (widths) {
+      // Room for at least one digit of speech after the direction and its space.
+      const { text, gap } = runInEms(spec, widths, block);
+      if (text + gap + charEm(widths, 0x30, "regular") <= inToEm(spec, col.widthIn) + FIT_EM)
+        result.add(block.sourceIndex);
+    } else if (
+      block.text.length + 1 <
+      charsPerLine(spec, col.widthIn, spec.elements.dialogue.letterSpacing)
     )
       result.add(block.sourceIndex);
   }
@@ -1115,8 +1359,46 @@ export function paginate(
       .map((block) => block.sourceIndex),
   );
 
+  const widths = measuredFace(spec);
+  const runInWidths = new Map(
+    widths
+      ? blocks.flatMap((block, index) => {
+          if (!runIns.has(block.sourceIndex)) return [];
+          const { text, gap } = runInEms(spec, widths, block);
+          return [[blocks[index + 1].sourceIndex, text + gap] as const];
+        })
+      : [],
+  );
+  /** A proportional face's preparation (docs/app/formatting/formats-and-layout.md#FMT-191): measured widths, the same columns. */
+  const prepareMeasured = (
+    block: LayoutBlock,
+    table: FaceWidthTable,
+    col: { leftIn: number; widthIn: number },
+    inset: number,
+  ): Prepared => {
+    const el = spec.elements[block.type];
+    const ems = textEms(table, block.text, el.fontStyle, block.runs, el.letterSpacing);
+    const lines = wrapMeasured(block.text, ems, inToEm(spec, col.widthIn), inset);
+    return {
+      block,
+      el,
+      colLeftIn: col.leftIn,
+      colWidthIn: col.widthIn,
+      cpl: 0,
+      lines: block.type === "pageBreak" ? [] : lines,
+      fromLine: 0,
+      ems,
+      ...(inset ? { insetIn: emToIn(spec, inset) } : {}),
+    };
+  };
+
   const prepareFull = (block: LayoutBlock): Prepared => {
     const col = elementColumnIn(spec, block.type, !besideBodies.has(block.sourceIndex));
+    if (widths)
+      return {
+        ...prepareMeasured(block, widths, col, runInWidths.get(block.sourceIndex) ?? 0),
+        besideNext: paired.has(block.sourceIndex) || runIns.has(block.sourceIndex),
+      };
     const cpl = charsPerLine(spec, col.widthIn, spec.elements[block.type].letterSpacing);
     const firstLineInset = firstLineInsets.get(block.sourceIndex) ?? 0;
     const lines = firstLineInset
@@ -1138,6 +1420,7 @@ export function paginate(
     };
   };
   const prepareHalf = (block: LayoutBlock, half: { leftIn: number; widthIn: number }): Prepared => {
+    if (widths) return prepareMeasured(block, widths, half, 0);
     const cpl = charsPerLine(spec, half.widthIn, spec.elements[block.type].letterSpacing);
     return {
       block,
@@ -1219,9 +1502,11 @@ export function paginate(
     };
   }
 
-  function lineXIn(entry: Prepared, text: string): number {
+  function lineXIn(entry: Prepared, text: string, start = 0): number {
     const trimmed = text.replace(/ +$/, "");
-    const wIn = trimmed.length * charAdvanceIn(spec, entry.el.letterSpacing);
+    const wIn = entry.ems
+      ? emToIn(spec, sumEms(entry.ems, start, start + trimmed.length))
+      : trimmed.length * charAdvanceIn(spec, entry.el.letterSpacing);
     if (entry.el.align === "center")
       return entry.colLeftIn + Math.max(0, (entry.colWidthIn - wIn) / 2);
     if (entry.el.align === "right") return entry.colLeftIn + Math.max(0, entry.colWidthIn - wIn);
@@ -1233,7 +1518,9 @@ export function paginate(
     const col = elementColumnIn(spec, "character");
     const el = spec.elements.character;
     const trimmed = build.pendingContd;
-    const wIn = trimmed.length * charAdvanceIn(spec, el.letterSpacing);
+    const wIn = widths
+      ? emToIn(spec, sumEms(textEms(widths, trimmed, el.fontStyle, [], el.letterSpacing)))
+      : trimmed.length * charAdvanceIn(spec, el.letterSpacing);
     let xIn = col.leftIn;
     if (el.align === "center") xIn = col.leftIn + Math.max(0, (col.widthIn - wIn) / 2);
     else if (el.align === "right") xIn = col.leftIn + Math.max(0, col.widthIn - wIn);
@@ -1285,10 +1572,12 @@ export function paginate(
         runs: clipRuns(block, wrapped),
         row: atRow + i,
         xIn:
-          lineXIn(entry, text) +
+          lineXIn(entry, text, wrapped.start) +
           (entry.fromLine + i === 0
-            ? (entry.firstLineInset ?? 0) * charAdvanceIn(spec, entry.el.letterSpacing)
+            ? (entry.insetIn ??
+              (entry.firstLineInset ?? 0) * charAdvanceIn(spec, entry.el.letterSpacing))
             : 0),
+        ...(wrapped.tight ? { tight: true as const } : {}),
       });
     }
     build.rowsUsed = Math.max(build.rowsUsed, atRow + count);
@@ -1324,7 +1613,8 @@ export function paginate(
             text,
             runs: clipRuns(block, wrapped),
             row: row + lineIdx,
-            xIn: lineXIn(entry, text),
+            xIn: lineXIn(entry, text, wrapped.start),
+            ...(wrapped.tight ? { tight: true as const } : {}),
           });
         });
         row += entry.lines.length;

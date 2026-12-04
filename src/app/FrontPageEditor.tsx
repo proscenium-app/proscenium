@@ -37,6 +37,7 @@ import {
 import { toDoc, toMarkdown, type Node as DocNode } from "../markdown/doc";
 import type { Field, MoveStep, MoveTo, Moved, PageSpot, PageSpots } from "../layout";
 import { DETAIL_HELP, DETAIL_OF, type Detail } from "./play-details";
+import { swallowed } from "../diagnostics/report";
 
 /** The element that scrolls `el`: the nearest that can, or the document. */
 function scrollerOf(el: HTMLElement): HTMLElement | null {
@@ -444,7 +445,8 @@ export function FrontPageEditor({
       if (!el) return state.selection.$from.index(0);
       try {
         return state.doc.resolve(view.posAtDOM(el, 0)).index(0);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return null;
       }
     },
@@ -575,7 +577,8 @@ export function FrontPageEditor({
     // device's own cannot be held, and its events come to the handle anyway.
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       // Not a pointer the system knows.
     }
     // A cell is the advance of the page's own type, measured beside the

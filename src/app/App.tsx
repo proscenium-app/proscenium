@@ -13,7 +13,13 @@ import {
   useState,
 } from "react";
 import { CommentsFeed } from "../comments";
-import { errorShown, playOpened, surfaceShown, workspaceErrorCode } from "../diagnostics";
+import {
+  errorShown,
+  playOpened,
+  reportState,
+  surfaceShown,
+  workspaceErrorCode,
+} from "../diagnostics";
 import { FeedbackSheet } from "../feedback/FeedbackSheet";
 import { PlayEditor, RedlineScript } from "../editor";
 import { PageOnSheet } from "./PageOnSheet";
@@ -108,6 +114,7 @@ import { useWorkspace } from "./useWorkspace";
 import { useTutorial } from "../tutorial/useTutorial";
 import { Catalogue, TutorialInvitation } from "../tutorial/Catalogue";
 import { CueCard } from "../tutorial/CueCard";
+import { swallowed } from "../diagnostics/report";
 
 /** "2m ago" — the only place the app phrases a timestamp loosely, because a
     change that just landed is news and news has an age, not a clock time. */
@@ -751,7 +758,8 @@ function AppShell() {
   const [binderOpen, setBinderOpenState] = useState<boolean>(() => {
     try {
       return localStorage.getItem(BINDER_OPEN_KEY) !== "0";
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return true;
     }
   });
@@ -760,7 +768,8 @@ function AppShell() {
     if (on) setNarrowRail("binder");
     try {
       localStorage.setItem(BINDER_OPEN_KEY, on ? "1" : "0");
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* chrome preference only */
     }
   };
@@ -1022,7 +1031,8 @@ function AppShell() {
   const [inspectorOpen, setInspectorOpenState] = useState<boolean>(() => {
     try {
       return localStorage.getItem(INSPECTOR_OPEN_KEY) === "1";
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return false;
     }
   });
@@ -1030,7 +1040,8 @@ function AppShell() {
     try {
       const v = localStorage.getItem(INSPECTOR_TAB_KEY);
       return v === "comments" ? v : "scene";
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return "scene";
     }
   });
@@ -1039,7 +1050,8 @@ function AppShell() {
     if (on) setNarrowRail("inspector");
     try {
       localStorage.setItem(INSPECTOR_OPEN_KEY, on ? "1" : "0");
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* chrome preference only */
     }
   }, []);
@@ -1047,7 +1059,8 @@ function AppShell() {
     setInspectorTabState(t);
     try {
       localStorage.setItem(INSPECTOR_TAB_KEY, t);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* chrome preference only */
     }
   }, []);
@@ -1177,6 +1190,25 @@ function AppShell() {
     if (surface?.kind !== "material") return null;
     return ws.openMaterials[surface.id] ?? null;
   }, [paneTree, panes.focusedLeaf, ws.openMaterials]);
+
+  /* What the page shows, for the state an error report says it was in
+     (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8): a word for the
+     surface in front and whether a play, or a practice one, is open. */
+  const reportedSurface = launching
+    ? "starting"
+    : designer.request
+      ? "format-designer"
+      : ws.mode !== "workspace"
+        ? ws.root
+          ? "plays"
+          : "welcome"
+        : focusedMaterial || !ws.scriptTitle || !switcherView
+          ? "page"
+          : REPORTED_SURFACE[switcherView];
+  const reportedPlay = ws.mode !== "workspace" ? "none" : ws.practicing ? "practice" : "open";
+  useEffect(() => {
+    reportState({ surface: reportedSurface, play: reportedPlay });
+  }, [reportedSurface, reportedPlay]);
 
   /**
    * Whether the writer was last working in the outliner's notes or its rows.
@@ -1892,6 +1924,7 @@ function AppShell() {
           status={ws.status}
           savedTime={savedTime}
           formatWarnings={ws.formatWarnings}
+          fontNotice={ws.fontNotice}
           conflictCopies={ws.conflictCopies}
           preserved={ws.preserved}
           saveNote={ws.saveNote}

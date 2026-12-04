@@ -27,6 +27,14 @@ import draftFountain from "../../sample-outside/outside/Draft.fountain?raw";
 import hamletFdx from "../../sample-outside/outside/Hamlet.fdx?raw";
 import learPlay from "../../sample-outside/elsewhere/Lear/Lear.proscenium?raw";
 import learFountain from "../../sample-outside/elsewhere/Lear/Lear.fountain?raw";
+import sansRegularUrl from "../pdf/fonts/LiberationSans-Regular.ttf?url";
+import sansBoldUrl from "../pdf/fonts/LiberationSans-Bold.ttf?url";
+import sansItalicUrl from "../pdf/fonts/LiberationSans-Italic.ttf?url";
+import sansBoldItalicUrl from "../pdf/fonts/LiberationSans-BoldItalic.ttf?url";
+import monoRegularUrl from "../pdf/fonts/LiberationMono-Regular.ttf?url";
+import monoBoldUrl from "../pdf/fonts/LiberationMono-Bold.ttf?url";
+import monoItalicUrl from "../pdf/fonts/LiberationMono-Italic.ttf?url";
+import monoBoldItalicUrl from "../pdf/fonts/LiberationMono-BoldItalic.ttf?url";
 
 import { version as APP_VERSION } from "../../package.json";
 import type {
@@ -35,6 +43,8 @@ import type {
   ConflictCopyEvent,
   ExportKind,
   ExternalChangeEvent,
+  FontStyleKey,
+  InstalledFamily,
   FolderAccessIssue,
   FolderFacts,
   OpenedFacts,
@@ -89,6 +99,13 @@ const telemetryQueue: TelemetryEvent[] = [];
 const telemetryAsked: TelemetryEvent[] = [];
 const errorLog: string[] = [];
 const pageErrors: string[] = [];
+/**
+ * Error reports, as Rust keeps them (telemetry/report.rs): only while the
+ * switch is on, each with the state the page said it was in. The mock has no
+ * native side, so none carries a native cause or a trail.
+ */
+const errorReports: (import("./ipc").PageErrorReport & import("./ipc").PageReportState)[] = [];
+let reportState: import("./ipc").PageReportState = { surface: "starting", play: "none" };
 const surfacesShown = new Set<string>();
 const feedbackSent: { id: string; message: string; email?: string; details?: string }[] = [];
 /** What the browser was handed to download, and to print: the files an export and a print made. */
@@ -493,6 +510,61 @@ const accessListeners = new Set<Box<FolderAccessIssue | null>>();
 let updateState: UpdateState = { kind: "unconfigured" };
 let mockAccent: string | null = null;
 let mockSteadyCaret = false;
+
+/**
+ * The fonts a computer has, for the designer's Face menu
+ * (docs/app/formatting/formats-and-layout.md#FMT-199): families drawn from the
+ * carried Liberation files, under names of their own, and one of each kind
+ * the menu shows and refuses. Verdana is drawn from Liberation Sans: a font
+ * every Mac and PC has, which a check chooses in the real apps too.
+ */
+const MOCK_FONTS: { family: InstalledFamily; files: Partial<Record<FontStyleKey, string>> }[] = (
+  [
+    [
+      "Verdana",
+      [0, 0, 0, 0],
+      {},
+      {
+        regular: sansRegularUrl,
+        bold: sansBoldUrl,
+        italic: sansItalicUrl,
+        boldItalic: sansBoldItalicUrl,
+      },
+    ],
+    [
+      "Smoke Mono",
+      [0, 0, 0, 0],
+      { monospace: true },
+      {
+        regular: monoRegularUrl,
+        bold: monoBoldUrl,
+        italic: monoItalicUrl,
+        boldItalic: monoBoldItalicUrl,
+      },
+    ],
+    ["Smoke Two Styles", [0, 0, null, null], {}, { regular: sansRegularUrl, bold: sansBoldUrl }],
+    ["Smoke Restricted", [2, 2, null, null], {}, {}],
+    ["Smoke Variable", [0, null, 0, null], { variable: true }, {}],
+    ["Smoke Bitmaps", [0, null, null, null], { outlines: false }, {}],
+    ["Smoke Italics", [null, null, 0, 0], {}, {}],
+    ["Georgia", [0, 0, 0, 0], {}, {}],
+  ] as const
+).map(([name, [regular, bold, italic, boldItalic], kind, files]) => ({
+  family: {
+    name,
+    regular,
+    bold,
+    italic,
+    boldItalic,
+    monospace: false,
+    outlines: true,
+    variable: false,
+    ...kind,
+  },
+  files,
+}));
+/** Fonts a check has taken off the computer, by lower-case name, until the next page. */
+const fontsGone = new Set<string>();
 let accessIssue: FolderAccessIssue | null = null;
 let finishUpdate: (() => void) | null = null;
 let dirtyBuffer = false;
@@ -1307,6 +1379,18 @@ export const devVault = {
     pageErrors.push(`${name} ${frames.length} frames`.trim());
     return delay(undefined);
   },
+  reportError: (report: import("./ipc").PageErrorReport): Promise<void> => {
+    // A refusal is counted, never reported (telemetry/report.rs from_page).
+    if (report.fault && readSettings(readSettingsObject()).shareAnalytics) {
+      errorReports.push({ ...report, ...reportState });
+      if (errorReports.length > 50) errorReports.shift();
+    }
+    return delay(undefined);
+  },
+  reportState: (state: import("./ipc").PageReportState): Promise<void> => {
+    reportState = state;
+    return delay(undefined);
+  },
   /** The same shape Rust writes (telemetry/diagnostics.rs), from what the mock knows. */
   reviewDiagnostics: async (formatsInUse: string[]): Promise<string> => {
     if (localStorage.getItem("proscenium:dev:feedback-details-fail") === "true")
@@ -1418,6 +1502,7 @@ export const devVault = {
     queued: [...telemetryQueue],
     errors: [...errorLog],
     pageErrors: [...pageErrors],
+    errorReports: errorReports.map((r) => ({ ...r })),
   }),
   appInfo: (): Promise<AppInfo> =>
     delay({
@@ -1427,6 +1512,36 @@ export const devVault = {
       tracks: ["stable", "beta", "alpha"],
       testflight: false,
     }),
+  /** The fonts on the stand-in computer, but those a check has taken off it. */
+  installedFonts: (): Promise<InstalledFamily[]> =>
+    delay(
+      // An iPad lists none, as fonts.rs answers there.
+      (globalThis as { __PROSCENIUM_FIXTURE_IPAD__?: boolean }).__PROSCENIUM_FIXTURE_IPAD__ === true
+        ? []
+        : MOCK_FONTS.filter(({ family }) => !fontsGone.has(family.name.toLowerCase())).map(
+            ({ family }) => ({ ...family }),
+          ),
+    ),
+  fontFaceFile: async (family: string, style: FontStyleKey): Promise<Uint8Array | null> => {
+    const font = MOCK_FONTS.find(
+      ({ family: one }) => one.name.toLowerCase() === family.toLowerCase(),
+    );
+    const url =
+      font && !fontsGone.has(font.family.name.toLowerCase()) ? font.files[style] : undefined;
+    if (!url) return null;
+    return new Uint8Array(await (await fetch(url)).arrayBuffer());
+  },
+  /**
+   * Stand in for the writer removing a font and coming back to the app, or,
+   * with null, putting every one back: the page asks again on
+   * `proscenium:fonts`, as the app does when its window comes forward. Also
+   * on `window.__prosceniumFontGone`.
+   */
+  mockFontGone: (name: string | null): void => {
+    if (name === null) fontsGone.clear();
+    else fontsGone.add(name.toLowerCase());
+    window.dispatchEvent(new Event("proscenium:fonts"));
+  },
   /** No Mac here: the stand-in blue, unless a check chooses a colour. */
   systemAccent: (): Promise<string | null> => delay(mockAccent),
   /**
@@ -1808,6 +1923,7 @@ if (typeof window !== "undefined") {
   w.__prosceniumUpdate = devVault.mockUpdate;
   w.__prosceniumUpdateState = devVault.mockUpdateState;
   w.__prosceniumSystemAccent = devVault.mockSystemAccent;
+  w.__prosceniumFontGone = devVault.mockFontGone;
   w.__prosceniumSteadyCaret = devVault.mockSteadyCaret;
   w.__prosceniumUpdateHeld = () => finishUpdate !== null;
   w.__prosceniumFolderAccess = devVault.mockFolderAccess;

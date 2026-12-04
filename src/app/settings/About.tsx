@@ -23,6 +23,26 @@ const CREDITS: { name: string; what: string; license: string }[] = [
     license: "SIL Open Font License 1.1",
   },
   {
+    name: "Liberation Serif, Sans and Mono",
+    what: "the typefaces for scripts set in Times New Roman, Arial and Courier New, by Google and Red Hat",
+    license: "SIL Open Font License 1.1",
+  },
+  {
+    name: "Gelasio",
+    what: "the typeface for scripts set in Georgia, by the Gelasio Project Authors",
+    license: "SIL Open Font License 1.1",
+  },
+  {
+    name: "Carlito",
+    what: "the typeface for scripts set in Calibri, by Łukasz Dziedzic",
+    license: "SIL Open Font License 1.1",
+  },
+  {
+    name: "Caladea",
+    what: "the typeface for scripts set in Cambria, by Huerta Tipográfica",
+    license: "Apache License 2.0",
+  },
+  {
     name: "SCOWL",
     what: "the word list for checking spelling in scripts, by Kevin Atkinson and contributors",
     license: "The SCOWL license",

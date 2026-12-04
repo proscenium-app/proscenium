@@ -72,6 +72,7 @@ import { exportFactsNow, tutorialActions, useExportFacts } from "./events";
 import { ghostKey, ghostPlugin, showGhost } from "./ghost";
 import * as edits from "./perform";
 import { useUiFacts } from "./ui-facts";
+import { swallowed } from "../diagnostics/report";
 
 interface Controls {
   show: (surface: Surface) => void;
@@ -142,10 +143,16 @@ export function useTutorial(ws: Workspace, controls: Controls) {
   // Practice shows its errors in place rather than as toasts; each is logged by
   // its code as a toast's is (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-34).
   useEffect(() => {
-    if (error) errorShown(raisedError(error, "E-PRACTICE").code);
+    if (error) {
+      const shown = raisedError(error, "E-PRACTICE");
+      errorShown(shown.code, shown.title);
+    }
   }, [error]);
   useEffect(() => {
-    if (progressError) errorShown(raisedError(progressError, "E-PRACTICE").code);
+    if (progressError) {
+      const shown = raisedError(progressError, "E-PRACTICE");
+      errorShown(shown.code, shown.title);
+    }
   }, [progressError]);
   const hash = useRef<string | null>(null);
   const queue = useRef(Promise.resolve());
@@ -1054,7 +1061,8 @@ export function useTutorial(ws: Workspace, controls: Controls) {
           !!controls.writing()
         );
       });
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return;
     }
     const now = document.activeElement,
@@ -1076,7 +1084,8 @@ export function useTutorial(ws: Workspace, controls: Controls) {
     current.current.controls.closeDialogs();
     try {
       if (busyRef.current) await until(() => !busyRef.current);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       setError("Practice is still opening. Stop again when it is ready.");
       return;
     }
@@ -1213,7 +1222,8 @@ export function useTutorial(ws: Workspace, controls: Controls) {
       let previous = stateRef.current;
       try {
         previous = decodeProgress(stored.content);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* Explicit reset preserves the unreadable bytes first. */
       }
       const next = resetProgress(previous);

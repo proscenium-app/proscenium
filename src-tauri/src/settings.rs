@@ -641,7 +641,9 @@ fn apply(obj: &mut Map<String, Value>, mut patch: SettingsPatch) -> Result<(), S
     }
     // The value fields serialize under the model's own camelCase names, so no
     // key is spelled twice; `skip_serializing_if` leaves out what was not sent.
-    if let Value::Object(values) = serde_json::to_value(&patch).map_err(|e| e.to_string())? {
+    if let Value::Object(values) =
+        serde_json::to_value(&patch).map_err(crate::telemetry::report::refused)?
+    {
         obj.extend(values);
     }
     if let Some(words) = words {
@@ -690,10 +692,11 @@ fn modify_at<T>(
     let out = change(&mut obj)?;
     if unreadable {
         let aside = path.with_extension("json.unreadable");
-        fs::rename(path, &aside).map_err(|e| e.to_string())?;
+        fs::rename(path, &aside).map_err(crate::telemetry::report::refused)?;
     }
-    let bytes = serde_json::to_vec_pretty(&Value::Object(obj)).map_err(|e| e.to_string())?;
-    crate::store::write_atomic(path, &bytes).map_err(|e| e.to_string())?;
+    let bytes = serde_json::to_vec_pretty(&Value::Object(obj))
+        .map_err(crate::telemetry::report::refused)?;
+    crate::store::write_atomic(path, &bytes).map_err(crate::telemetry::report::refused)?;
     Ok(out)
 }
 
@@ -963,7 +966,7 @@ pub fn remember_vault(
     bookmark: Option<String>,
 ) -> Result<(), String> {
     let file = settings_path(app).ok_or("The settings folder could not be located")?;
-    remember_vault_at(&file, path, bookmark).map_err(|e| e.to_string())
+    remember_vault_at(&file, path, bookmark).map_err(crate::telemetry::report::refused)
 }
 
 /// Which bookmark to store beside `new_path`: a fresh one when given, the stored
@@ -1017,9 +1020,9 @@ pub async fn open_formats_folder(app: AppHandle) -> Result<(), String> {
     let dir = app
         .path()
         .app_config_dir()
-        .map_err(|e| e.to_string())?
+        .map_err(crate::telemetry::report::refused)?
         .join("formats");
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(crate::telemetry::report::refused)?;
     os_open(&dir.to_string_lossy())
 }
 
@@ -1049,8 +1052,8 @@ async fn open_page(app: AppHandle, address: String) -> Result<(), String> {
         use tauri_plugin_vault_picker::VaultPickerExt;
         tauri::async_runtime::spawn_blocking(move || app.vault_picker().open_url(address))
             .await
-            .map_err(|e| e.to_string())?
-            .map_err(|e| e.to_string())
+            .map_err(crate::telemetry::report::refused)?
+            .map_err(crate::telemetry::report::refused)
     }
     #[cfg(target_os = "android")]
     {
@@ -1158,15 +1161,15 @@ fn buffer_state_file(app: &AppHandle) -> Option<PathBuf> {
 pub fn write_buffer_state(app: &AppHandle, dirty: bool) -> Result<(), String> {
     let file = buffer_state_file(app).ok_or("The save state could not be located")?;
     if let Some(dir) = file.parent() {
-        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        fs::create_dir_all(dir).map_err(crate::telemetry::report::refused)?;
     }
     let state = BufferState {
         dirty,
         pid: std::process::id(),
         updated_at: chrono::Utc::now().to_rfc3339(),
     };
-    let json = serde_json::to_vec_pretty(&state).map_err(|e| e.to_string())?;
-    crate::vault::write_atomic(&file, &json).map_err(|e| e.to_string())
+    let json = serde_json::to_vec_pretty(&state).map_err(crate::telemetry::report::refused)?;
+    crate::vault::write_atomic(&file, &json).map_err(crate::telemetry::report::refused)
 }
 
 /// Frontend hook: the workspace reports whether unsaved edits exist.

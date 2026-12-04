@@ -93,6 +93,7 @@ export function ExportDialog(props: {
     | "castWeights"
     | "frontMatter"
     | "format"
+    | "fontNotice"
     | "scriptTitle"
     | "playLanguage"
     | "exporting"
@@ -170,6 +171,7 @@ export function ExportDialog(props: {
       key={sidesFor ?? ""}
       scriptTitle={sidesFor ? `${ws.scriptTitle} — ${sidesFor} sides` : ws.scriptTitle}
       spec={ws.format}
+      fontNotice={ws.fontNotice?.long ?? null}
       layout={layout}
       frontPages={frontPages}
       backPages={backPages}

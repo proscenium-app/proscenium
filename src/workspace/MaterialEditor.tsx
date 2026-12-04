@@ -57,6 +57,7 @@ import { titleOf } from "./binder";
 import { AutosaveScheduler, DEFAULT_AUTOSAVE } from "../storage/autosave";
 import type { BinderItem } from "./play-file";
 import type { BufferLease, MaterialBuffer, ParkedWords } from "./material-buffer";
+import { swallowed } from "../diagnostics/report";
 
 export type { BufferLease, MaterialBuffer, ParkedWords };
 
@@ -71,7 +72,8 @@ const DEBOUNCE_MS = 400;
 function storedMode(): Mode {
   try {
     return localStorage.getItem(MODE_KEY) === "source" ? "source" : "page";
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return "page";
   }
 }
@@ -465,7 +467,8 @@ export function MaterialEditor({
     setMode(next);
     try {
       localStorage.setItem(MODE_KEY, next);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* a preference that won't persist still works this session */
     }
   };

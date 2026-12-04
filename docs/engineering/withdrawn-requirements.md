@@ -439,3 +439,31 @@ A writer looking at the board asked what a scene's status and label were for, fo
 **SET-9 — Withdrawn 2026-10-19.** Replaced by [SET-42](../app/preferences-and-help/settings.md#SET-42). Original contract:
 
 > **Writing** — the scene navigation strip (formerly Page map); spell check on or off (the same setting the document menu toggles); dictionary words with Add Word and Forget; editable scene status labels.
+
+## Withdrawn 2026-12-03: a format chooses its face
+
+A writer who must send her plays in Times New Roman could set them only in Courier Prime, because the one paginator assumed a monospace grid. The paginator now measures the faces the app carries, and a format chooses one of them ([FMT-189](../app/formatting/formats-and-layout.md#FMT-189)).
+
+<a id="FMT-68"></a>
+
+**FMT-68 — Withdrawn 2026-12-03.** Replaced by [FMT-196](../app/formatting/formats-and-layout.md#FMT-196). Original contract:
+
+> **Type:** Courier Prime only — the engine assumes a monospace grid, and non-monospace formats stay parked until a measured-font design exists; size in points; line height.
+
+<a id="FMT-115"></a>
+
+**FMT-115 — Withdrawn 2026-12-03.** Replaced by [FMT-190](#FMT-190), itself replaced by [FMT-201](../app/formatting/formats-and-layout.md#FMT-201). Original contract:
+
+> `type.family` must start with `Courier Prime`, the bundled face used by both the editor and PDF. Optional fallbacks are `Courier New`, `Courier`, and `monospace`; other faces are rejected until their metrics and PDF embedding are supported. Names may be quoted. Tracking contributes to the shared character advance, wrapping, alignment, preview, and PDF text placement.
+
+<a id="FMT-190"></a>
+
+**FMT-190 — Withdrawn 2026-12-03.** Replaced by [FMT-201](../app/formatting/formats-and-layout.md#FMT-201): a family may name a font installed on the computer before its carried face, which stands in for it where the font is not set ([FMT-203](../app/formatting/formats-and-layout.md#FMT-203)). Original contract:
+
+> `type.family` names a carried face ([FMT-189](../app/formatting/formats-and-layout.md#FMT-189)) first. After it, it may name that face's fallbacks, as [Carried faces](../app/formatting/formats-and-layout.md#FMT-D112) lists them, and nothing else. Names may be quoted. A family that starts with any other name is refused, and the refusal names the carried faces. Tracking ([FMT-123](../app/formatting/formats-and-layout.md#FMT-123)) adds to every character's width in wrapping, alignment, the preview and the PDF, whatever the face.
+
+<a id="EDIT-16"></a>
+
+**EDIT-16 — Withdrawn 2026-12-03.** Replaced by [EDIT-222](../app/writing/editor-ux.md#EDIT-222). Original contract:
+
+> **Page styling** uses a Courier face on a page-width frame at the correct margins, so line breaks and the look match print closely.

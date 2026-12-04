@@ -123,7 +123,9 @@
       - paragraph
     - region "Type":
       - heading "Type" [level=3]
-      - paragraph: Every format uses Courier Prime, which keeps the page on screen and the printed page the same.
+      - text: Face
+      - 'button "Face: Courier Prime"': Courier Prime
+      - paragraph: Every character is one cell wide, as on a typewriter. A PDF and a word processor file carry the face.
       - text: Size , points
       - textbox "Size , points"
       - paragraph

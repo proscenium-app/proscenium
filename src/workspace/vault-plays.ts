@@ -37,6 +37,7 @@ import type { KeptFile } from "../storage/import-bytes";
 // the app's one version (`bun run version`), not a literal: it said 1.0.0 while
 // the app was 0.1.0, and a 0.9 release candidate would have claimed 1.0.
 import { version as APP_VERSION } from "../../package.json";
+import { swallowed } from "../diagnostics/report";
 
 /** One play discovered in the Plays folder. */
 export interface VaultPlay {
@@ -105,7 +106,8 @@ async function scriptMtime(dir: string, scriptRel: string): Promise<string | nul
     );
     const entry = entries.find((e) => e.name === actual);
     return entry?.modifiedMs ? new Date(entry.modifiedMs).toISOString() : null;
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null; // docs/app/keeping-work/storage-and-file-format.md#STOR-107 — a dashboard column never breaks discovery
   }
 }
@@ -145,7 +147,8 @@ async function peekPlay(dir: string): Promise<VaultPlay | null> {
       ...(script?.path ? { script: `${dir}/${script.path}` } : {}),
       ...(fileTime ? { scriptModified: fileTime } : {}),
     };
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null; // docs/app/keeping-work/storage-and-file-format.md#STOR-107 — a malformed play file never breaks discovery
   }
 }
@@ -201,7 +204,8 @@ export async function discoverPlaysBelow(most: number = LOOK_BELOW): Promise<Fol
   let children: VaultEntry[];
   try {
     children = foldersIn(await vault.list(""));
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return [];
   }
   // One listing each, as many as the budget allows, to see how many folders
@@ -212,7 +216,8 @@ export async function discoverPlaysBelow(most: number = LOOK_BELOW): Promise<Fol
     looked.map(async (child) => {
       try {
         return { dir: child.name, folders: foldersIn(await vault.list(child.name)) };
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return { dir: child.name, folders: [] };
       }
     }),
@@ -259,7 +264,8 @@ export async function updatePlayMeta(
     }
     const out = await vault.write(rel, serializePlay(play), hash);
     return out.status === "ok";
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return false;
   }
 }

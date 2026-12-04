@@ -4,9 +4,11 @@
 /**
  * PDF rendering: the layout engine's pages, drawn 1:1. No layout decisions
  * happen here — every break, row, and x-position comes from LayoutResult, so
- * the PDF can never disagree with the paginated editor view. Courier Prime is
- * embedded (subset) so margins and metrics survive on machines without the
- * font.
+ * the PDF can never disagree with the paginated editor view. The format's
+ * face is embedded (subset) so margins and metrics survive on machines without
+ * the font: Courier Prime on its grid, or a measured face with kerning and
+ * ligatures off, each run placed at the measured width of the text before it
+ * (docs/app/formatting/formats-and-layout.md#FMT-193).
  *
  * Font bytes are injected (PdfFontBytes) so this module stays runnable in
  * plain bun tests; the Vite asset loading lives in fonts.ts.
@@ -25,6 +27,8 @@ import {
 } from "pdf-lib";
 
 import { MONO_ADVANCE_EM } from "../format/metrics";
+import type { FaceWidthTable } from "../format/faces";
+import { emToIn, measuredFace, sumEms, textEms } from "../format/measure";
 import { PAGE_SIZES, elementColumnIn, type ElementFontStyle, type FormatSpec } from "../format";
 import type { FrontMatter } from "../fountain";
 import {
@@ -53,6 +57,11 @@ export interface PdfFontBytes {
   bold: Uint8Array;
   italic: Uint8Array;
   boldItalic: Uint8Array;
+  /**
+   * The font's licence forbids a subset: the PDF carries each file whole
+   * (docs/app/formatting/formats-and-layout.md#FMT-202).
+   */
+  whole?: boolean;
 }
 
 interface Faces {
@@ -109,11 +118,21 @@ export async function renderPdf(args: {
   const { layout, spec, meta, frontMatter } = args;
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
+  const table = measuredFace(spec);
+  // A measured face sets each character at its own width: no kerning, no
+  // ligature, no contextual form, as the paginator measured (docs/app/formatting/formats-and-layout.md#FMT-189).
+  const subset = !args.fonts.whole;
+  const options = table
+    ? {
+        subset,
+        features: { kern: false, liga: false, clig: false, calt: false, dlig: false },
+      }
+    : { subset };
   const faces: Faces = {
-    regular: await doc.embedFont(args.fonts.regular, { subset: true }),
-    bold: await doc.embedFont(args.fonts.bold, { subset: true }),
-    italic: await doc.embedFont(args.fonts.italic, { subset: true }),
-    boldItalic: await doc.embedFont(args.fonts.boldItalic, { subset: true }),
+    regular: await doc.embedFont(args.fonts.regular, options),
+    bold: await doc.embedFont(args.fonts.bold, options),
+    italic: await doc.embedFont(args.fonts.italic, options),
+    boldItalic: await doc.embedFont(args.fonts.boldItalic, options),
   };
 
   const { widthIn, heightIn } = PAGE_SIZES[spec.page.size];
@@ -167,6 +186,7 @@ export async function renderPdf(args: {
         advance,
         faces,
         base: baseStyle(line.fontStyle),
+        ...(table ? { measured: { table, style: line.fontStyle, letterSpacing: 0 } } : {}),
       }),
     );
   };
@@ -245,7 +265,11 @@ export async function renderPdf(args: {
       const text = slots[slot];
       if (!text) continue;
       p.drawText(text, {
-        x: xFor[slot](text.length * advance),
+        x: xFor[slot](
+          table
+            ? emToIn(spec, sumEms(textEms(table, text, "regular"))) * PT_PER_IN
+            : text.length * advance,
+        ),
         y: baseline,
         size,
         font: faces.regular,
@@ -299,6 +323,9 @@ export async function renderPdf(args: {
           advance: advance + el.letterSpacing * size,
           faces,
           base,
+          ...(table
+            ? { measured: { table, style: el.fontStyle, letterSpacing: el.letterSpacing } }
+            : {}),
         });
       const paragraph =
         line === leadingCue && excerptCue ? excerptCue : paragraphs.get(line.sourceIndex);
@@ -333,8 +360,14 @@ function drawStyledLine(
     advance: number;
     faces: Faces;
     base: { bold: boolean; italic: boolean };
+    /** A proportional face: widths from its table, not the grid's advance. */
+    measured?: { table: FaceWidthTable; style: ElementFontStyle; letterSpacing: number };
   },
 ): void {
+  if (o.measured) {
+    drawMeasuredLine(p, text, runs, { ...o, measured: o.measured });
+    return;
+  }
   for (const seg of styleSegments(text, runs, o.base)) {
     const x = o.x0 + seg.start * o.advance;
     const font = pick(o.faces, seg.bold, seg.italic);
@@ -355,6 +388,45 @@ function drawStyledLine(
     p.pushOperators(popGraphicsState());
     if (seg.underline) {
       const w = seg.text.length * o.advance;
+      p.drawLine({
+        start: { x, y: o.baseline - 1.5 },
+        end: { x: x + w, y: o.baseline - 1.5 },
+        thickness: 0.6,
+      });
+    }
+  }
+}
+
+/**
+ * A line in a measured face (docs/app/formatting/formats-and-layout.md#FMT-193):
+ * each run starts at the measured width of the text before it, which is where
+ * the paginator and the page put it, and the tracking is the only spacing
+ * added to the face's own widths.
+ */
+function drawMeasuredLine(
+  p: PDFPage,
+  text: string,
+  runs: StyleRun[],
+  o: {
+    x0: number;
+    baseline: number;
+    size: number;
+    faces: Faces;
+    base: { bold: boolean; italic: boolean };
+    measured: { table: FaceWidthTable; style: ElementFontStyle; letterSpacing: number };
+  },
+): void {
+  const { table, style, letterSpacing } = o.measured;
+  const ems = textEms(table, text, style, runs, letterSpacing);
+  const toPt = (em: number) => em * o.size;
+  for (const seg of styleSegments(text, runs, o.base)) {
+    const x = o.x0 + toPt(sumEms(ems, 0, seg.start));
+    const font = pick(o.faces, seg.bold, seg.italic);
+    p.pushOperators(pushGraphicsState(), setCharacterSpacing(letterSpacing * o.size));
+    p.drawText(seg.text, { x, y: o.baseline, size: o.size, font });
+    p.pushOperators(popGraphicsState());
+    if (seg.underline) {
+      const w = toPt(sumEms(ems, seg.start, seg.start + seg.text.length));
       p.drawLine({
         start: { x, y: o.baseline - 1.5 },
         end: { x: x + w, y: o.baseline - 1.5 },

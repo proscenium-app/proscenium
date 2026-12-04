@@ -13,6 +13,9 @@
 //! - `active` — what a copy remembers of the periods it has counted itself in.
 //! - `client` — the daily-count batch protocol, and the bounded queue in front of it.
 //! - `crash` — crash files, from panics and from page errors.
+//! - `report` — every other error the app meets: shown, logged, or a native
+//!   failure nobody showed, with its stack, its system error and the app's
+//!   state (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8).
 //! - `errors` — the local log of error codes the app showed.
 //! - `diagnostics` — Copy Diagnostics and feedback details.
 //!
@@ -41,6 +44,7 @@ mod diagnostics;
 mod envelope;
 mod errors;
 mod events;
+pub(crate) mod report;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -57,6 +61,8 @@ use events::{Channel, Event, PageEvent, Period, Surface, Version};
 pub(crate) const CRASH_DIR: &str = "crashes";
 /// In app data: the error codes the app showed.
 pub(crate) const ERROR_LOG: &str = "error-codes.json";
+/// In app data: handled errors waiting to be sent, one file each (report.rs).
+pub(crate) const ERROR_REPORT_DIR: &str = "error-reports";
 /// In app data: the version that ran last, for `update_installed`.
 const LAST_VERSION: &str = "last-version";
 
@@ -86,7 +92,7 @@ struct State {
     /// as sent.
     consent: u64,
     queue: Queue,
-    crashes: std::collections::VecDeque<(PathBuf, crash::CrashRecord)>,
+    crashes: std::collections::VecDeque<(PathBuf, Waiting)>,
     /// Something was recorded since the last flush.
     fresh: bool,
     /// Surfaces already reported this launch: once each is enough to know a
@@ -95,6 +101,31 @@ struct State {
     /// The periods this copy has counted itself in (active.rs); none without
     /// a data folder to remember them in, and then no `copy_active` at all.
     active: Option<active::Counted>,
+}
+
+/// A report for Sentry waiting to be sent: a crash, or a handled error. Both
+/// go by the same route, one envelope each, and leave their file when Sentry
+/// has it.
+#[derive(Debug, Clone)]
+enum Waiting {
+    Crash(crash::CrashRecord),
+    Error(Box<report::ErrorRecord>),
+}
+
+impl Waiting {
+    fn recent(&self, now: chrono::DateTime<chrono::Utc>) -> bool {
+        match self {
+            Waiting::Crash(r) => r.recent(now),
+            Waiting::Error(r) => r.recent(now),
+        }
+    }
+
+    fn envelope(&self) -> Option<Vec<u8>> {
+        match self {
+            Waiting::Crash(r) => envelope::encode(r),
+            Waiting::Error(r) => envelope::encode_error(r),
+        }
+    }
 }
 
 /// A `copy_active` whose period has ended: the service would count it in the
@@ -206,15 +237,60 @@ impl Telemetry {
     }
 
     fn queue_crash(&self, file: PathBuf, record: crash::CrashRecord) {
+        self.queue_report(file, Waiting::Crash(record));
+    }
+
+    fn queue_report(&self, file: PathBuf, report: Waiting) {
         let mut state = self.state();
-        if self.client.is_none() || !state.on || !record.recent(chrono::Utc::now()) {
+        if self.client.is_none() || !state.on || !report.recent(chrono::Utc::now()) {
             return;
         }
-        while state.crashes.len() >= crash::KEPT {
+        while state.crashes.len() >= crash::KEPT + report::KEPT {
             state.crashes.pop_front();
         }
-        state.crashes.push_back((file, record));
+        state.crashes.push_back((file, report));
         state.fresh = true;
+    }
+
+    /// What every report of this copy says of it: the version, system, chip
+    /// and channel, and what keeps the Plays folder, found now.
+    fn copy_facts(&self, provider: &'static str) -> report::ThisCopy<'_> {
+        report::ThisCopy {
+            version: &self.context.app_version,
+            os: &self.context.os_version,
+            arch: self.context.arch,
+            channel: self.context.channel.as_str(),
+            provider,
+        }
+    }
+
+    /// A handled error, once its place has had none today: kept in app data
+    /// until Sentry has it, and queued. Only while reports are on, in a build
+    /// that records them; the switch off, nothing is kept or sent.
+    fn handled(&self, record: report::ErrorRecord) {
+        #[cfg(feature = "selftest")]
+        if let Ok(value) = serde_json::to_value(&record) {
+            crate::selftest_fixture::error_reported(value);
+        }
+        if !self.records() || !self.state().on {
+            return;
+        }
+        // An alpha's report is refused by the service by design: only a
+        // release's or a published beta's is admitted (docs/engineering/services-and-feedback.md#SERV-272).
+        // Sent, every error an alpha met would be a refusal the crash watch
+        // tells as a fault, so an alpha keeps none.
+        if report::is_alpha(&self.context.app_version) {
+            return;
+        }
+        let Some(dir) = &self.data_dir else {
+            return;
+        };
+        if !report::first_today(&dir.join(report::SEEN_FILE), &record, chrono::Utc::now()) {
+            return;
+        }
+        if let Ok(file) = report::write(&dir.join(ERROR_REPORT_DIR), &record) {
+            self.queue_report(file, Waiting::Error(Box::new(record)));
+        }
     }
 
     /// One bounded flush. A quit does not wait behind the scheduled sender.
@@ -266,7 +342,7 @@ impl Telemetry {
                 return;
             }
             let outcome = if let Some((_, record)) = &crash {
-                match envelope::encode(record) {
+                match record.envelope() {
                     Some(bytes) => tauri::async_runtime::block_on(client.send_crash(bytes, left)),
                     None => Outcome::Refused,
                 }
@@ -367,6 +443,13 @@ pub fn setup(app: &AppHandle) {
         }
     }
     let sends = telemetry.client.is_some();
+    report::set_recording(telemetry.records());
+    report::crumb("app", "launched");
+    if let Some(dir) = &data_dir {
+        for (file, record) in report::read_all(&dir.join(ERROR_REPORT_DIR)) {
+            telemetry.queue_report(file, Waiting::Error(Box::new(record)));
+        }
+    }
     app.manage(telemetry);
 
     if sends {
@@ -376,6 +459,7 @@ pub fn setup(app: &AppHandle) {
             loop {
                 let telemetry = app.state::<Telemetry>();
                 telemetry.count_active(chrono::Utc::now());
+                report_due(&app, &telemetry);
                 telemetry.flush(REQUEST_TIMEOUT, false);
                 std::thread::sleep(FLUSH_EVERY);
             }
@@ -397,6 +481,9 @@ pub fn settings_changed(app: &AppHandle, settings: &Settings) {
 /// is the writer's time to read the notice and say no.
 pub fn on_exit(app: &AppHandle) {
     if let Some(telemetry) = app.try_state::<Telemetry>() {
+        // What was logged as the app ends is kept for the next launch if it
+        // cannot go now.
+        report_due(app, &telemetry);
         telemetry.flush(QUIT_TIMEOUT, true);
     }
 }
@@ -523,6 +610,66 @@ fn with_telemetry<T>(app: &AppHandle, f: impl FnOnce(&Telemetry) -> T) -> Option
     app.try_state::<Telemetry>().map(|t| f(&t))
 }
 
+/// The kind of sync service holding the Plays folder now, as a report says
+/// it (report.rs `provider_word`): read as Copy Diagnostics reads it, from the
+/// settings' last folder, never sending its path.
+fn provider_now(app: &AppHandle) -> &'static str {
+    let folder = crate::settings::last_vault_path(app);
+    let found = folder.as_deref().map(|path| {
+        crate::providers::detect(
+            Path::new(path),
+            &crate::providers::Environment {
+                home: crate::real_home(),
+                is_icloud_item: &|p: &Path| crate::scope::is_icloud_item(&p.to_string_lossy()),
+                sync_roots: crate::providers::sync_roots(),
+            },
+        )
+    });
+    report::provider_word(found.as_deref())
+}
+
+/// The native failures due a report of their own: logged ones, and refusals
+/// the page never showed (report.rs `due`).
+fn report_due(app: &AppHandle, telemetry: &Telemetry) {
+    if !telemetry.records() {
+        return;
+    }
+    let provider = provider_now(app);
+    for record in report::due(&telemetry.copy_facts(provider), chrono::Utc::now()) {
+        telemetry.handled(record);
+    }
+}
+
+/// An error the page showed or logged, with where it was raised and what it
+/// can say of it in closed words and numbers (report.rs `PageReport`). The
+/// native failure behind it, if any, is its cause.
+#[tauri::command]
+pub async fn telemetry_error(app: AppHandle, report: report::PageReport) {
+    with_telemetry(&app, |telemetry| {
+        if !telemetry.records() {
+            return;
+        }
+        let provider = provider_now(&app);
+        if let Some(record) =
+            report::from_page(report, &telemetry.copy_facts(provider), chrono::Utc::now())
+        {
+            telemetry.handled(record);
+        }
+    });
+}
+
+/// What the page is showing now, for the state a report says it was in.
+#[tauri::command]
+pub async fn telemetry_state(state: report::PageState) {
+    report::set_state(state);
+}
+
+/// A command the page called, on the trail of the app's own recent actions
+/// (report.rs `crumb`): its name only, and only a name the vocabulary lists.
+pub fn command_called(name: &str) {
+    report::crumb("command", name);
+}
+
 /// The events only the page sees happen. An error shown is also kept in the
 /// local error log, whatever the switch says.
 #[tauri::command]
@@ -532,8 +679,11 @@ pub async fn telemetry_record(app: AppHandle, event: PageEvent) {
         crate::selftest_fixture::page_asked(asked);
     }
     with_telemetry(&app, |telemetry| {
-        if let (PageEvent::ErrorShown { code }, Some(dir)) = (&event, &telemetry.data_dir) {
-            let _ = errors::append(&dir.join(ERROR_LOG), *code, chrono::Utc::now());
+        if let PageEvent::ErrorShown { code } = &event {
+            report::crumb("shown", code.as_str());
+            if let Some(dir) = &telemetry.data_dir {
+                let _ = errors::append(&dir.join(ERROR_LOG), *code, chrono::Utc::now());
+            }
         }
         telemetry.record(event.into());
     });

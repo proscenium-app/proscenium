@@ -103,8 +103,11 @@ export function ToastHost({
   onError,
 }: {
   children: ReactNode;
-  /** Every error toast shown, by code — the shell keeps the log (src/diagnostics). */
-  onError?: (code: ErrorCode) => void;
+  /**
+   * Every error toast shown, by code — the shell keeps the log and reports it
+   * (src/diagnostics). Its words only find where it was raised; they are never kept.
+   */
+  onError?: (code: ErrorCode, title: string, detail?: string) => void;
 }) {
   const [toasts, setToasts] = useState<Live[]>([]);
   const [held, setHeld] = useState({ hover: false, focus: false });
@@ -128,7 +131,7 @@ export function ToastHost({
       .filter(Boolean)
       .join(". ");
     announce(words, { assertive: t.kind === "error" });
-    if (t.kind === "error") onErrorRef.current?.(t.code ?? "E-OTHER");
+    if (t.kind === "error") onErrorRef.current?.(t.code ?? "E-OTHER", t.title, t.detail);
   }, []);
 
   const dismiss = useCallback((id: number) => {

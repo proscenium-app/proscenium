@@ -14,6 +14,7 @@
  * and footer parts (docs/app/formatting/formats-and-layout.md#FMT-151); parts
  * that would say the same thing are written once and shared.
  */
+import { faceOf } from "../format/faces";
 import { PAGE_SIZES, linePitchIn, textBlockWidthIn, type ElementAlign } from "../format/spec";
 import { FACES, familyNames, type Face, type FontFaces } from "./fonts";
 import {
@@ -419,8 +420,15 @@ function bodyXml(doc: WpDocument, g: Geometry, parts: Parts): string {
 /* The package                                                          */
 /* ------------------------------------------------------------------ */
 
-export function writeDocx(doc: WpDocument, fonts: FontFaces): Uint8Array {
+/**
+ * The package. `fonts` are the faces it embeds: a Courier Prime format's,
+ * and null for a face a document names and does not carry
+ * (docs/app/formatting/formats-and-layout.md#FMT-194).
+ */
+export function writeDocx(doc: WpDocument, fonts: FontFaces | null): Uint8Array {
   const { primary, fallback } = familyNames(doc.spec);
+  const { document: named } = faceOf(doc.spec);
+  if (named.embeds && !fonts) throw new Error("A .docx of this format needs the faces it embeds.");
   const names = new Map<StyleKey, string>(
     doc.styles.map((style) => [style.key, styleId(style.name)]),
   );
@@ -433,22 +441,24 @@ export function writeDocx(doc: WpDocument, fonts: FontFaces): Uint8Array {
   const parts = new Parts();
   const body = bodyXml(doc, g, parts);
 
-  const fontRels = FACES.map((face, i) => ({
+  const embedded = named.embeds && fonts ? fonts : null;
+  const fontRels = (embedded ? FACES : []).map((face, i) => ({
     id: `rIdFont${i + 1}`,
     face,
     target: `fonts/font${i + 1}.odttf`,
   }));
   // CT_Font in schema order: altName, family, pitch, then the embeds.
+  const kind = `<w:family w:val="${named.generic}"/><w:pitch w:val="${named.pitch}"/>`;
   const fontTable =
     `${XML_DECLARATION}<w:fonts ${NS}>` +
-    `<w:font w:name="${esc(primary)}"><w:altName w:val="${esc(fallback)}"/><w:family w:val="modern"/><w:pitch w:val="fixed"/>` +
+    `<w:font w:name="${esc(primary)}"><w:altName w:val="${esc(fallback)}"/>${kind}` +
     fontRels
       .map((rel) => `<w:${EMBED[rel.face]} r:id="${rel.id}" w:fontKey="${FONT_KEY[rel.face]}"/>`)
       .join("") +
-    `</w:font><w:font w:name="${esc(fallback)}"><w:family w:val="modern"/><w:pitch w:val="fixed"/></w:font></w:fonts>`;
+    `</w:font><w:font w:name="${esc(fallback)}">${kind}</w:font></w:fonts>`;
 
   const settings =
-    `${XML_DECLARATION}<w:settings ${NS}><w:embedTrueTypeFonts/><w:defaultTabStop w:val="${TWIPS_PER_INCH / 2}"/>` +
+    `${XML_DECLARATION}<w:settings ${NS}>${embedded ? "<w:embedTrueTypeFonts/>" : ""}<w:defaultTabStop w:val="${TWIPS_PER_INCH / 2}"/>` +
     `<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>` +
     `</w:settings>`;
 
@@ -480,7 +490,9 @@ export function writeDocx(doc: WpDocument, fonts: FontFaces): Uint8Array {
     `${XML_DECLARATION}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
     `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
     `<Default Extension="xml" ContentType="application/xml"/>` +
-    `<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>` +
+    (embedded
+      ? `<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>`
+      : "") +
     `<Override PartName="/word/document.xml" ContentType="${CT}.document.main+xml"/>` +
     `<Override PartName="/word/styles.xml" ContentType="${CT}.styles+xml"/>` +
     `<Override PartName="/word/settings.xml" ContentType="${CT}.settings+xml"/>` +
@@ -507,16 +519,20 @@ export function writeDocx(doc: WpDocument, fonts: FontFaces): Uint8Array {
     { path: "word/styles.xml", data: stylesXml(doc, g) },
     { path: "word/settings.xml", data: settings },
     { path: "word/fontTable.xml", data: fontTable },
-    {
-      path: "word/_rels/fontTable.xml.rels",
-      data: relsXml(
-        fontRels.map((rel) => ({ id: rel.id, type: `${REL}/font`, target: rel.target })),
-      ),
-    },
-    ...fontRels.map((rel) => ({
-      path: `word/${rel.target}`,
-      data: obfuscateFont(fonts[rel.face], FONT_KEY[rel.face]),
-    })),
+    ...(embedded
+      ? [
+          {
+            path: "word/_rels/fontTable.xml.rels",
+            data: relsXml(
+              fontRels.map((rel) => ({ id: rel.id, type: `${REL}/font`, target: rel.target })),
+            ),
+          },
+          ...fontRels.map((rel) => ({
+            path: `word/${rel.target}`,
+            data: obfuscateFont(embedded[rel.face], FONT_KEY[rel.face]),
+          })),
+        ]
+      : []),
     ...parts.entries,
     { path: "docProps/core.xml", data: core },
     { path: "docProps/app.xml", data: app },

@@ -38,6 +38,7 @@ import {
   type PlayFile,
   type ScriptData,
 } from "./play-file";
+import { swallowed } from "../diagnostics/report";
 
 /** The most a play can weigh in a .zip, as an export may (src-tauri/src/export.rs). */
 export const PLAY_ZIP_LIMIT = 256 * 1024 * 1024;
@@ -251,7 +252,8 @@ export async function titleFacts(
     const { content } = await vault.read(at(script.path));
     const title = splitTitlePage(content.replace(/\r\n?/g, "\n")).frontMatter.title ?? null;
     return { title, isName: title !== null && sameTitle(title, name) };
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return { title: null, isName: false };
   }
 }
@@ -380,7 +382,8 @@ export async function newPlayLike(
         ]);
         titled = `${splitHead(page)}\n\n${NEW_PLAY_BODY}`;
       }
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* A script that cannot be read gives a new play's title page. */
     }
   }

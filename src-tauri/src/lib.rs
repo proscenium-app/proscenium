@@ -15,6 +15,7 @@ mod conflict;
 mod export;
 mod feedback;
 mod folder_access;
+mod fonts;
 mod formats;
 /// The iPad's own parts: WebKit's content rules, leaving the app, coordinated
 /// access in iCloud Drive, and which copy this is.
@@ -129,11 +130,26 @@ struct PickedFolder(Mutex<Option<(PathBuf, Option<String>)>>);
 /// text is in the writer's language and its numbers are not Darwin's, and the
 /// page reads neither (docs/app/keeping-work/storage-and-file-format.md#STOR-D9).
 fn estr<E: std::fmt::Display + 'static>(e: E) -> String {
+    let io = (&e as &dyn std::any::Any).downcast_ref::<std::io::Error>();
+    // Every error a command turns into words is noted, with its stack and its
+    // system error, for the report of it (telemetry/report.rs).
+    telemetry::report::failed(io);
     #[cfg(windows)]
-    if let Some(io) = (&e as &dyn std::any::Any).downcast_ref::<std::io::Error>() {
+    if let Some(io) = io {
         return vault::in_app_words(io);
     }
     e.to_string()
+}
+
+/// The page's commands, each noted on the trail of the app's own actions as
+/// it is called (telemetry/report.rs).
+fn on_the_trail(
+    handler: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        telemetry::command_called(invoke.message.command());
+        handler(invoke)
+    }
 }
 
 fn current_vault(state: &ManagerState) -> Result<Arc<LocalFsVault>, String> {
@@ -1616,6 +1632,7 @@ pub fn run() {
                 let identifier = app.config().identifier.clone();
                 if let Err(error) = opens::handoff::listen(app.handle(), &identifier) {
                     eprintln!("Proscenium will not receive files opened while it runs: {error}");
+                    telemetry::report::logged(None);
                 }
             }
             // A fresh launch has no unsaved edits; also clears a stale dirty
@@ -1650,7 +1667,9 @@ pub fn run() {
             #[cfg(target_os = "android")]
             let _ = (window, event);
         })
-        .invoke_handler(tauri::generate_handler![
+        // Each command the page calls is a step on the trail a report of an
+        // error carries: its name alone (telemetry/report.rs).
+        .invoke_handler(on_the_trail(tauri::generate_handler![
             page_painted,
             vault_pick_folder,
             vault_cloud_root,
@@ -1710,6 +1729,8 @@ pub fn run() {
             #[cfg(all(feature = "ipad-probe", target_os = "ios"))]
             ipad_probe::ipad_probe_swift_download,
             symbols::formatting_symbols,
+            fonts::fonts_installed,
+            fonts::font_face_file,
             accent::system_accent,
             caret::steady_caret,
             tutorials::tutorials_root,
@@ -1740,6 +1761,8 @@ pub fn run() {
             telemetry::telemetry_record,
             telemetry::telemetry_configured,
             telemetry::telemetry_page_error,
+            telemetry::telemetry_error,
+            telemetry::telemetry_state,
             telemetry::diagnostics_copy,
             telemetry::diagnostics_review,
             feedback::feedback_load,
@@ -1803,7 +1826,7 @@ pub fn run() {
             opened_read_binary,
             opened_read_package,
             vault_folder_facts,
-        ])
+        ]))
         .build(context)
         // Nothing runs before this: a builder that cannot make the app has no
         // window to say so in, so the process ends here with the reason on stderr.

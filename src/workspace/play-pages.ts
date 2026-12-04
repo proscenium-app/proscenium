@@ -27,6 +27,7 @@ import { parse } from "../fountain";
 import { paginateDoc } from "../layout";
 import { playStore, vault } from "../storage";
 import type { VaultPlay } from "./vault-plays";
+import { swallowed } from "../diagnostics/report";
 
 export type PlayPages =
   | { kind: "pages"; pages: number }
@@ -77,7 +78,8 @@ export function cachedPages(raw: string | null, key: PagesKey): number | null {
     return same && Number.isInteger(c.pages) && (c.pages as number) >= 0
       ? (c.pages as number)
       : null;
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }
@@ -119,7 +121,8 @@ export async function playPages(
   let pages: number;
   try {
     pages = countPages(await io.read(play.script), spec);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return { pages: { kind: "unknown" }, counted: false };
   }
   if (key) await io.cacheWrite(play.id, `${JSON.stringify({ ...key, pages })}\n`).catch(() => {});

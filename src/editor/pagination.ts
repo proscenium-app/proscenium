@@ -22,9 +22,9 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorView } from "@tiptap/pm/view";
 
 import type { BlockType, FrontMatter } from "../fountain/model";
-import { besidePairs, runInPairs } from "../layout/engine";
+import { besidePairs, printOffsetToSrc, runInEms, runInPairs } from "../layout/engine";
 import { elementColumnIn } from "../format/spec";
-import { inchesToCh, type FormatSpec } from "../format";
+import { PAGE_SLACK_EM, inToEm, inchesToCh, measuredFace, type FormatSpec } from "../format";
 import {
   backPageList,
   buildLayoutBlock,
@@ -333,6 +333,17 @@ export function blocksFromPmDoc(
     if (built) blocks.push(built);
   });
   return { blocks, blockPos };
+}
+
+/** A line break the page makes where the engine broke a line (docs/app/formatting/formats-and-layout.md#FMT-192). */
+function tightBreak(): HTMLElement {
+  const br = document.createElement("br");
+  br.className = "pm-tight-break";
+  return br;
+}
+
+function round4(value: number): number {
+  return Math.round(value * 1e4) / 1e4;
 }
 
 function el(className: string, parent?: HTMLElement): HTMLElement {
@@ -701,10 +712,19 @@ function computeLayout(
         : null;
     const left = col.leftIn - (previousCol ? previousCol.leftIn + previousCol.widthIn : 0);
     const at = blockPos[source];
+    // A measured face's direction floats at its measured width and the slack,
+    // which the speech's column has too, so its first line keeps the engine's
+    // room (docs/app/formatting/formats-and-layout.md#FMT-192).
+    const table = measuredFace(config.spec);
+    const width = table
+      ? `${round4(runInEms(config.spec, table, block).text + PAGE_SLACK_EM)}em`
+      : `${block.text.length}ch`;
     dualDecos.push(
       Decoration.node(at, at + doc.child(source).nodeSize, {
         class: "pm-run-in",
-        style: `margin-left:${inchesToCh(config.spec, left)}ch;width:${block.text.length}ch;max-width:${block.text.length}ch;`,
+        style: table
+          ? `margin-left:${round4(inToEm(config.spec, left))}em;width:${width};max-width:${width};`
+          : `margin-left:${inchesToCh(config.spec, left)}ch;width:${width};max-width:${width};`,
       }),
     );
     dualDecos.push(
@@ -879,6 +899,19 @@ function computeLayout(
       }),
     );
   }
+  // A measured face's breaks a web view might not take: made here, as a line
+  // break of the page's own, never the document's
+  // (docs/app/formatting/formats-and-layout.md#FMT-192).
+  const sheetBreaks = new Set(pageStarts);
+  const blockAt = new Map(blocks.map((block) => [block.sourceIndex, block]));
+  for (const page of pages)
+    for (const line of page.lines) {
+      if (!line.tight) continue;
+      const block = blockAt.get(line.sourceIndex);
+      const pos = block ? printOffsetToSrc(block, line.end) : null;
+      if (pos === null || sheetBreaks.has(pos)) continue;
+      decorations.push(Decoration.widget(pos, tightBreak, { side: -1, key: `pg-tight-${pos}` }));
+    }
   const last = pages[pages.length - 1];
   if (last) {
     const footer = last.footer;
