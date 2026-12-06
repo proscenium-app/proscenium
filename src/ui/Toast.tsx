@@ -18,12 +18,18 @@
  * someone looking and not enough for someone listening to VoiceOver finish the
  * sentence and then Tab to Undo, so the clock stops while the pointer or focus
  * is on the toast and starts again, in full, when both have left.
+ *
+ * Nor does it cover a sheet's buttons (docs/engineering/design-system.md#UI-66):
+ * while a sheet or an alert is up, a toast that would stand over its footer
+ * stands above it instead (toast-place.ts), and ⌃⇥ reaches its action from
+ * inside the sheet as from anywhere else.
  */
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -33,6 +39,7 @@ import type { ErrorCode } from "../diagnostics/error-codes";
 import { announce, ensureAnnouncer } from "./announce";
 import { onHover } from "./hover";
 import { CheckIcon, CloseIcon, TrashIcon, WarnIcon } from "./Icons";
+import { placeToast } from "./toast-place";
 
 export type ToastKind = "ok" | "error" | "trash" | "plain";
 
@@ -80,10 +87,23 @@ export function focusToastAction(): boolean {
   return true;
 }
 
-function restoreFocus() {
+function restoreFocus(): boolean {
   const to = returnFocusTo;
   returnFocusTo = null;
-  if (to?.isConnected) to.focus({ preventScroll: true });
+  if (!to?.isConnected) return false;
+  to.focus({ preventScroll: true });
+  return true;
+}
+
+/**
+ * Focus on a toast goes back where ⌃⇥ brought it from: a sheet's Tab and Esc
+ * from a toast its ⌃⇥ reached, rather than past it or closing the sheet. False
+ * when focus is not on a toast, or has nowhere to go back to.
+ */
+export function leaveToast(): boolean {
+  if (!(document.activeElement instanceof Element)) return false;
+  if (!document.activeElement.closest(".toast")) return false;
+  return restoreFocus();
 }
 
 /** Raise a toast from anywhere under the shell. */
@@ -103,8 +123,11 @@ export function ToastHost({
   onError,
 }: {
   children: ReactNode;
-  /** Every error toast shown, by code — the shell keeps the log (src/diagnostics). */
-  onError?: (code: ErrorCode) => void;
+  /**
+   * Every error toast shown, by code — the shell keeps the log and reports it
+   * (src/diagnostics). Its words only find where it was raised; they are never kept.
+   */
+  onError?: (code: ErrorCode, title: string, detail?: string) => void;
 }) {
   const [toasts, setToasts] = useState<Live[]>([]);
   const [held, setHeld] = useState({ hover: false, focus: false });
@@ -128,7 +151,7 @@ export function ToastHost({
       .filter(Boolean)
       .join(". ");
     announce(words, { assertive: t.kind === "error" });
-    if (t.kind === "error") onErrorRef.current?.(t.code ?? "E-OTHER");
+    if (t.kind === "error") onErrorRef.current?.(t.code ?? "E-OTHER", t.title, t.detail);
   }, []);
 
   const dismiss = useCallback((id: number) => {
@@ -136,6 +159,24 @@ export function ToastHost({
   }, []);
 
   const top = toasts[0];
+  // Clear of a sheet's buttons, as it comes and while it stays: a sheet that
+  // opens, drops into place or closes under it, and a window that changes size.
+  const box = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!top || !el) return;
+    const place = () => placeToast(el);
+    place();
+    const modals = new MutationObserver(place);
+    modals.observe(document.body, { childList: true });
+    window.addEventListener("resize", place);
+    document.addEventListener("animationend", place, true);
+    return () => {
+      modals.disconnect();
+      window.removeEventListener("resize", place);
+      document.removeEventListener("animationend", place, true);
+    };
+  }, [top]);
   useEffect(() => {
     if (!top?.onShown) return;
     let second = 0;
@@ -170,6 +211,7 @@ export function ToastHost({
         /* Not a live region itself — the announcer above has already spoken
            it, and a second region would say every toast twice. */
         <div
+          ref={box}
           className={`toast toast--${top.kind ?? "plain"}`}
           {...onHover(
             () => setHeld((h) => ({ ...h, hover: true })),

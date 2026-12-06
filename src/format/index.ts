@@ -38,6 +38,48 @@ export type {
 export { formatCssVars, formatToCss } from "./css";
 export { MONO_ADVANCE_EM, charAdvanceIn, charsPerLine, inchesToCh } from "./metrics";
 export {
+  ARIAL,
+  CALIBRI,
+  CAMBRIA,
+  COURIER_NEW,
+  COURIER_PRIME,
+  GEORGIA,
+  SCRIPT_FACES,
+  TIMES_NEW_ROMAN,
+  addMeasuredFont,
+  faceNamedBy,
+  faceOf,
+  familyParts,
+  fontMissingHere,
+  fontNameSupported,
+  installedFamily,
+  installedFontNamed,
+  measuredFont,
+  measuredFontsVersion,
+  onMeasuredFont,
+  pageFamilyOf,
+  removeMeasuredFont,
+  standInOf,
+  type FaceId,
+  type FaceStyleKey,
+  type FaceWidthTable,
+  type MeasuredFont,
+  type ScriptFace,
+} from "./faces";
+export { embeddingOf, embeddingOfFont, faceTable, type Embedding } from "./face-table";
+export {
+  PAGE_SLACK_EM,
+  TIGHT_BREAK_EM,
+  baseEmphasis,
+  cellIn,
+  cellsPerLine,
+  emToIn,
+  inToEm,
+  measuredFace,
+  textEms,
+  textWidthIn,
+} from "./measure";
+export {
   DEFAULT_DUAL_DIALOGUE,
   DEFAULT_ELEMENT,
   DEFAULT_HEADER_FOOTER,

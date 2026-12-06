@@ -48,12 +48,13 @@
   .elementbar__btn,
   .findbar button,
   .zoomctl button,
+  .statusbar__runtime,
   .exportpanel__pagerbtn,
   .castcard__remove {
     min-height: 44px;
     min-width: 44px;
   }
-  .material__mode {
+  .material__source {
     min-height: 44px;
     padding-inline: 1rem;
   }
@@ -79,6 +80,11 @@
   }
   .seg__btn {
     min-height: var(--h-regular);
+  }
+  /* Export's File type: a short name (".rtf") is a finger's width too. */
+  .exportpanel__typestrip .seg__btn {
+    min-width: 44px;
+    justify-content: center;
   }
   /* Rows a finger opens, chooses or types into. */
   .prefs__tab,
@@ -110,6 +116,18 @@
   }
   .binder__filterinput {
     min-height: 44px;
+  }
+  /* A tag in the binder's tag bar, or in a page's header, is pressed: it
+     grows to a finger's size, and the bar's three rows with it. A short
+     one ("act-1") is as wide as it is tall, its name in the middle. */
+  .binder__tag,
+  .material__tag--link {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .binder__tags {
+    max-height: calc(3 * 44px + 2 * var(--s-2) + 4px);
   }
   /* The binder's foot holds New, a finger's height now. */
   .binder__foot {
@@ -145,6 +163,28 @@
   .cthread__actions,
   .card__addnote {
     opacity: 1;
+  }
+  /* A conversation's controls, a finger's size (docs/app/writing/comments.md#COMM-81):
+     its Reply… field, Edit, Resolve and Delete, and the name, Reply, Save and
+     Cancel of a field open in it. Each was 24 points, the pointer's target, on
+     an iPad too. The margin's cards scale theirs with the page (stage-format.css),
+     so each is named there as well, and a card zoomed past 44 points keeps its own. */
+  .cthread__replybox,
+  .cthread__name,
+  .cthread__editrow button,
+  .comments-margin .cthread__replybox,
+  .comments-margin .cthread__name,
+  .comments-margin .cthread__editrow button {
+    min-height: max(44px, calc(24px * var(--card-scale, 1)));
+  }
+  .cthread__editrow button,
+  .comments-margin .cthread__editrow button {
+    min-width: 44px;
+  }
+  .cthread__actions button,
+  .comments-margin .cthread__actions button {
+    width: max(44px, calc(24px * var(--card-scale, 1)));
+    height: max(44px, calc(24px * var(--card-scale, 1)));
   }
   /* A pinch never zooms the window, toolbar and sheets with the page: the
      page has the app's own zoom, which a pinch on it drives (App.tsx). */

@@ -24,7 +24,8 @@
  * divide it, since nothing else on the page says a scene begins at `##`.
  */
 import { useEffect, useRef, useState } from "react";
-import type { ScenePageMap } from "../layout";
+import type { PlayRunningTime, ScenePageMap } from "../layout";
+import { RunningTimeGroup } from "./RunningTimeGroup";
 import type { SceneCard } from "../workspace";
 import { CARD_COLORS as COLORS } from "../workspace/card-colors";
 import type { Card } from "../workspace";
@@ -101,7 +102,20 @@ export function SceneInspector({
   onReviewChange,
   whole = false,
   scriptTitle = "",
+  running = null,
+  timeAccount = false,
+  onTimeAccount,
+  timeFocus = false,
+  onTimeFocused,
 }: {
+  /** Asked when the status bar's figure is pressed (RunningTimeGroup). */
+  timeFocus?: boolean;
+  onTimeFocused?: () => void;
+  /** How long the play and each scene run (layout/running-time.ts). */
+  running?: PlayRunningTime | null;
+  /** Whether the running time's account is open; kept above, across scenes. */
+  timeAccount?: boolean;
+  onTimeAccount?: () => void;
   scene: SceneCard | null;
   scenePages?: ScenePageMap;
   /** The scene is the whole script, which no scene line divides. */
@@ -120,7 +134,7 @@ export function SceneInspector({
   onReviewChange: () => void;
 }) {
   if (!scene) {
-    return (
+    const empty = (
       <div className="emptysurface">
         <span className="emptysurface__glyph">
           <WarnIcon size={22} />
@@ -131,6 +145,24 @@ export function SceneInspector({
           and its card appears here.
         </p>
       </div>
+    );
+    // Above the first scene line the caret is in no scene, and the play
+    // still runs as long as it does (docs/app/organizing/workspace-model.md#WORK-104).
+    if (!running) return empty;
+    return (
+      <>
+        {empty}
+        <div className="insp insp--after-empty">
+          <RunningTimeGroup
+            scene={null}
+            play={running.play}
+            open={timeAccount}
+            onToggle={() => onTimeAccount?.()}
+            focusNow={timeFocus}
+            onFocused={onTimeFocused}
+          />
+        </div>
+      </>
     );
   }
 
@@ -180,6 +212,17 @@ export function SceneInspector({
         )}
       </div>
 
+      {running && (
+        <RunningTimeGroup
+          scene={whole ? null : (running.scenes[scene.anchor.ordinal] ?? null)}
+          play={running.play}
+          open={timeAccount}
+          onToggle={() => onTimeAccount?.()}
+          focusNow={timeFocus}
+          onFocused={onTimeFocused}
+        />
+      )}
+
       <section className="insp__group">
         <div className="seclabel">
           Summary <span className="insp__where">· not printed</span>
@@ -188,7 +231,7 @@ export function SceneInspector({
           label="Summary"
           area
           value={scene.synopsis ?? ""}
-          placeholder="What happens, in one line."
+          placeholder="Summary of the scene"
           onCommit={(v) => onEditSynopsis(scene.anchor.ordinal, v)}
         />
       </section>
@@ -253,7 +296,7 @@ export function SceneInspector({
           label="Notes"
           area
           value={scene.card.boardNote ?? ""}
-          placeholder="Thinking that is not in the script yet."
+          placeholder="Notes for the scene"
           onCommit={(v) => onSetCard(scene.id, { boardNote: v })}
         />
       </section>

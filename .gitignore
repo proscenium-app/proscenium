@@ -59,3 +59,4 @@ Thumbs.db
 .update-proof/
 # The proofs check's copy of main's checks, made and removed by `bun run land` (scripts/smoke-proofs.mjs).
 /scripts/.proofs-base-*/
+/tools/*/target

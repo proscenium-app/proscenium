@@ -53,6 +53,8 @@ import {
   type MenuEntry,
   type PopupOption,
 } from "../ui";
+import { swallowed } from "../diagnostics/report";
+import { chooseElement } from "./parentheticals";
 
 interface ElementChoice {
   type: string;
@@ -187,7 +189,8 @@ function bestFit(bar: HTMLElement): string {
    mode the default had already left. */
 try {
   localStorage.removeItem("proscenium:elementBarOpen");
-} catch {
+} catch (caught) {
+  swallowed(caught);
   /* chrome preference only — never worth failing a mount over */
 }
 
@@ -307,7 +310,7 @@ export function ElementBar({
   const setElement = (t: string, attrs?: Record<string, unknown>) =>
     t === "horizontalRule"
       ? insertHorizontalRule(editor)
-      : editor.chain().focus().setNode(t, attrs).run();
+      : editor.chain().focus().command(chooseElement(t, attrs)).run();
 
   // Both groups are shown in either mode: emphasis is the thing a
   // writer looks for and concludes the app can't do, and the breaks are the

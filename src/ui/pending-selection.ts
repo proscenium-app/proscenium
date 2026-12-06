@@ -29,6 +29,7 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { swallowed } from "../diagnostics/report";
 
 /** A selection the browser holds, as positions in the document it was read against. */
 export interface Pending {
@@ -109,7 +110,8 @@ export function pendingSelection(view: EditorView): Pending | null {
     const anchor = view.posAtDOM(dom.anchorNode, dom.anchorOffset);
     const head = view.posAtDOM(dom.focusNode, dom.focusOffset);
     return anchor < 0 || head < 0 ? null : { anchor, head };
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     // A node ProseMirror draws no position for (a widget's own DOM).
     return null;
   }

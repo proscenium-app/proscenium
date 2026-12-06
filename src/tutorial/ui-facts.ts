@@ -49,9 +49,16 @@ export function readUi(): UiFacts {
   const top = scrims[scrims.length - 1];
   const sheet = !top
     ? null
-    : top.querySelector('[data-tutorial="export-range"]')
+    : // The Export screen whatever it holds: Pages and the preview step
+      // aside for a file that is the play whole.
+      top.querySelector('[data-tutorial="export-screen"]')
       ? "export"
-      : "other";
+      : top.querySelector('[data-tutorial="format-editor"]')
+        ? "format"
+        : top.matches('[role="alertdialog"]') &&
+            top.querySelector('[data-tutorial="format-duplicate"]')
+          ? "duplicate"
+          : "other";
   const active =
     document.activeElement instanceof HTMLElement && document.activeElement !== document.body
       ? document.activeElement

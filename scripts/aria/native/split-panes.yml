@@ -17,6 +17,14 @@
   - sectionheader
     - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags"
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items"
     - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]
       - button "Rename “The Weight of Water”"
@@ -96,6 +104,7 @@
   - button "New Scene"
 - contentinfo
   - button "<plays folder>/The Weight of Water"
+  - button "Running time: about 1 minute"
   - button "Zoom out"
   - button "Zoom: 100%" [haspopup]
   - button "Zoom in"

@@ -48,6 +48,14 @@ two plays (docs/app/keeping-work/storage-and-file-format.md#STOR-D17).
 
 **WORK-88** **The script keeps the writer's place while another view is in front.** Board, Outline, Cast & Pages or Changes from the top bar, and Script again, comes back with the page where it was left, scrolled to the same line. It came back at the title page: the pane put its remembered scroll back before the script's pages were in it, and with nothing under it the scroll stopped at the top. The script's pages go into the pane the moment its slot is made, ahead of the scroll (`setScriptSlot`, `src/app/use-workspace-panes.ts`). The smoke check "the top bar's Script comes back to the writer's place" goes through every view and back.
 
+<a id="WORK-98"></a>
+
+**WORK-98** **The script keeps the writer's place while the panes change around it.** A Split, a document opened in a new pane beside the script, a pane closed, the script's pane left out for lack of room and given back, and a document shown in the script's own pane and the script again each show the script at the same scroll, with the caret where it was. Each but the last opened it at the title page: the scroll belongs to the pane, and a pane drawn anew starts at the top. The script's scroll is read while the change is worked out, before the old panes leave the screen, and put back in whichever pane holds its pages once they are in it (`src/app/use-workspace-panes.ts`); the page is as wide in any pane, in page view and in draft, so the same scroll is the same place, and a zoom that then fits the page to its new pane keeps the place by its own rule (docs/app/writing/editor-ux.md#EDIT-198). When a closed pane's keyboard goes to the script ([WORK-78](#WORK-78)), it goes by the editor's own focus, which keeps the caret and scrolls nothing: the close box's click had taken the page's selection, and a plain focus then put the caret at the top of the script in one engine and scrolled the script to its caret in another. The smoke check "panes · the script keeps the writer's place while the panes change around it" makes each change in the Dramatists Guild format, deep in a long script with the caret's line out of view, in page view and in draft.
+
+<a id="WORK-99"></a>
+
+**WORK-99** **Each script of a play keeps the writer's place across a trip to another.** Another script of the play opened from the binder, by Save As or by a draft restored to it, and the first script opened again, show the first with the same line at the same height in the view and the caret where it was, wherever the caret stands in or out of the view; each script holds its own place, kept for as long as the app is open. A script never opened before since the app was, with no caret remembered from before, opens at its top. One editor shows every script of a play, so the scroll stayed with the pane while the document under it changed: the script opened again came back with its caret, kept per script (`src/app/caret-memory.ts`), centred in the view, and a writer reading a page past the caret lost it, while a script opened for the first time came up at whatever offset the last was left at. The place is taken as one script gives way to the other, by the first block in view and its height in it, not the pixels, and put back once the script is in the editor and again when its pages are laid out (`src/app/script-place.ts`, `openScript` in `src/app/useWorkspace.ts`); the editor's own focus, taken only when nothing else holds it, scrolls nothing. A script that changed while it was away, which a different length shows, comes back to its caret as before. The smoke check "scripts · each script of a play keeps the writer's place across a trip to another" makes a second script by Save As from a long one in the Dramatists Guild format and goes between the two, in page view and in draft.
+
 <a id="WORK-D1"></a>
 
 #### Binder (left rail) — the materials tree
@@ -101,6 +109,10 @@ three pixels does nothing and says nothing.
 > HTML5 drag events; nothing in the app wants an OS file drop, so the setting
 > costs nothing and removes a whole class of "it works in the browser" bug.
 
+<a id="WORK-100"></a>
+
+**WORK-100** **A play's tags are buttons under the binder's Filter field.** When any page of the play carries a tag (its `tags:`, [WORK-50](#WORK-50)), the binder shows every tag its pages carry under Filter, each once whatever its case, in the order of the alphabet; a play whose pages carry none shows no tags and keeps no room for them. Pressing a tag shows only the pages that carry it and the folders they are in, open; pressing it again, its ×, or Esc among the tags shows every page. One tag is chosen at a time, filled in the accent: pressing another chooses it instead. Filter's words narrow the tagged pages further. A tag in a page's header is a button too, which opens the binder on that tag. The tags are one stop for Tab, and ← → ↑ ↓, Home and End move between them; a screen reader hears each as a toggle button and which is pressed, and is told, as the choice changes, how many pages the binder now shows or that it shows every page. A tag no page carries any more leaves the row, and the binder shows every page again. The tags are read from the pages, each once, and again when a page changes in the app or outside it (`src/workspace/play-tags.ts`). A writer who tagged pages could see the tags only on each page, and the one way to gather a tag's pages was `#` and the tag typed in Filter, which still works and which nothing pointed to. The smoke checks "binder · a play's tags show only their pages, from the binder and from a page" and "binder · a play whose pages carry no tag shows no tags" hold it.
+
 <a id="WORK-D103"></a>
 
 ##### One name
@@ -147,6 +159,14 @@ for them to learn (docs/app/keeping-work/storage-and-file-format.md#STOR-D8).
 <a id="WORK-93"></a>
 
 **WORK-93** **A play with no scene line is one scene.** A script with words in it and neither a `##` scene title nor a scene heading is one scene, from its first line to its last ([WORK-41](#WORK-41)), and everything that asks which scene a line is in gives that answer: the caret is in it wherever it stands, its card on the board, the outline and the rail opens the script at its top, and its comments are its own ([docs/app/writing/comments.md#COMM-70](../writing/comments.md#COMM-70)). The inspector's Scene tab shows it as the whole play: Whole Play over the script's title, the script's pages and its speeches, the same summary, color and notes, every speaker under On Stage with the speeches they have in the play, and one line saying the play has no scene titles and that `## Scene`, typed where each scene begins, divides it. A summary written for it goes at the top of the script, never under its first line, where it could part a cue from its speech. An empty script is no scene, and neither is what stands above the first scene line of a divided one: there the tab says No Scene Here.
+
+<a id="WORK-103"></a>
+
+**WORK-103** **A play's running time is worked out from its words, never its pages.** A page is not a minute: the same speech takes more lines with the name above it than beside it, so the same script is 8 pages in one format and 6 in another. The estimate reads the script itself, on this computer, the same way every time, and changing the format changes the pages and never the time. It counts the words of every speech at 150 a minute; 0.3 s between one speech and the next; each stage direction for as long as it takes to read aloud at that pace, at least a second and at most fifteen; a beat, a pause and a long pause or silence, in a direction or a parenthetical, at 1, 2 and 4 s; sung lines at 100 words a minute; and 10 s for each change of scene, a scene line or a transition (a blackout) with something played after it, so a last blackout is none. A direction that says how long it takes ("The dance lasts two minutes.", "Thirty seconds of silence.") counts as that long, and story time ("ten minutes later", "an hour ago") does not. Two speeches side by side are spoken at once, so only the longer counts. Cues, parentheticals other than a pause, notes, the boneyard, summaries and headings take no time, and nothing counts an intermission. The result is always a range, a brisk run to a measured one: speech at 165 to 135 words a minute, gaps 0.2 to 0.4 s, directions and pauses three quarters to five quarters of their time, changes 5 to 15 s. It is written "about 6–9 min", "about 3 min" when both ends round to one minute, "under a minute" when the measured end is under 45 s, and in hours and minutes, to five minutes, from half an hour ("about 1 hr 35 min – 1 hr 50 min"). A script with no words has no running time. Like the page map, it is derived and never stored.
+
+<a id="WORK-104"></a>
+
+**WORK-104** **The running time is said where a writer checks length.** In the inspector's Scene tab a Running Time group, under the heading, gives This Scene and The Play, or The Play alone for a play that is one scene ([WORK-93](#WORK-93)), each heard by a screen reader in words, "about 6 to 9 minutes". With the caret above every scene, The Play stands under No Scene Here. Below them, How It's Worked Out opens an account of the play's figure: that it comes from the words and not the pages, so every format gives the same time; a row for each part it counted, with how many and how long (speech in words, the gaps between speeches, songs, stage directions, pauses, times the script states, scene changes; a part with none has no row); and a line giving the pace and saying to read the play aloud with a timer before sending it. The account stays open or closed as the caret moves between scenes. The status bar gives the play's figure, "About 6–9 min", beside the save state; pressing it brings the script to the front if a sheet is there, opens the inspector on the Scene tab with the account open, and puts the keyboard on How It's Worked Out; a screen reader hears "Running time: about 6 to 9 minutes". Export's summary gives it beside the whole script's pages, "The whole script — 8 pages, about 6–9 min", and not for a part's sides or a range of pages. Every other length stays in pages: the board, the outline, Go to Scene, the element bar and the page map, which once gave a minute for each page and stopped, since a page is not a minute. With Settings › Writing › Show Running Time off ([docs/app/preferences-and-help/settings.md#SET-47](../preferences-and-help/settings.md#SET-47)), none of these says it.
 
 <a id="WORK-86"></a>
 
@@ -259,13 +279,60 @@ them is ever required for the script to open.
 
 **WORK-52** **The page is the script's page.** Page and Source both draw the play's own sheet: the format's page size and margins, at the status bar's zoom, at least one page tall and growing with the text. At the same zoom a note is exactly as wide as the script, and a new, empty note is a whole blank page rather than a card. In a pane narrower than a page it does what the script's page does — keeps its size while the pane scrolls — and Fit Width is the fix for both. The fits solve for whichever pane holds the page on screen: the script's, or with no pane showing the script, the note in the focused pane. The level stays one level for both, and Fit Page keeps the whole page in view under the note's header and format bar (in Page) as it does under the script's element bar. The zoom scales the sheet's own lengths and its words' type and spacing (`--page-scale`, `src/app/styles/materials.css`), as it scales the script's page ([EDIT-196](../writing/editor-ux.md#EDIT-196)), never by CSS `zoom`, under which an iPad keeps an editable page's words at their unzoomed size; the Changes view draws a document's page the same way.
 
-<a id="WORK-53"></a>
+**WORK-53 — Withdrawn 2026-12-05.** The bar offered no underline, since Markdown has none. Replaced by [WORK-102](#WORK-102), which keeps underline as `<u>`. The original wording is kept in [withdrawn requirements](../../engineering/withdrawn-requirements.md#WORK-53).
 
-**WORK-53** **The bar offers only what round-trips.** No underline and no strikethrough:
-Markdown has no underline at all, and `~~strike~~` is not in the dialect doc.ts
-writes, so either would apply, look applied, and vanish on the next save. Both
-extensions are switched off in the editor so their keyboard shortcuts and input
-rules cannot smuggle them back in.
+<a id="WORK-102"></a>
+
+**WORK-102** **The bar offers only what round-trips.** A note's bar offers
+**Underline** (⌘U) beside Bold and Italic, and its file keeps it as
+`<u>…</u>`, the HTML every Markdown reader shows: `src/markdown/doc.ts` writes
+it so and reads it back, and a `<u>` typed in the source reads as underline.
+Strikethrough stays off: `~~strike~~` is not in the dialect doc.ts writes, so
+it would apply, look applied, and vanish on the next save, and its extension
+is switched off so that its key and its input rule cannot bring it back.
+Alignment is a page's alone
+([docs/app/formatting/formats-and-layout.md#FMT-215](../formatting/formats-and-layout.md#FMT-215)):
+a note is Markdown, which has no way to say a line's alignment, so its bar
+offers none and its ⌘E is Page and Source.
+
+<a id="WORK-101"></a>
+
+**WORK-101** **A note's bar writes what a writer reaches for in a notes app.**
+Its headings are the Paragraph style menu's, and its lists the bar's
+Bulleted and Numbered list, as before.
+
+- **Checklists.** **Checklist** (⌘⇧9) stands after the numbered list. Each
+  item has its box before its words; a click on the box ticks it and a second
+  takes the tick away, and ⌘⏎ ticks or unticks the item at the caret (every
+  item the selection touches, all as the first was not). `[ ] ` or `[x] `
+  typed at the start of a bulleted item boxes it. The file says each as every
+  Markdown reader writes it, `- [ ] ` and `- [x] `, and a list of bullets and
+  boxes keeps its order. A screen reader hears each box as a checkbox named by
+  its item's words. A numbered item never has a box, and a page before the
+  script, which prints a box as words, keeps `[ ]` as words.
+- **Links.** **Link…** in the bar and ⌘K open a sheet of the app's own, never
+  the web view's prompt. With words chosen it asks only the address; with
+  none, the words to show too; on a link it opens holding the address, all of
+  it chosen, to change it or **Remove Link**. An address may come without its
+  `https://` or, for an email address, its `mailto:`; anything but a web page
+  or an email address is refused, and said why, since the reader drops any
+  other link. However the sheet closes, the caret is back on the page.
+- **Pasting.** A paste keeps its structure: a word processor's list, which it
+  hands over as paragraphs each opening with its bullet or number, is a list
+  again, nested and counted as it was, from its own style or, where the
+  system took that away, from the paragraphs' margins; a web page's
+  checklist comes in ticked as it was. A line's alignment and an empty
+  paragraph, which the file cannot hold, are left out of a note; the words
+  are all kept (`src/markdown/paste.ts`).
+- **Source** is one quiet toggle at the end of the note's header, pressed
+  while the Markdown shows, by a click or ⌘E, where two tabs had stood over
+  the page.
+
+Unit tests read and write each in `src/markdown/doc.test.ts`,
+`src/markdown/checklist.test.ts`, `src/markdown/link.test.ts` and
+`src/markdown/paste.test.ts`; smoke makes a checklist from the bar and ticks
+it by key and click, adds, changes and removes a link, pastes a word
+processor's list and a web page's checklist, and reads the file each time.
 
 <a id="WORK-54"></a>
 
@@ -376,17 +443,22 @@ shape. Every scaffolder consumes it:
 
 <a id="WORK-60"></a>
 
-**WORK-60** **That is the whole of a new play: its script, its title page and the play file.** The binder still shows
-`Characters` and `Notes`, so a writer can see where a character sheet is meant
+**WORK-60** **That is the whole of a new play: its script, its pages and the play file.** A play begun blank has two pages, its title page and its Characters & Setting page ([docs/app/formatting/formats-and-layout.md#FMT-183](../formatting/formats-and-layout.md#FMT-183)), each a file in a Front Matter folder. The binder still shows
+`Character Notes` and `Notes`, so a writer can see where a character sheet is meant
 to go before they have one — but neither directory exists until the first file
 lands in it, because every write creates its parents. The app never scaffolds
 an empty directory, never writes a `.gitkeep`, and never leaves a hidden
-directory (storage I8).
+directory (storage I8). The folder of sheets is Character Notes, not
+Characters: a new play's binder showed the Characters page, which prints, and
+a Characters folder for sheets, which never do, and a writer who pressed the
+folder looking for the page found it empty. A play made before keeps its
+Characters folder, and Cast reads either
+([docs/app/keeping-work/storage-and-file-format.md#STOR-213](../keeping-work/storage-and-file-format.md#STOR-213)).
 
 <a id="WORK-61"></a>
 
 **WORK-61** The binder folder and the directory still have to agree on a name, and that
-pairing is still load-bearing: `newMaterial` writes into `Characters/`, the
+pairing is still load-bearing: `newMaterial` writes a sheet into `Character Notes/` (or an older play's `Characters/`), the
 reconciler finds the file there, and it has a folder whose `path` matches to
 file it into. That is why `defaultDirFor` returns a capitalized name — since
 1.0 the name in Finder and the name in the binder are the same string.
@@ -394,6 +466,10 @@ file it into. That is why `defaultDirFor` returns a capitalized name — since
 <a id="WORK-62"></a>
 
 **WORK-62** There is one scaffolder, `scaffoldPlayAt`, parameterized by path prefix. No code reads the pre-1.0 layout. A directory without a `.proscenium` file is not a play (docs/app/keeping-work/storage-and-file-format.md#STOR-D14).
+
+<a id="WORK-109"></a>
+
+**WORK-109** **Blank Play asks one thing as the play is named: acts and scenes, or one continuous play.** The naming row at the foot of the Plays screen (New Play, Blank Play, File › New Play…, ⌘N) has the title's field and, beside it, two choices, **Acts and Scenes**, chosen as it opens, and **One Continuous Play**. A ten-minute play has no acts or scenes, and a play begun blank began with ACT ONE, SCENE 1 and a stage direction for its writer to take away first. In acts and scenes the script begins `# ACT ONE`, `## SCENE 1` and "A bare stage.", so the board has a card to land on. As one continuous play it is its title page alone and opens on one empty stage direction, a play of one scene nobody named ([WORK-93](#WORK-93)); a `##` typed where a scene begins divides it later. Either way the play's pages and folders are a blank play's ([WORK-60](#WORK-60)), and the script is written as the editor saves it, its scene title in capitals as auto-caps sets it, so the first save changes nothing the writer did not, and the first entry in Changes holds only what they typed (the file said `## Scene 1`, which the first save rewrote). A press on a choice keeps the keyboard in the title, so the writer chooses and goes on typing. On the keyboard the choices are reached as any control is (Tab, where the system has keyboard navigation reach every control), the arrows move between them, Return makes the play from either and Esc leaves without one; leaving the row for anywhere else makes the play, as leaving the field always did. A screen reader hears them as a group, "Shape of the new play". `src/app/VaultScreen.tsx` asks, `src/workspace/play-shape.ts` writes each beginning, and smoke makes a play each way, types in it and reads its file and Changes.
 
 <a id="WORK-D108"></a>
 
@@ -405,8 +481,12 @@ file it into. That is why `defaultDirFor` returns a capitalized name — since
 - <a id="WORK-90"></a> **WORK-90** **The way back to every play is on the window, not only in a menu.** In a play, the toolbar carries **All Plays** with a back chevron, after the binder's switch and before the play's title, where a window's back button sits; a folded toolbar (an iPad's below 1000 points, any window below 700) keeps the chevron alone, so the title keeps its room, and its name is still All Plays. It does what File › All Plays, the document menu's first row and ⌘⇧O do: it leaves the play for the Plays screen. A writer looking for the way out of a play did not find it in the menus alone.
 - <a id="WORK-91"></a> **WORK-91** **A play is deleted from the Plays screen, asked twice, and told how to get it back.** Each play's row ends in a More Actions button (…), and a right-click on the row opens the same menu, whose destructive row is **Move to Trash…** (Move to the Recycle Bin… on a PC, Move to Proscenium’s Trash… on an iPad). Nowhere else offers it: the Plays screen is the one place no play is open. In a window narrower than 700 points (a third of an iPad's Split View) a row keeps its title, its status and More Actions whole, and Progress and Modified give way. It asks twice, each time with Cancel first and as ⏎'s answer. The first question names the play and says what goes and how to have it back: the play's whole folder, with its scripts, pages, files and cards; that a Plays folder another device syncs loses it there too; that its versions stay on this device and return with it; and, in the system's own words, where to put it back (on a Mac the Trash in the Dock, then Put Back or a drag back into the Plays folder; on a PC the Recycle Bin, then Restore; on an iPad Proscenium’s Trash at the foot of the Plays screen, then Put Back, within its 30 days). Its button is Continue…. The second asks once more, by the play's name, and its button is the destructive Move to Trash. The folder then goes as every delete does (docs/app/keeping-work/storage-and-file-format.md#STOR-5): to the system's trash, or on a system with none to Proscenium’s Trash, its note saying it was a play, so Put Back returns it whole to the Plays folder. The list is read again, and a toast says where it went. A play that could not be moved stays listed, and an error toast says why. Before this, a writer had to leave the app for Finder to delete a play, and nothing told them what that did to the copies on their other devices.
 - <a id="WORK-94"></a> **WORK-94** **A play's other actions are on its row.** A row's More Actions, and a right-click on the row, offer **Rename…**, **Duplicate…**, **New Play Like This…** and **Export Play…** above Move to Trash…, each the same change as from inside the play wherever it is offered there (docs/app/keeping-work/storage-and-file-format.md#STOR-208 to docs/app/keeping-work/storage-and-file-format.md#STOR-199). Each that needs a name asks for it in one sheet (`src/app/PlayNameSheet.tsx`): the field opens holding a name to start from (the play's own for a rename, “<name> copy” for a copy, nothing for a new play), all of it chosen, so typing replaces it. A name a file cannot hold is shown as it will be; a name the Plays folder already has is said under the field, which keeps what was typed. New Play's menu offers **Add a Play from a .zip…** (docs/app/keeping-work/storage-and-file-format.md#STOR-200). A rename from the row leaves the Plays screen where it is and says the new name in a toast; a copy, a new play and a play from a .zip open.
+- <a id="WORK-105"></a> **WORK-105** **A play's status is a menu on its row, in the app's casing, and its list is one press away.** Each row's Status cell is a pop-up as wide as the column, so the pop-ups' marks stand in one line down the list. It says the play's status, or **No Status** in the secondary ink. Forced colours (a high contrast theme) have no secondary ink: there No Status is in the system's text colour, as every status is, and its words say it. The shipped list is in the app's Title Case: Idea, Outlining, Drafting, Revising, Workshop, Submitted, Produced, Shelved. The menu offers No Status, then the list from Settings › General in its order, then a word the play carries that the list does not have, and after a separator **Edit Statuses…**, which opens Settings › General with its Play statuses in view and the keyboard in the first one (in New Status when the list is empty); closing Settings goes back to the row's pop-up. A play's word that differs from a listed status only in case is that status: it is shown and checked in the list's spelling, and its play file is not written until the writer picks another. Picking the checked status writes nothing. While a status or a logline is being written, a look at the Plays folder (the writer back at the window, a play arriving, the watcher hearing the last write) keeps it on its row, and a look that answers after a newer one changes nothing. A list a writer saved in Settings is theirs and keeps its spelling. **Search plays** matches a play's status as it matches its title and logline. Before this, the shipped words were lowercase under a Title Case No Status, each pop-up was as wide as its word, and nothing on the Plays screen said the list could be changed.
+- <a id="WORK-106"></a> **WORK-106** **A logline reads as a line and is edited where it stands.** A logline too long for its row ends in an ellipsis, never part-way through a word. A pointer over it draws the field, and the keyboard in it draws the field and the focus ring, so a written logline shows it can be changed as plainly as an empty one's “Add a logline…” does. Forced colours lay the field on the page's own colour and drop the ring, so there a pointer over it draws its edge in the system's text colour, and the keyboard in it the system's highlight outline every control takes (docs/app/preferences-and-help/accessibility.md#A11Y-12). ⏎ or leaving the field keeps what was typed; Escape puts the logline back as it was. A press on it edits it; a press anywhere else on the row opens the play.
+- <a id="WORK-107"></a> **WORK-107** **Modified says when, as briefly as is exact.** A play changed today says “Today” and the time, one changed yesterday “Yesterday” and the time, and one changed before that its month and day, with the year only when it was not this year. A pointer's rest on it gives the full date and time. Before this, every row carried the year and the minute.
+- <a id="WORK-108"></a> **WORK-108** **An empty Plays folder offers three ways to begin.** With no plays, the Plays screen shows no table, whose headers stood over nothing. Where it would be, under **Three ways to begin**, it offers **Start a Blank Play** (the primary button, which names a new play in the table's last row, as New Play does), **Import a Draft…** (the import sheet, docs/app/importing/document-import.md) and **Open the Sample Play**, each with one line on what it does. They wait, as the sample play always has, until it is settled that this folder is where the plays go and nothing is still coming down from the cloud (docs/app/keeping-work/storage-and-file-format.md#STOR-D12, docs/engineering/cross-platform.md#PLAT-69).
 - <a id="WORK-96"></a> **WORK-96** **A saved draft is drawn as kept, and read in a sheet.** In the binder a draft's row shows the script's page with a padlock, and a screen reader hears “saved draft” after its name. Chosen, it opens a sheet (`src/app/DraftSheet.tsx`) named for the draft, under a line saying what it is a draft of and when it was saved: the draft on its own page, read-only, and, a choice away, what that script has changed since. Its foot offers **Make a Working Copy**, **Restore to “<script>”…** (asked first, Cancel as ⏎'s answer, since it rewrites the script) and **Done** (docs/app/keeping-work/storage-and-file-format.md#STOR-205).
-- <a id="WORK-95"></a> **WORK-95** **Save As asks what the copy is for.** File › **Save As…** (⌘⇧S on a Mac and an iPad; a PC's Ctrl+Shift+S is Scene Heading's, so there it has no chord) and the document menu open one sheet. It says first that the play is saved, and that earlier versions of the script are in Versions, then offers **A Draft to Keep** (Save Draft, docs/app/keeping-work/storage-and-file-format.md#STOR-203; the first choice and the one chosen as it opens, since a draft before a rewrite is what a playwright most often comes to Save As for), **A New Play** (Duplicate Play, docs/app/keeping-work/storage-and-file-format.md#STOR-197), **Another Script** (the binder's Duplicate, [WORK-16](#WORK-16), under the name given, beside the open script, which then opens) and **Another Kind of File** (a PDF, a .docx, an .odt, a Fountain file, or the whole play as one .zip, each through its own export). Each choice does what its own place in the app does, so the sheet is one more way to each and never the only one. **Versions…** in its foot opens the open script's Versions. It has no save panel: the play is already saved, and the Plays folder is the one place a play lives ([WORK-63](#WORK-63)).
+- <a id="WORK-95"></a> **WORK-95** **Save As asks what the copy is for.** File › **Save As…** (⌘⇧S on a Mac and an iPad; a PC's Ctrl+Shift+S is Scene Heading's, so there it has no chord) and the document menu open one sheet. It says first that the play is saved, and that earlier versions of the script are in Version History, then offers **A Draft to Keep** (Save Draft, docs/app/keeping-work/storage-and-file-format.md#STOR-203; the first choice and the one chosen as it opens, since a draft before a rewrite is what a playwright most often comes to Save As for), **A New Play** (Duplicate Play, docs/app/keeping-work/storage-and-file-format.md#STOR-197), **Another Script** (the binder's Duplicate, [WORK-16](#WORK-16), under the name given, beside the open script, which then opens) and **Another Kind of File** (a PDF, a .docx, an .odt, a Fountain file, or the whole play as one .zip, each opening the export screen on its type, docs/app/formatting/formats-and-layout.md#FMT-221). Each choice does what its own place in the app does, so the sheet is one more way to each and never the only one. **Version History…** in its foot opens the open script's Versions. It has no save panel: the play is already saved, and the Plays folder is the one place a play lives ([WORK-63](#WORK-63)).
 - <a id="WORK-66"></a> **WORK-66** **Versions and Changes** live in the app's own data directory keyed by play id, never inside the Plays folder (docs/app/keeping-work/storage-and-file-format.md#STOR-D10). Deleting all of it loses no writing.
 
 <a id="WORK-D109"></a>
@@ -433,15 +513,18 @@ document name as well as through metadata controls.
 
 <a id="WORK-84"></a>
 
-**WORK-84** **A character's sheet is the one in the Characters folder.** The Cast
+**WORK-84** **A character's sheet is the one in the play's folder of sheets.** The Cast
 opens, and the script's cues bind to, a character sheet filed in the play's
-top-level `Characters` folder, at any depth under it. A sheet anywhere else,
+top-level `Character Notes` folder or, in a play made before
+([WORK-60](#WORK-60)), its `Characters` folder, at any depth under either
+([docs/app/keeping-work/storage-and-file-format.md#STOR-213](../keeping-work/storage-and-file-format.md#STOR-213)). A sheet anywhere else,
 such as one put away in an archive with an earlier draft, is a file like any
 other: it opens from the binder, the Cast offers Add Notes for that character
 as if it were not there, Appearances never rewrites it, and the sheet's
 inspector does not set the script's lines and scenes beside it. Add Notes
-files the new sheet in the Characters folder's row, making the row when the
-play has none, so the binder shows the sheet where the Cast found it.
+files the new sheet in that folder's row, whichever of the two the play has,
+and in a new Character Notes row when it has neither, so the binder shows the
+sheet where the Cast found it.
 
 **WORK-70 — Withdrawn 2026-10-19.** Scene statuses and labels are gone from the
 board, the outline, the inspector and Settings → Writing. Replaced by

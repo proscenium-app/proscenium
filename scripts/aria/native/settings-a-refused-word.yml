@@ -21,6 +21,9 @@
       - switch "Show your place in the scene"
     - paragraph
     - none
+      - switch "Show running time"
+    - paragraph
+    - none
       - switch "Capitalize as you type"
     - paragraph
     - heading "COMMENTS" [level=4]

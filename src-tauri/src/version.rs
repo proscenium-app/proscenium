@@ -29,7 +29,13 @@ pub const KEY: &str = "ProsceniumVersion";
 
 /// This copy's whole version.
 pub fn whole<R: Runtime>(app: &AppHandle<R>) -> String {
-    let package = release_of(app);
+    of_package(&app.package_info().version.to_string())
+}
+
+/// This copy's whole version from its package's, which the context has before
+/// the app is built: what a panic's file says from the first line of `run()`.
+pub fn of_package(package: &str) -> String {
+    let package = release_of(package);
     bundle_version()
         .filter(|v| belongs_to(v, &package))
         .unwrap_or(package)
@@ -37,12 +43,12 @@ pub fn whole<R: Runtime>(app: &AppHandle<R>) -> String {
 
 /// The release this copy is, or is a pre-release of: the package's version,
 /// which on an iPad is its bundle's own `CFBundleShortVersionString`.
-fn release_of<R: Runtime>(app: &AppHandle<R>) -> String {
+fn release_of(package: &str) -> String {
     #[cfg(target_os = "ios")]
     if let Some(short) = bundle_string("CFBundleShortVersionString") {
         return short;
     }
-    app.package_info().version.to_string()
+    package.to_string()
 }
 
 /// A track version of this package: `X.Y.Z-alpha.N` or `X.Y.Z-beta.N`, with the

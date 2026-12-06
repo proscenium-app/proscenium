@@ -45,6 +45,7 @@ import {
   PRODUCTION_NOTES_HEADING,
   frontPagesOf,
   type FrontBlock,
+  type FrontBox,
   type FrontPage,
 } from "./front-pages";
 import { FIELD_OPTIONS, readFieldOptions } from "../markdown/page-fields";
@@ -304,8 +305,23 @@ export function pageFromFile(
       index++;
       return out;
     }
+    /** The text box the paragraphs being read stand in. */
+    let frontBox: FrontBox | undefined;
     openingParagraphs(markdown).forEach((p, i) => {
       const n = index++;
+      // A text box's paragraphs share it; its place is its first paragraph's
+      // rows and beside, and its cell its own (docs/app/formatting/formats-and-layout.md#FMT-216).
+      if (p.box?.first) {
+        const { place, width, border } = p.box.settings;
+        frontBox = {
+          key: `${id}-${n}`,
+          ...(place?.cell !== undefined ? { cell: place.cell } : {}),
+          ...(width !== undefined ? { width } : {}),
+          ...(border ? { border } : {}),
+        };
+      }
+      const box = p.box ? frontBox : undefined;
+      const where = p.box ? (p.box.first ? p.box.settings.place : undefined) : p.place;
       const title = layout === "title" && p.heading && p.level === 1;
       const style = {
         role: p.heading ? ("heading" as const) : ("paragraph" as const),
@@ -320,12 +336,13 @@ export function pageFromFile(
       };
       // Where the writer put it (docs/app/formatting/formats-and-layout.md#FMT-182):
       // its rows in place of the gap, its cell in place of its alignment.
-      const cell = p.place?.cell !== undefined ? { cell: p.place.cell } : {};
+      const cell = !box && p.place?.cell !== undefined ? { cell: p.place.cell } : {};
       const placed = (first: boolean) => ({
         ...cell,
-        ...(first && p.place?.rows !== undefined ? { rows: p.place.rows } : {}),
-        ...(first && p.place?.beside ? { beside: true as const } : {}),
+        ...(first && where?.rows !== undefined ? { rows: where.rows } : {}),
+        ...(first && where?.beside ? { beside: true as const } : {}),
         top: p.block,
+        ...(box ? { box } : {}),
       });
       const gap = () =>
         area === "foot" ? (printed ? policy.fieldGapRows + carried : 0) : i ? between : 0;
@@ -729,6 +746,15 @@ export function legacyPageFiles(fm: FrontMatter | null | undefined): LegacyPageF
 }
 
 /**
+ * What the page view says was pressed when a press on a page's sheet was
+ * under its last line: the page opens on a line of the writer's own after
+ * what it holds (src/markdown/page-opening.ts), never at its top, where the
+ * first word typed joined the page's heading
+ * (docs/app/formatting/formats-and-layout.md#FMT-177).
+ */
+export const UNDER_LAST_LINE = "page:under-last-line";
+
+/**
  * Which top-level block of a page's words holds the printed paragraph the
  * page view names `paragraphId` (`${id}-${n}`, the paragraph's place among
  * the file's paragraphs, the foot's after the rest). The editor holds a list
@@ -740,7 +766,8 @@ export function pageBlockAt(text: string, paragraphId: string | null): number {
   if (!Number.isInteger(n)) return 0;
   // The editor holds the file's blocks in order, each mark as one of its own.
   const bands = pageBands(readPageFile(text).body);
-  const blocksOf = (markdown: string) => (markdown.trim() ? parseBlocks(markdown).length : 0);
+  const blocksOf = (markdown: string) =>
+    markdown.trim() ? parseBlocks(markdown, { boxes: true }).length : 0;
   let before = 0;
   let from = 0;
   for (const [i, band] of [bands.head, bands.main, bands.foot].entries()) {

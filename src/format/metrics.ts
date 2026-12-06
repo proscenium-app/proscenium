@@ -13,6 +13,7 @@
  * exactly. Non-monospace formats would need a real shaping pass — out of
  * scope until a format asks for one.
  */
+import { digitEm, faceOf } from "./faces";
 import { type FormatSpec } from "./spec";
 
 /** Exact advance in each bundled Courier Prime face, verified against font bytes. */
@@ -23,8 +24,14 @@ export function charAdvanceIn(spec: FormatSpec, letterSpacing = 0): number {
   return ((MONO_ADVANCE_EM + letterSpacing) * spec.type.size) / 72;
 }
 
-/** Convert a horizontal length in inches to character cells (`ch` units). */
+/**
+ * Convert a horizontal length in inches to CSS `ch` units: one grid cell for
+ * Courier Prime, one digit's width for a measured face
+ * (docs/app/formatting/formats-and-layout.md#FMT-191).
+ */
 export function inchesToCh(spec: FormatSpec, inches: number): number {
+  const widths = faceOf(spec).widths;
+  if (widths) return inches / ((digitEm(widths) * spec.type.size) / 72);
   return inches / charAdvanceIn(spec);
 }
 

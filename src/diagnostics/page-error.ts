@@ -4,6 +4,8 @@
 export interface PageFrame {
   lineno: number;
   colno: number;
+  /** Which of the release's bundle files it ran in, by number ([`chunkNumber`]). */
+  chunk: number;
 }
 export interface PageErrorSignal {
   name: string;
@@ -35,6 +37,21 @@ const NAMES = new Set([
   "HierarchyRequestError",
   "IndexSizeError",
 ]);
+/**
+ * A bundle file's number, 1 to 65535, from its name: FNV-1a over the name's
+ * bytes. Every copy of a release names its bundle's files alike, so a frame
+ * says which file it ran in without its name
+ * (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-68), and the crash
+ * watch, which builds the release's bundle again with the same names, numbers
+ * its files the same way (scripts/ops/crashes.mjs `chunkNumber`). Without it
+ * the watch could only guess the file from the frames' lines and columns, and
+ * two files long enough for every frame left the guess to chance.
+ */
+export function chunkNumber(file: string): number {
+  let h = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(file)) h = Math.imul(h ^ byte, 0x01000193) >>> 0;
+  return (h % 65535) + 1;
+}
 function frame(location: string, origin: string): PageFrame | null {
   const found = /^(.*):(\d+):(\d+)$/.exec(location);
   if (!found) return null;
@@ -53,7 +70,7 @@ function frame(location: string, origin: string): PageFrame | null {
     const lineno = Number(found[2]),
       colno = Number(found[3]);
     return [lineno, colno].every((n) => Number.isInteger(n) && n >= 1 && n <= 10_000_000)
-      ? { lineno, colno }
+      ? { lineno, colno, chunk: chunkNumber(url.pathname.slice("/assets/".length)) }
       : null;
   } catch {
     return null;

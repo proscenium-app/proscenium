@@ -21,6 +21,17 @@ Tutorials provide optional practice beside the real editor. This is the full int
 - <a id="TUT-9"></a> **TUT-9** Each step reads its result from the play and the window, however the writer produced it. When the result appears the guide says so and moves on by itself after a short pause; a result already there, a demonstration and an observe step wait for Next. A recognizable wrong turn is named where it happened, with a one-action repair where the repair is certain. Nothing grades the writer's words.
 - <a id="TUT-10"></a> **TUT-10** All lessons write one practice play, in course order. Each lesson begins where the previous one left that play; a lesson opened out of order is supplied, in the same play, with what the earlier lessons would have left. Stop and Continue return to the same play and step. Start Over begins a new practice play and keeps the old one.
 - <a id="TUT-11"></a> **TUT-11** The lines the guide suggests and supplies are from Noël Coward's *Hay Fever* (1925): its opening exchange, its characters and its setting. A practice play's title page credits them (`Source: Lines from Hay Fever, by Noël Coward`). The app's sample play is an excerpt of the same play ([STOR-135](../keeping-work/storage-and-file-format.md#STOR-135)).
+- <a id="TUT-12"></a> **TUT-12** What went wrong is said on every card, the Lesson finished card too: a finish whose progress could not be saved, or a Next Lesson that could not start, is named there with what to do, never left behind “Lesson finished”.
+
+### What's New
+
+After an update that changes the minor version, a short sheet says what is new and shows where, at the controls themselves.
+
+- <a id="TUT-13"></a> **TUT-13** What's New comes up by itself once, on the first launch of a build at a newer minor version than this copy has seen (1.1.x to 1.2.0). It never comes up on a first install, where a new writer gets the welcome and the tutorials, and never after a patch (1.2.0 to 1.2.1). A beta's comes up once and not again when its release arrives. The version that ran before the launch tells an update from a first install, and settings.json keeps the minor version seen (`whatsNewSeen`). A build of `main` between releases is at the newest release whose entry it carries, and the same build launched again is never an update.
+- <a id="TUT-14"></a> **TUT-14** The sheet holds three to five lines, one for each of the biggest changes a writer will see or use, each a bold lead and a short line of fourteen words at most, with a Show Me. All Release Notes opens the release notes Settings › Updates opens, so no new address is reached. The words are a file the build carries (`src/whats-new/releases.json`), one entry per minor version, each line naming the place its Show Me opens.
+- <a id="TUT-15"></a> **TUT-15** Help › What's New in Proscenium opens it again, on every system: the newest entry this build carries.
+- <a id="TUT-16"></a> **TUT-16** Show Me closes the sheet, opens the place, and points at the control with the tutorials' card and ring, saying one sentence there ([TUT-8](#TUT-8)): never over the control, and never taking focus by itself. A place that needs a play opens the writer's most recent one first. Back to What's New returns to the list, closing Settings or Export if Show Me opened them. A control that is not there points at the one that brings it (the running time at its switch in Settings › Writing), or the card says so.
+- <a id="TUT-17"></a> **TUT-17** What's New never comes up over writing. It waits for the launch screen to go, and comes up over the Plays screen or the play as it opens, never over another sheet, a lesson or the welcome. A key typed into the script or any field before it comes up leaves it for the next launch, still due.
 
 ## Design
 
@@ -55,12 +66,15 @@ skip a step, or leave immediately; someone unfamiliar with software sees the
 target, the words to type and the key to press, and can ask for more help or a
 demonstration at every step.
 
-**One play, written by the whole course** ([TUT-10](#TUT-10)). The six lessons
+**One play, written by the whole course** ([TUT-10](#TUT-10)). The eight lessons
 are chapters of the same practice play: the first names two speakers and gives
 them lines; the second formats that exchange; the third adds a scene and orders
 the scenes; the fourth makes the Characters page and the opening notes; the
-fifth adds a note to the play; the sixth prepares its PDF. Finishing a lesson
-offers the next, which starts exactly where the play was left.
+fifth adds a note to the play; the sixth prepares its PDF. The last two send it
+out: the seventh puts it in the format a theatre asks for, with the writer's
+name on its title page, and the eighth makes the anonymous copy a blind
+submission asks for. Finishing a lesson offers the next, which starts exactly
+where the play was left.
 
 This teaches **how to use Proscenium**. The optional creative-process guide for
 a first draft is parked and remains separate. No story formula, writing assessment,
@@ -118,10 +132,17 @@ itself, and opening it changes no play. It shows, in order:
 - **Continue: Format the Script · Step 2 of 4** when a lesson is paused, or
   **Start:** the next lesson not yet finished — in the practice play, where
   the last lesson left it.
-- The six lessons, numbered in course order, each with its status: about how
+- The eight lessons, numbered in course order, each with its status: about how
   long, **Step 3 of 5**, **Done**, or **Finished · 1 Step Skipped**.
 - **Saved Practice**, **Start Over in a New Play**, **Keep as a Play…** while
   practicing, **Reset Progress…**, and **Return to My Play** while practicing.
+- **Proscenium Guide**, last, under a rule: docs.proscenium.ink, every part
+  of the app explained, opened in the writer's browser by its
+  go.proscenium.ink address
+  ([PRIV-9](../keeping-work/privacy-and-telemetry.md#PRIV-9)), with the sheet
+  left as it was. Help › Proscenium Guide, the first item of the menu bar's
+  Help ([PLAT-85](../../engineering/cross-platform.md#PLAT-85)), opens it too,
+  over a sheet as well.
 - **Keyboard Shortcuts** and **Send Feedback…**, as reference.
 
 A lesson row expands to its one-sentence outcome, **Continue** when paused,
@@ -168,6 +189,12 @@ lit in place instead.
   size needs to stay in the window: kept whole where the step's card had been
   beside the save indicator, its foot ran off the bottom of an iPad's window,
   and Stop Tutorial with it.
+- **Still under a press.** A press begun on the card holds it where it is
+  until the press's click has landed, a mouse's as much as a finger's. The
+  card follows its target, and it moves when a lesson finishes or a step moves
+  on; one that moved between a press and its release had the release land
+  beside the button, and Next Lesson or Skip Step did nothing. A press held
+  down keeps it there for ten seconds at most.
 - **Brought into view top first.** When a step starts pointing at a control or
   a page that its pane does not show whole, the pane scrolls once to show it.
   What a pane shows is its box less the chrome that sticks over it: a note's
@@ -185,8 +212,12 @@ lit in place instead.
   and **Show Me**, **Skip Step** and **More Help**.
 - **Menus and sheets.** When the target is inside an open menu the card sits
   beside the menu. When a sheet is the step's target (Export PDF, Opening
-  Pages) the card lives inside that sheet's accessible scope, so a keyboard
-  and a screen reader reach it; any other sheet hides the card until it closes.
+  Pages, the format editor and the alert in which a change to a built-in
+  format offers Duplicate) the card lives inside that sheet's accessible
+  scope, so a keyboard and a screen reader reach it. A step whose first action
+  closes the sheet the last step left open (the format editor, once lesson 7's
+  copy is made) has its card inside that sheet, at its Close. Any other sheet
+  hides the card until it closes.
   Before a system Save or Print dialog, the card has already said what it does
   and that Cancel comes back; nothing is drawn over native dialogs.
 - **When the target is not on screen** (the writer switched views) the step's
@@ -218,8 +249,9 @@ Menu; the layer rules apply.
   in the typing. Moving on never moves focus: the writer keeps typing where
   they were, and the card simply moves to the next place.
 - **What waits for Next.** A result already there when the step began, the
-  result of a Show Me, and the two observe steps (the save indicator, the
-  export preview) wait for **Next** or **Finish**. A step whose result was
+  result of a Show Me, and the observe steps (the save indicator, the export
+  preview, and in lesson 8 what the anonymous copy leaves out, its file type
+  and the name the Save window will suggest) wait for **Next** or **Finish**. A step whose result was
   reached before (Continue after a stop, a step chosen again) says so and
   offers Next, or doing it again.
 - **Wrong turns, named where they happened.** A name typed in lowercase is
@@ -295,6 +327,9 @@ throughout.
 After Finish Lesson the card offers **Next Lesson** (which picks up in the same
 play), **Keep Writing Here** and **Return to My Play**. No applause, score, or
 confetti. The visible scene is the reward.
+A finish whose progress could not be saved, or a Next Lesson that could not
+start, is said on that card above its buttons, as on any other
+([TUT-12](#TUT-12)).
 
 <a id="TUT-D106"></a>
 
@@ -335,11 +370,16 @@ Each lesson starts from where the previous lesson leaves the play:
 | **4. Characters and Opening Pages** | Open Cast & Pages → make the printed Characters page yours → add someone to the cast → turn on and write opening notes. Leaves the play's opening pages. |
 | **5. Organize Files and Tags** | Create a document → write a note → tag it → name it. Leaves a named, tagged note in the play's Binder. |
 | **6. Prepare a PDF or Print** | Open the preview → choose the pages → choose opening sheets → finish at the preview. Saving or printing is the writer's choice; finishing at the preview writes nothing. |
+| **7. Set the Format a Theatre Asks For** | Choose Dramatists Guild — Modern, the layout most theatres in the United States name, or Dramatists Guild — Modern (Times New Roman) for a theatre that names Times New Roman ([FMT-211](../formatting/formats-and-layout.md#FMT-211)); either counts, as does another built-in the writer chooses → open the format editor → change what a theatre's guidelines name and no built-in meets, a one-inch left margin, typed and confirmed with Return; that offers Duplicate and makes a copy the play uses ([FMT-213](../formatting/formats-and-layout.md#FMT-213)) → put a name on the title page, in page view. Leaves the play in that copy, with a byline. |
+| **8. Send a Play Out** | Export Anonymous Copy… → check what the copy leaves out, and any page that still names the writer ([FMT-207](../formatting/formats-and-layout.md#FMT-207)) → PDF or .docx → the name the Save window will suggest → finish at the preview. Saving is the writer's choice; finishing at the preview writes nothing. |
 
-**Opened out of order.** A lesson that works on a speech (2, 4 and 6) gets the
-bundled exchange, after whatever the play already holds, when the play has no
-speech yet. A step chosen directly gets what it builds on (a cue for a speech,
-a second scene to move, a document to write in). All of it goes to the same
+**Opened out of order.** A lesson that works on a speech (2, 4, 6 and 8) gets
+the bundled exchange, after whatever the play already holds, when the play has
+no speech yet. Lesson 8 also gets the byline lesson 7 would have left, David
+Bliss, *Hay Fever*'s novelist ([TUT-11](#TUT-11)), when the title page has no
+name. A step chosen directly gets what it builds on (a cue for a speech, a
+second scene to move, a document to write in, the play in a built-in format
+and open in the format editor). All of it goes to the same
 play and removes nothing. **Start Over in a New Play** begins the course in a
 fresh practice play; the earlier one is kept.
 
@@ -378,6 +418,11 @@ second editor or a simulation.
 - The guide's own edits go only to the practice play the lesson is in, add or
   convert, and never remove the writer's words. In the real-play bridge, only
   the writer's own actions create or edit writing.
+- One result outlives the practice: lesson 7's copy of a format. Formats belong
+  to the app, not to a play, so the copy a change makes, by the writer's hand
+  or by Show Me, stays in Settings › Formats for any play
+  ([FMT-213](../formatting/formats-and-layout.md#FMT-213)). The card and More
+  Help say so, the toast's Undo takes it back, and Skip makes none.
 - Practice words are retained across restarts, completion, update, Start Over
   and Reset Progress. **Saved Practice** lists every practice play, with Open
   Practice (which makes it the play the lessons continue) and Move to Trash.
@@ -480,9 +525,9 @@ package guessing completion from clicks.
 | `src/tutorial/place.ts`, `ghost.ts`, `CueCard.tsx` | Card placement, the lit line and its suggestion (editor decorations), and the card. |
 | `src/tutorial/ui-facts.ts` | What only the window knows: open menus and their rows, the open sheet, the focused control and uncommitted field text. |
 | `src/tutorial/useTutorial.ts`, `model.ts`, `Catalogue.tsx` | The runner (course play, steps, baselines, moving on, announcing), progress, and Help & Tutorials. |
-| Targets | Stable semantic IDs, never visible text or nth-child selectors: `data-tutorial` on controls, `data-menu-id` on menu rows, `data-seg` on the view switch, `data-tutorial-card` on Board cards. |
+| Targets | Stable semantic IDs, never visible text or nth-child selectors: `data-tutorial` on controls and on the pages and page fields page view draws, `data-menu-id` on menu rows, `data-seg` on the view switch, `data-tutorial-card` on Board cards. |
 | Storage and native authority | [STOR-170](../keeping-work/storage-and-file-format.md#STOR-170) through [STOR-173](../keeping-work/storage-and-file-format.md#STOR-173) and [STOR-176](../keeping-work/storage-and-file-format.md#STOR-176); mirrored in browser dev fixtures. |
-| Export, Board, Binder, Cast | Observe their ordinary results; enter through existing commands; never bypass their validation or save guards. |
+| Export, Board, Binder, Cast, the format editor | Observe their ordinary results; enter through existing commands; never bypass their validation or save guards. Show Me's copy of a format goes through the editor's own Duplicate, registered with the guide while the editor is open. |
 
 Treat tutorial state as orchestration, never as an alternative storage engine.
 The editor and PDF still consume the same resolved FormatSpec and paginator.
@@ -517,7 +562,7 @@ These are requirements for implementation, not claims about the current build.
 | T03 | Every instructional state, including a demonstration, a correction, a held step or a sheet, has an obvious route to Stop. No lesson requires completion to return to writing. |
 | T04 | The first two steps produce a real Character/Dialogue pair. All five use the production editor; meaningful alternate wording and input methods are accepted. |
 | T05 | Moving on reflects observed, saved results; it never moves focus while the writer types. Back preserves text; skipping cannot leave an impossible step. |
-| T06 | More Help, Show Me and Skip work at every step. Show Me writes only the practice, in place, never removing the writer's words, and waits for Next. |
+| T06 | More Help, Show Me and Skip work at every step. Show Me writes only the practice, in place, never removing the writer's words, and waits for Next. The one exception is lesson 7's copy of a format, which stays in Settings › Formats ([TUT-D6](#TUT-D6)). |
 | T07 | Stopping, quitting, and restarting retains practice and the correct resumable step; Continue changes nothing in the play. Relaunch honors ordinary real-work restoration without forcing the tutorial open. |
 | T08 | Starting, demonstrating, skipping, starting over, or deleting a tutorial cannot write to another play, overwrite an existing sample, change the selected Plays folder, or silently discard practice words. |
 | T09 | Keep as a Play handles collisions and failed copies with the original intact. Earlier practice plays remain reachable in Saved Practice; Reset Progress leaves them untouched. |
@@ -531,7 +576,7 @@ These are requirements for implementation, not claims about the current build.
 | T17 | Shortcut descriptions match active bindings and the latest editor behavior. Targets do not depend on exact page positions or a particular font/format. |
 | T18 | At every step the card is beside its target, on screen, and never covers the target or the menu it sits in; a typing step shows the words and the key in the line itself. |
 | T19 | Each step moves on by itself once its result is there and saved; each wrong turn the coach knows is named at its place, and its fix produces the step's result. |
-| T20 | The six lessons, taken in order, all write one practice play, each beginning where the last left it; a lesson taken first is whole in that same play. |
+| T20 | The eight lessons, taken in order, all write one practice play, each beginning where the last left it; a lesson taken first is whole in that same play. |
 
 Unit tests hold the coach's judgement for every step and state, the placement
 geometry, the guide's own edits on a real editor state (the whole course

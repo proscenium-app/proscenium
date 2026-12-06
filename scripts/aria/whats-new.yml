@@ -1,0 +1,107 @@
+- banner:
+  - button "Hide the binder" [pressed]
+  - button "All Plays"
+  - button "The Weight of Water"
+  - tablist "What this pane shows":
+    - tab "Script" [selected]
+    - tab "Board"
+    - tab "Outline"
+    - tab "Cast"
+    - tab "Changes"
+  - button "Open another surface in this pane"
+  - button "Help & Tutorials"
+  - button "Feedback"
+  - button "Split side by side"
+  - button "Show the inspector"
+- navigation "Binder":
+  - text: The Weight of Water
+  - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
+  - tree "Binder items":
+    - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
+      - text: The Weight of Water
+      - button "Rename “The Weight of Water”"
+      - button "Actions for “The Weight of Water”"
+    - group "Scenes in The Weight of Water":
+      - treeitem "ACT ONE 1–2" [expanded] [level=2]
+      - group "Scenes in ACT ONE":
+        - treeitem "SCENE 1 1" [level=3]
+        - treeitem "SCENE 2 1–2" [level=3]
+      - treeitem "ACT TWO 2" [expanded] [level=2]
+      - group "Scenes in ACT TWO":
+        - treeitem "SCENE 1 2" [level=3] [selected]
+    - treeitem "Characters" [expanded] [level=1]
+    - group "Characters":
+      - treeitem "Mara" [level=2]
+      - treeitem "Jonah" [level=2]
+    - treeitem "Research" [expanded] [level=1]
+    - group "Research":
+      - treeitem "1953 North Sea Flood" [level=2]
+    - treeitem "Notes" [expanded] [level=1]
+    - group "Notes":
+      - treeitem "Structure" [level=2]
+    - treeitem "Loglines" [expanded] [level=1]
+    - group "Loglines":
+      - treeitem "Logline" [level=2]
+  - button "New"
+  - text: at the top level
+- separator "Resize the binder"
+- main "Play":
+  - list "Open in this pane":
+  - button "Add a surface to this pane"
+  - 'button "What this line is: Action"': Action
+  - text: Tab cycles · ; menu
+  - button "Bold": ⌘B
+  - button "Italic": ⌘I
+  - button "Underline": ⌘U
+  - button "Line Break ⇧⏎"
+  - button "Page Break ⌘⏎"
+  - button "+ Comment ⌘⌥M"
+  - button "Comments ⌘⇧C"
+  - text: Page 2 of 2
+  - textbox "Script"
+  - 'img "Scene navigation: 2 pages. On screen: <scene>"'
+- contentinfo:
+  - button "/dev/sample-vault/The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
+  - text: <save status>
+  - button "Zoom out"
+  - 'button "Zoom: 100%"': 100%
+  - button "Zoom in"
+- status
+- alert
+- dialog "What’s New in Proscenium 1.2":
+  - heading "What’s New in Proscenium 1.2" [level=2]
+  - list:
+    - listitem:
+      - strong: One Export screen
+      - text: for a PDF, a .docx, a .fountain or the whole play.
+      - 'button "Show Me: One Export screen"': Show Me
+    - listitem:
+      - strong: Text boxes
+      - text: on the pages before and after the script.
+      - 'button "Show Me: Text boxes"': Show Me
+    - listitem:
+      - strong: A running time
+      - text: for the play, worked out from its words.
+      - 'button "Show Me: A running time"': Show Me
+    - listitem:
+      - strong: Backdrops
+      - text: colour the desk and sidebars, and the page can be white.
+      - 'button "Show Me: Backdrops"': Show Me
+    - listitem:
+      - strong: Whole pages
+      - text: in the format editor, with what theatres ask for.
+      - 'button "Show Me: Whole pages"': Show Me
+  - link "All Release Notes"
+  - button "Done"
+  - status
+  - alert

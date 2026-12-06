@@ -10,44 +10,44 @@
   - paragraph: 4 plays · sample-vault
   - paragraph: Your plays live in a folder on this Mac only. They will not appear on other devices.
   - table "Plays":
-    - 'row "Evening Ferry 1 page Status for Evening Ferry: idea Today, <time> More actions for “Evening Ferry”"':
+    - 'row "Evening Ferry 1 page Status for Evening Ferry: Idea Today, <time> More actions for “Evening Ferry”"':
       - cell "Evening Ferry":
         - button "Evening Ferry"
         - textbox "Logline for Evening Ferry"
       - cell "1 page"
-      - 'cell "Status for Evening Ferry: idea"':
-        - 'button "Status for Evening Ferry: idea"': idea
+      - 'cell "Status for Evening Ferry: Idea"':
+        - 'button "Status for Evening Ferry: Idea"': Idea
       - cell "Today, <time>"
       - cell "More actions for “Evening Ferry”":
         - button "More actions for “Evening Ferry”"
-    - 'row "Lamplight 1 page Status for Lamplight: idea Today, <time> More actions for “Lamplight”"':
+    - 'row "Lamplight 1 page Status for Lamplight: Idea Today, <time> More actions for “Lamplight”"':
       - cell "Lamplight":
         - button "Lamplight"
         - textbox "Logline for Lamplight"
       - cell "1 page"
-      - 'cell "Status for Lamplight: idea"':
-        - 'button "Status for Lamplight: idea"': idea
+      - 'cell "Status for Lamplight: Idea"':
+        - 'button "Status for Lamplight: Idea"': Idea
       - cell "Today, <time>"
       - cell "More actions for “Lamplight”":
         - button "More actions for “Lamplight”"
-    - 'row "The Lighthouse 1 page Status for The Lighthouse: drafting <date and time> More actions for “The Lighthouse”"':
+    - 'row "The Lighthouse 1 page Status for The Lighthouse: Drafting <date> More actions for “The Lighthouse”"':
       - cell "The Lighthouse":
         - button "The Lighthouse"
         - textbox "Logline for The Lighthouse"
       - cell "1 page"
-      - 'cell "Status for The Lighthouse: drafting"':
-        - 'button "Status for The Lighthouse: drafting"': drafting
-      - cell "<date and time>"
+      - 'cell "Status for The Lighthouse: Drafting"':
+        - 'button "Status for The Lighthouse: Drafting"': Drafting
+      - cell "<date>"
       - cell "More actions for “The Lighthouse”":
         - button "More actions for “The Lighthouse”"
-    - 'row "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull. 2 pages Status for The Weight of Water: drafting <date and time> More actions for “The Weight of Water”"':
+    - 'row "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull. 2 pages Status for The Weight of Water: Drafting <date> More actions for “The Weight of Water”"':
       - cell "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull.":
         - button "The Weight of Water"
         - textbox "Logline for The Weight of Water"
       - cell "2 pages"
-      - 'cell "Status for The Weight of Water: drafting"':
-        - 'button "Status for The Weight of Water: drafting"': drafting
-      - cell "<date and time>"
+      - 'cell "Status for The Weight of Water: Drafting"':
+        - 'button "Status for The Weight of Water: Drafting"': Drafting
+      - cell "<date>"
       - cell "More actions for “The Weight of Water”":
         - button "More actions for “The Weight of Water”"
     - row "Play Progress Status Modified Actions":

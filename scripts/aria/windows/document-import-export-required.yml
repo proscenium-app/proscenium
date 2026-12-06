@@ -10,24 +10,24 @@
   - paragraph: 2 plays · plays
   - paragraph: Your plays live in a folder on this PC only. They will not appear on other devices.
   - table "Plays":
-    - 'row "The Lighthouse 1 page Status for The Lighthouse: drafting <date and time> More actions for “The Lighthouse”"':
+    - 'row "The Lighthouse 1 page Status for The Lighthouse: Drafting <date> More actions for “The Lighthouse”"':
       - cell "The Lighthouse":
         - button "The Lighthouse"
         - textbox "Logline for The Lighthouse"
       - cell "1 page"
-      - 'cell "Status for The Lighthouse: drafting"':
-        - 'button "Status for The Lighthouse: drafting"': drafting
-      - cell "<date and time>"
+      - 'cell "Status for The Lighthouse: Drafting"':
+        - 'button "Status for The Lighthouse: Drafting"': Drafting
+      - cell "<date>"
       - cell "More actions for “The Lighthouse”":
         - button "More actions for “The Lighthouse”"
-    - 'row "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull. 2 pages Status for The Weight of Water: drafting <date and time> More actions for “The Weight of Water”"':
+    - 'row "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull. 2 pages Status for The Weight of Water: Drafting <date> More actions for “The Weight of Water”"':
       - cell "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull.":
         - button "The Weight of Water"
         - textbox "Logline for The Weight of Water"
       - cell "2 pages"
-      - 'cell "Status for The Weight of Water: drafting"':
-        - 'button "Status for The Weight of Water: drafting"': drafting
-      - cell "<date and time>"
+      - 'cell "Status for The Weight of Water: Drafting"':
+        - 'button "Status for The Weight of Water: Drafting"': Drafting
+      - cell "<date>"
       - cell "More actions for “The Weight of Water”":
         - button "More actions for “The Weight of Water”"
     - row "Play Progress Status Modified Actions":
@@ -46,16 +46,13 @@
   - alert
     - strong: About “Harbor.doc”
     - paragraph: Save a copy as Word Document (.docx). Older .doc files need Save As first.
-  - heading "Choose a draft to bring in" [level=3]
-  - paragraph: Drop your file here, or choose it below. The original stays untouched.
+  - paragraph: Drop drafts here, or
   - button "Choose Files…"
-  - paragraph: Word (.docx), Pages, OpenDocument (.odt), RTF, text, Markdown, Fountain and Final Draft.
-  - paragraph: Bringing several drafts? Choose them together and review each before it becomes a separate play.
-  - heading "Coming from another app?" [level=3]
+  - paragraph: Word, Pages, OpenDocument, RTF, Fountain, Final Draft, Markdown or plain text. Each file becomes its own play.
+  - text: From another app
   - 'button "Source App: Pages"': Pages
-  - text: .pages
-  - paragraph: Choose your .pages document. Its paragraph styles, emphasis, tables and text boxes carry across, and it stays as it is. If it has a password or tracked changes, choose File › Export To › Word in Pages and bring the .docx here.
-  - text: Files are read on your device.
+  - paragraph: "Choose your .pages document: its styles, emphasis, tables and text boxes carry across. One with a password or tracked changes needs File › Export To › Word first."
+  - text: Read on your device. The original stays as it is.
   - button "Cancel"
   - status
   - alert

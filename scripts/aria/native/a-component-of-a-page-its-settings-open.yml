@@ -17,6 +17,14 @@
   - sectionheader
     - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags"
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items"
     - treeitem "Front Matter" [level=1] [expanded]
     - treeitem "Title Page" [level=2]
@@ -54,9 +62,13 @@
     - button "Paragraph style: Body Text" [haspopup]
     - button "Bold"
     - button "Italic"
-    - button "Text alignment: Align Left" [haspopup]
+    - button "Underline"
+    - button "Align Left" [pressed]
+    - button "Center"
+    - button "Align Right"
     - button "Bulleted list"
     - button "Numbered list"
+    - button "Insert text box"
     - button "Insert Field" [haspopup]
   - button "Move" [haspopup]
   - button "Move to Trash: Characters"
@@ -73,6 +85,14 @@
   - generic
   - heading "SCENE 1" [level=2]
   - generic
+  - region "Running time"
+    - generic
+    - none
+      - term
+      - definition
+      - term
+      - definition
+    - button "How it’s worked out"
   - generic
   - textbox "Summary"
   - generic
@@ -92,6 +112,7 @@
   - paragraph
 - contentinfo
   - button "<plays folder>/The Weight of Water"
+  - button "Running time: about 1 minute"
   - button "Zoom out"
   - button "Zoom: 100%" [haspopup]
   - button "Zoom in"

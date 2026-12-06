@@ -55,17 +55,27 @@ pub const ACCENTS: [&str; 5] = ["gilt", "velvet", "inkblue", "iris", "system"];
 /// Gilt is the default (docs/engineering/design-system.md#UI-D102).
 const DEFAULT_ACCENT: &str = "gilt";
 
-/// The statuses a play can carry on the Plays screen, in order (docs/app/preferences-and-help/settings.md#SET-7).
+/// The backdrops, in the order Settings shows them, Muslin the default
+/// (docs/engineering/design-system.md#UI-D113). `settings-model.test.ts` reads
+/// this line, and window_color.rs holds its desks to it.
+pub const BACKDROPS: [&str; 6] = ["muslin", "linen", "bronze", "graphite", "baize", "slate"];
+
+/// The page colours, Cream the default (docs/engineering/design-system.md#UI-D113).
+/// `settings-model.test.ts` reads this line.
+pub const PAGE_COLORS: [&str; 2] = ["cream", "white"];
+
+/// The statuses a play can carry on the Plays screen, in order (docs/app/preferences-and-help/settings.md#SET-7),
+/// in the app's Title Case (docs/app/organizing/workspace-model.md#WORK-105).
 /// `settings-model.test.ts` reads this line, so the two lists cannot drift.
 pub const DEFAULT_PLAY_STATUSES: [&str; 8] = [
-    "idea",
-    "outlining",
-    "drafting",
-    "revising",
-    "workshop",
-    "submitted",
-    "produced",
-    "shelved",
+    "Idea",
+    "Outlining",
+    "Drafting",
+    "Revising",
+    "Workshop",
+    "Submitted",
+    "Produced",
+    "Shelved",
 ];
 /// Longer than any workflow word; past it, a status is a sentence.
 const MAX_STATUS_CHARS: usize = 40;
@@ -158,6 +168,11 @@ pub struct Settings {
     /// The accent colour, one of [`ACCENTS`] — the only theme choice the app
     /// offers; light and dark follow the system.
     pub accent: String,
+    /// The desk and the frame around it, one of [`BACKDROPS`]; the native
+    /// window's first colour follows it (window_color.rs).
+    pub backdrop: String,
+    /// The page on screen, one of [`PAGE_COLORS`]; a PDF paints no paper.
+    pub page_color: String,
     pub appearance: String,
     pub format_order: Vec<String>,
     pub interface_text_size: u16,
@@ -169,6 +184,10 @@ pub struct Settings {
     /// The place marker inside the lit scene of that strip
     /// (docs/app/preferences-and-help/settings.md#SET-45). Absent means on.
     pub scene_place_marker: bool,
+    /// Whether the play's running time, worked out from its words, is said in
+    /// the status bar, the Scene tab and Export
+    /// (docs/app/preferences-and-help/settings.md#SET-47). Absent means on.
+    pub running_time: bool,
     /// Whether the spell checker underlines anything. The document menu's
     /// Check Spelling and Settings › Writing are two views of this one value.
     pub spellcheck: bool,
@@ -216,6 +235,11 @@ pub struct Settings {
     /// The Welcome screen has said, once, that reports are sent — state the app
     /// keeps, not a choice the writer makes.
     pub privacy_notice_seen: bool,
+    /// The minor version (`1.2`) whose What's New this copy has shown, or the
+    /// one it began at: state the app keeps, not a choice. `None` until the
+    /// first launch that has What's New writes it
+    /// (docs/app/preferences-and-help/tutorials.md#TUT-13).
+    pub whats_new_seen: Option<String>,
     /// The name the writer's comments and replies are signed with
     /// (docs/app/writing/comments.md#COMM-52), or empty to sign nothing. It is written
     /// into a script only where the writer makes a comment, and goes nowhere else.
@@ -232,6 +256,10 @@ pub struct SettingsPatch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accent: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backdrop: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub appearance: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format_order: Option<Vec<String>>,
@@ -241,6 +269,8 @@ pub struct SettingsPatch {
     pub running_time_strip: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scene_place_marker: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub running_time: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spellcheck: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -273,6 +303,9 @@ pub struct SettingsPatch {
     pub share_analytics: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub privacy_notice_seen: Option<bool>,
+    /// A minor version, `1.2`: What's New for it has been shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub whats_new_seen: Option<String>,
     /// A name, or the empty string to stop signing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comment_name: Option<String>,
@@ -289,6 +322,13 @@ fn set_or_clear<'de, D: serde::Deserializer<'de>>(
     de: D,
 ) -> Result<Option<Option<String>>, D::Error> {
     Option::<String>::deserialize(de).map(Some)
+}
+
+/// A minor version, `1.2`: two numbers of at most four digits, as
+/// `isMinorVersion` in settings-model.ts says.
+fn valid_minor(v: &str) -> bool {
+    let number = |p: &str| !p.is_empty() && p.len() <= 4 && p.bytes().all(|b| b.is_ascii_digit());
+    matches!(v.split_once('.'), Some((major, minor)) if number(major) && number(minor))
 }
 
 /// A format id, by validation's own rule (src/format/validate.ts).
@@ -337,6 +377,10 @@ pub struct AppInfo {
     /// TestFlight installed this copy, the iPad's alpha: TestFlight updates it,
     /// where the App Store updates the iPad's other copies.
     testflight: bool,
+    /// The version that ran before this launch, or `None` on a first launch:
+    /// what tells What's New an update from a first install
+    /// (docs/app/preferences-and-help/tutorials.md#TUT-13).
+    previous_version: Option<String>,
 }
 
 /// One writer at a time, for the whole process. Reads need no lock — a write
@@ -427,8 +471,17 @@ pub(crate) fn from_object(obj: &Map<String, Value>) -> Settings {
         .unwrap_or(DEFAULT_ACCENT)
         .to_string();
     let flag = |key: &str| obj.get(key).and_then(Value::as_bool);
+    let one_of = |key: &str, ids: &[&str]| {
+        obj.get(key)
+            .and_then(Value::as_str)
+            .filter(|v| ids.contains(v))
+            .unwrap_or(ids[0])
+            .to_string()
+    };
     Settings {
         accent,
+        backdrop: one_of("backdrop", &BACKDROPS),
+        page_color: one_of("pageColor", &PAGE_COLORS),
         appearance: obj
             .get("appearance")
             .and_then(Value::as_str)
@@ -459,6 +512,7 @@ pub(crate) fn from_object(obj: &Map<String, Value>) -> Settings {
             .unwrap_or(100) as u16,
         running_time_strip: flag("runningTimeStrip").unwrap_or(true),
         scene_place_marker: flag("scenePlaceMarker").unwrap_or(true),
+        running_time: flag("runningTime").unwrap_or(true),
         spellcheck: flag("spellcheck").unwrap_or(true),
         auto_caps: flag("autoCaps").unwrap_or(true),
         learned_words: obj
@@ -513,6 +567,11 @@ pub(crate) fn from_object(obj: &Map<String, Value>) -> Settings {
             .map(str::to_string),
         share_analytics: flag("shareAnalytics").unwrap_or(true),
         privacy_notice_seen: flag("privacyNoticeSeen").unwrap_or(false),
+        whats_new_seen: obj
+            .get("whatsNewSeen")
+            .and_then(Value::as_str)
+            .filter(|v| valid_minor(v))
+            .map(str::to_string),
         comment_name: obj
             .get("commentName")
             .and_then(Value::as_str)
@@ -554,6 +613,16 @@ fn validate(patch: &SettingsPatch) -> Result<(), String> {
             return Err(format!("\"{accent}\" is not an accent"));
         }
     }
+    if let Some(backdrop) = &patch.backdrop {
+        if !BACKDROPS.contains(&backdrop.as_str()) {
+            return Err(format!("\"{backdrop}\" is not a backdrop"));
+        }
+    }
+    if let Some(color) = &patch.page_color {
+        if !PAGE_COLORS.contains(&color.as_str()) {
+            return Err(format!("\"{color}\" is not a page colour"));
+        }
+    }
     if let Some(list) = &patch.play_statuses {
         if list.len() > MAX_STATUSES {
             return Err(format!("at most {MAX_STATUSES} statuses"));
@@ -581,6 +650,13 @@ fn validate(patch: &SettingsPatch) -> Result<(), String> {
         .is_some_and(|key| !valid_track_key(key))
     {
         return Err("That is not a key".into());
+    }
+    if patch
+        .whats_new_seen
+        .as_deref()
+        .is_some_and(|v| !valid_minor(v))
+    {
+        return Err("whatsNewSeen is not a minor version".into());
     }
     if patch
         .comment_name
@@ -641,7 +717,9 @@ fn apply(obj: &mut Map<String, Value>, mut patch: SettingsPatch) -> Result<(), S
     }
     // The value fields serialize under the model's own camelCase names, so no
     // key is spelled twice; `skip_serializing_if` leaves out what was not sent.
-    if let Value::Object(values) = serde_json::to_value(&patch).map_err(|e| e.to_string())? {
+    if let Value::Object(values) =
+        serde_json::to_value(&patch).map_err(crate::telemetry::report::refused)?
+    {
         obj.extend(values);
     }
     if let Some(words) = words {
@@ -690,10 +768,11 @@ fn modify_at<T>(
     let out = change(&mut obj)?;
     if unreadable {
         let aside = path.with_extension("json.unreadable");
-        fs::rename(path, &aside).map_err(|e| e.to_string())?;
+        fs::rename(path, &aside).map_err(crate::telemetry::report::refused)?;
     }
-    let bytes = serde_json::to_vec_pretty(&Value::Object(obj)).map_err(|e| e.to_string())?;
-    crate::store::write_atomic(path, &bytes).map_err(|e| e.to_string())?;
+    let bytes = serde_json::to_vec_pretty(&Value::Object(obj))
+        .map_err(crate::telemetry::report::refused)?;
+    crate::store::write_atomic(path, &bytes).map_err(crate::telemetry::report::refused)?;
     Ok(out)
 }
 
@@ -963,7 +1042,7 @@ pub fn remember_vault(
     bookmark: Option<String>,
 ) -> Result<(), String> {
     let file = settings_path(app).ok_or("The settings folder could not be located")?;
-    remember_vault_at(&file, path, bookmark).map_err(|e| e.to_string())
+    remember_vault_at(&file, path, bookmark).map_err(crate::telemetry::report::refused)
 }
 
 /// Which bookmark to store beside `new_path`: a fresh one when given, the stored
@@ -1017,9 +1096,9 @@ pub async fn open_formats_folder(app: AppHandle) -> Result<(), String> {
     let dir = app
         .path()
         .app_config_dir()
-        .map_err(|e| e.to_string())?
+        .map_err(crate::telemetry::report::refused)?
         .join("formats");
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(crate::telemetry::report::refused)?;
     os_open(&dir.to_string_lossy())
 }
 
@@ -1042,6 +1121,12 @@ async fn open_page(app: AppHandle, address: String) -> Result<(), String> {
     #[cfg(desktop)]
     {
         let _ = app;
+        // A test keeps the page it was asked to open instead of opening a
+        // browser on the test machine, as it keeps a reveal.
+        #[cfg(feature = "selftest")]
+        if crate::selftest::record_reveal(("page", Path::new(&address))) {
+            return Ok(());
+        }
         os_open(&address)
     }
     #[cfg(target_os = "ios")]
@@ -1049,8 +1134,8 @@ async fn open_page(app: AppHandle, address: String) -> Result<(), String> {
         use tauri_plugin_vault_picker::VaultPickerExt;
         tauri::async_runtime::spawn_blocking(move || app.vault_picker().open_url(address))
             .await
-            .map_err(|e| e.to_string())?
-            .map_err(|e| e.to_string())
+            .map_err(crate::telemetry::report::refused)?
+            .map_err(crate::telemetry::report::refused)
     }
     #[cfg(target_os = "android")]
     {
@@ -1115,6 +1200,15 @@ pub async fn open_support(app: AppHandle) -> Result<(), String> {
     open_page(app, crate::telemetry::allowlist::SUPPORT.to_string()).await
 }
 
+/// The Guide, docs.proscenium.ink, in the writer's browser (Help › Proscenium
+/// Guide, and Help & Tutorials,
+/// docs/app/preferences-and-help/tutorials.md#TUT-D102). A fixed address: the
+/// webview hands over nothing to open.
+#[tauri::command]
+pub async fn open_guide(app: AppHandle) -> Result<(), String> {
+    open_page(app, crate::telemetry::allowlist::GUIDE.to_string()).await
+}
+
 /// The complete public field-and-reason table, in the writer's browser.
 #[tauri::command]
 pub async fn open_privacy(app: AppHandle) -> Result<(), String> {
@@ -1133,6 +1227,7 @@ pub async fn app_info(app: AppHandle) -> AppInfo {
         testflight: crate::ipad::facts().testflight,
         #[cfg(not(target_os = "ios"))]
         testflight: false,
+        previous_version: crate::telemetry::ran_before(),
     }
 }
 
@@ -1158,15 +1253,15 @@ fn buffer_state_file(app: &AppHandle) -> Option<PathBuf> {
 pub fn write_buffer_state(app: &AppHandle, dirty: bool) -> Result<(), String> {
     let file = buffer_state_file(app).ok_or("The save state could not be located")?;
     if let Some(dir) = file.parent() {
-        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        fs::create_dir_all(dir).map_err(crate::telemetry::report::refused)?;
     }
     let state = BufferState {
         dirty,
         pid: std::process::id(),
         updated_at: chrono::Utc::now().to_rfc3339(),
     };
-    let json = serde_json::to_vec_pretty(&state).map_err(|e| e.to_string())?;
-    crate::vault::write_atomic(&file, &json).map_err(|e| e.to_string())
+    let json = serde_json::to_vec_pretty(&state).map_err(crate::telemetry::report::refused)?;
+    crate::vault::write_atomic(&file, &json).map_err(crate::telemetry::report::refused)
 }
 
 /// Frontend hook: the workspace reports whether unsaved edits exist.

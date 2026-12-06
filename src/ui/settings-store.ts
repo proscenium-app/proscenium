@@ -27,7 +27,12 @@
  * sheet (src/app/settings/) reaches it from above.
  */
 import { useEffect, useSyncExternalStore } from "react";
-import { applyAppearance, applyInterfaceTextSize } from "./use-accent";
+import {
+  applyAppearance,
+  applyBackdrop,
+  applyInterfaceTextSize,
+  applyPageColor,
+} from "./use-accent";
 import { settings as ipc } from "../storage";
 import {
   applyPatch,
@@ -196,6 +201,8 @@ export const settingsStore: SettingsStore = createSettingsStore({
   onChange: (s) => {
     if (typeof document !== "undefined") document.documentElement.dataset.accent = s.accent;
     applyInterfaceTextSize(s.interfaceTextSize);
+    applyBackdrop(s.backdrop);
+    applyPageColor(s.pageColor);
     applyAppearance(s.appearance);
   },
   // Loud in development and in smoke, which fails a run on a console error.

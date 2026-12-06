@@ -32,4 +32,14 @@ export { ToastHost, focusToastAction, useToast, type ToastSpec } from "./Toast";
 export { announce, ensureAnnouncer } from "./announce";
 export { anyLayerOpen } from "./layers";
 export { onScreen, requestPageFocus, usePageTarget, type PageTarget } from "./page-focus";
-export { ACCENTS, DEFAULT_ACCENT, type AccentId } from "./use-accent";
+export {
+  ACCENTS,
+  BACKDROPS,
+  DEFAULT_ACCENT,
+  DEFAULT_BACKDROP,
+  DEFAULT_PAGE_COLOR,
+  PAGE_COLORS,
+  type AccentId,
+  type BackdropId,
+  type PageColorId,
+} from "./use-accent";

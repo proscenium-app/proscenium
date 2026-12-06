@@ -81,7 +81,7 @@ describe("why a save was refused", () => {
   it("reads the words when there is no number, and admits what it cannot read", () => {
     expect(saveRefusal("no space left on device")).toBe("disk-full");
     expect(saveRefusal("Read-only file system")).toBe("read-only");
-    expect(saveRefusal("no vault is open")).toBe("unknown");
+    expect(saveRefusal("no Plays folder is open")).toBe("unknown");
     expect(saveRefusal("path escapes the vault")).toBe("unknown");
     expect(saveRefusal(undefined)).toBe("unknown");
   });

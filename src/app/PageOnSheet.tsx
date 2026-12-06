@@ -25,7 +25,7 @@
  * editor carries on with the file, the caret where it was.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { FormatSpec } from "../format";
+import { cellIn, type FormatSpec } from "../format";
 import type { FrontMatter } from "../fountain";
 import {
   FIELDS,
@@ -40,12 +40,15 @@ import {
   readPageFile,
   shownDetails,
   stepPageBlock,
+  UNDER_LAST_LINE,
   writePageFile,
   type Moved,
 } from "../layout";
 import { toDoc } from "../markdown/doc";
 import { FIELD_NODE, fieldTextOf } from "../markdown/page-file-nodes";
 import { fieldKey, isFieldName, type FieldName } from "../markdown/page-fields";
+import type { OpeningLine } from "../markdown/page-opening";
+import { caretInBox } from "../markdown/text-box";
 import { AutosaveScheduler, DEFAULT_AUTOSAVE } from "../storage/autosave";
 import { Button } from "../ui";
 import {
@@ -58,6 +61,7 @@ import {
 import {
   FrontPageEditor,
   type DetailsAccess,
+  type PageFocus,
   type PagePlacing,
   type SheetSetting,
 } from "./FrontPageEditor";
@@ -156,11 +160,19 @@ export function PageOnSheet({
   // Taken once: the words and the paragraph the editor opens on.
   const [opening] = useState(() => {
     const text = startingText(source, frontMatter);
-    const paragraph = source.startsWith(LEGACY)
-      ? legacyBlockAt(source.slice(LEGACY.length), at, frontMatter)
-      : pageBlockAt(text, at);
+    // Opened with no line of it pressed (its sheet's invitation, a binder
+    // row, Add a Page), or by a press under its last line: the caret goes
+    // where a writer starts on the page, on a line of their own after what it
+    // holds, never at the start of its heading (src/markdown/page-opening.ts).
+    const line: OpeningLine | null =
+      at === null ? "first" : at === UNDER_LAST_LINE ? "after" : null;
+    const paragraph = line
+      ? 0
+      : source.startsWith(LEGACY)
+        ? legacyBlockAt(source.slice(LEGACY.length), at, frontMatter)
+        : pageBlockAt(text, at);
     // A press on a line that is one field opens that detail with the page.
-    const field = at === null ? null : loneFieldAt(text, paragraph);
+    const field = line ? null : loneFieldAt(text, paragraph);
     // Whether the page's words were to hand: not so for a page just added,
     // edited before its folder has been read.
     const known =
@@ -168,8 +180,11 @@ export function PageOnSheet({
       [...(frontMatter.pages ?? []), ...(frontMatter.backPages ?? [])].some(
         (page) => page.id === source,
       );
-    return { text, known, focusAt: { paragraph }, field, layout: readPageFile(text).layout };
+    const focusAt: PageFocus = line ? { line } : { paragraph };
+    return { text, known, focusAt, field, layout: readPageFile(text).layout };
   });
+  /** Where the editor puts the caret: asked again when a page just added has its words. */
+  const [focusAt, setFocusAt] = useState<PageFocus>(opening.focusAt);
   const [body, setBody] = useState(() => splitFrontMatter(opening.text).body);
   /** The words as typed, read by every way out. */
   const latest = useRef(body);
@@ -221,6 +236,11 @@ export function PageOnSheet({
       if (!touched.current) {
         latest.current = words;
         setBody(words);
+        // A page just added opened before its words came, on nothing: the
+        // caret is put again where a writer starts on the words that came.
+        // Left to the words' arrival, it went to the end of the heading's or
+        // the cast's line, and the first word typed joined it.
+        if (!opening.known) setFocusAt({ ...opening.focusAt });
       } else if (!opening.known && words.trim()) {
         // Typed on a page just added, in the moment before its own words
         // came: the page's words stand, and what was typed follows them. It
@@ -437,7 +457,9 @@ export function PageOnSheet({
     // does Esc in a field's own words, which puts back what the field held.
     if (!(event.target instanceof Node) || !root.current?.contains(event.target)) return;
     if (fieldTextOf(event.target)) return;
-    if (event.key === "Escape") {
+    // Esc in a text box selects the box (docs/app/formatting/formats-and-layout.md#FMT-216);
+    // a second ends the page.
+    if (event.key === "Escape" && !caretInBox()) {
       event.preventDefault();
       onDone();
     }
@@ -456,6 +478,7 @@ export function PageOnSheet({
       heading: policy.headingFontStyle,
       body: policy.bodyFontStyle,
       titleStyle: policy.titleFontStyle,
+      cellIn: cellIn(spec),
     };
   }, [spec, opening.layout]);
 
@@ -498,7 +521,13 @@ export function PageOnSheet({
       role="group"
       aria-label={name}
       onKeyDownCapture={onKeyDown}
-      data-tutorial={/character|cast/i.test(name) ? "characters-page" : undefined}
+      data-tutorial={
+        /character|cast/i.test(name)
+          ? "characters-page"
+          : opening.layout === "title"
+            ? "title-page"
+            : undefined
+      }
     >
       {gate && id && (
         <div className="frontedit__gate" role="alert">
@@ -511,7 +540,7 @@ export function PageOnSheet({
         label={`${name} text`}
         value={body}
         onChange={onChange}
-        focusAt={opening.focusAt}
+        focusAt={focusAt}
         barHost={bar}
         fields={values}
         name={name}

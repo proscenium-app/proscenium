@@ -814,15 +814,20 @@
 /*
  * ── Sheets, alerts, toasts (docs/engineering/design-system.md#UI-D106, docs/engineering/design-system.md#UI-D106) ────────────────────────────────
  */
+/* Every sheet and alert stands in the middle of the window below its toolbar
+   (docs/engineering/design-system.md#UI-67), and above an iPad's soft
+   keyboard, whose claim on the window is `--kb-inset` (use-keyboard-inset.ts):
+   a sheet in the middle of the whole screen would put its fields under the
+   keys. */
 .modal-scrim {
   position: fixed;
   inset: 0;
   z-index: 70;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   background: var(--scrim);
-  padding: 52px var(--s-6) var(--s-6);
+  padding: 52px var(--s-6) calc(var(--s-6) + var(--kb-inset, 0px));
 }
 .modal-scrim__windowbar {
   display: none;
@@ -838,9 +843,6 @@
   background: var(--chrome);
   border-bottom: 0.5px solid var(--rule);
   user-select: none;
-}
-.modal-scrim--centred {
-  align-items: center;
 }
 /* A window too narrow for a sheet with room either side (a third of a Split
    View, a small Stage Manager window): the sheet takes nearly all of it. */
@@ -866,11 +868,11 @@
     overflow-y: auto;
   }
 }
-/* A sheet attaches under the toolbar, macOS's document-sheet position. */
+/* A sheet: rounded on every corner, in the middle of the scrim. */
 .sheet {
   background: var(--paper);
   color: var(--ink);
-  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
+  border-radius: var(--r-sheet);
   box-shadow: var(--sh-modal);
   display: flex;
   flex-direction: column;
@@ -878,13 +880,10 @@
   max-width: 100%;
   max-height: 100%;
   min-width: 0;
+  margin: auto;
   animation: sheet-drop var(--motion-sheet);
 }
-.sheet--floating {
-  border-radius: var(--r-sheet);
-  margin: auto;
-}
-/* A floating sheet's close button: a window's ×, at the top left on a Mac
+/* A closable sheet's close button: a window's ×, at the top left on a Mac
    and an iPad, at the top right on a PC (Sheet.tsx). It sits a step into the
    heading's padding so the title keeps its line. */
 .sheet__close {
@@ -979,7 +978,7 @@
 .binder-move {
   padding: var(--s-7);
 }
-/* Play Version… (src/app/VersionSheet.tsx): the version, where else it prints. */
+/* Draft Label… (src/app/VersionSheet.tsx): the version, where else it prints. */
 .versionsheet {
   padding: var(--s-7);
 }
@@ -996,6 +995,22 @@
 .versionsheet__hint {
   grid-column: 2;
   margin: 0;
+}
+/* Play Language… (src/app/LanguageSheet.tsx): the same form, and what the
+   language decides as a short list under its control. */
+.languagesheet {
+  padding: var(--s-7);
+}
+.languagesheet__help {
+  grid-column: 2;
+  min-width: 0;
+}
+.languagesheet__help .sheet__hint {
+  margin: 0;
+}
+.languagesheet__uses {
+  padding-left: var(--s-6);
+  margin-top: var(--s-2);
 }
 .formgrid__label--top {
   align-self: start;

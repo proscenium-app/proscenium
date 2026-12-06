@@ -36,10 +36,19 @@ Settings has one persisted model and a sectioned sheet. This contract covers pre
    - <a id="SET-7"></a> **SET-7** **General** — the Plays folder (where it is, which provider, Change…,
      Reveal in Finder), what opens at launch (the last play, or the Plays
      screen), and the Plays screen: Show Progress, and the list of statuses a
-     play can have, added, renamed, deleted and reordered there.
+     play can have, added, renamed, deleted and reordered there. Each status
+     menu on the Plays screen opens it with Edit Statuses…
+     (docs/app/organizing/workspace-model.md#WORK-105).
    - <a id="SET-8"></a> **SET-8** **Appearance** — accent and interface text size (100–200%). Text size
      changes the shared interface tokens; page zoom stays independent.
      Appearance offers Follow Mac (default), Light and Dark.
+   - <a id="SET-48"></a> **SET-48** **Appearance › Backdrop and Page** — the backdrop, six
+     swatches drawn as small windows (Muslin, the default, Linen, Bronze, Graphite, Baize and
+     Slate), and the page colour, Cream (default) or White
+     ([docs/engineering/design-system.md#UI-D113](../../engineering/design-system.md#UI-D113)).
+     `backdrop` and `pageColor` in `settings.json`; absent, or a value this build does not
+     know, reads as the default, and a patch with one is refused. The page colour is the
+     screen's: an exported PDF has no paper colour of its own.
    - **SET-9 — Withdrawn 2026-10-19.** Writing listed scene statuses to edit, and
      scenes have none now (docs/app/organizing/workspace-model.md#WORK-85).
      Replaced by [SET-42](#SET-42). The original wording is kept in
@@ -62,6 +71,13 @@ Settings has one persisted model and a sectioned sheet. This contract covers pre
      switch, and dimmed while the strip is off, its note saying so. `scenePlaceMarker` in
      `settings.json`; absent means on. The line is part of the strip's picture: the strip's
      label is unchanged, and the line takes no pointer.
+   - <a id="SET-47"></a> **SET-47** **Writing › Script › Show running time** — the play's
+     running time, worked out from its words
+     ([docs/app/organizing/workspace-model.md#WORK-103](../organizing/workspace-model.md#WORK-103)),
+     in the status bar, the inspector's Scene tab and Export's summary
+     ([docs/app/organizing/workspace-model.md#WORK-104](../organizing/workspace-model.md#WORK-104)).
+     Off, none of them says it. Below the scene navigation strip's switches. `runningTime` in
+     `settings.json`; absent means on.
    - <a id="SET-10"></a> **SET-10** **Formats** — an empty slot with a working "Open Formats Folder". Part B
      fills it.
    - <a id="SET-11"></a> **SET-11** **Keyboard Shortcuts** — the shared shortcut reference.
@@ -137,9 +153,11 @@ Settings has one persisted model and a sectioned sheet. This contract covers pre
        GitHub sponsors by level, as a theatre program prints its donors: Benefactors ($25 a month or
        more), Patrons ($10 or more), Friends of the House (below that). A level with no one in it is
        left out. Sponsors who chose to sponsor privately are counted in one line ("And 2 more who
-       prefer to remain in the wings.") and never named. With no sponsors at all, the section says
-       the house is dark and the first name has yet to be written. A note says what the list is and
-       links to the site's support page through `go.proscenium.ink/support`.
+       prefer to remain in the wings.") and never named. With no sponsors at all, public or private,
+       About shows no Program: no heading, no line, no note. A note says what the list is and links
+       to the site's support page through `go.proscenium.ink/support`. Amended 2026-12-05 (the
+       maintainer): kept hidden until there is a donor. Before, an empty roll showed the heading
+       and a line saying the house was dark and the first name had yet to be written.
        - <a id="SET-34"></a> **SET-34** **Baked in, never fetched.** A release fetches the roll once, before
          building (`scripts/patrons.mjs`), from the services Worker
          (docs/engineering/services-and-feedback.md#SERV-D105), and bakes it into the page. The app
@@ -206,8 +224,9 @@ Settings has one persisted model and a sectioned sheet. This contract covers pre
   spelling switch does not affect.
 - <a id="SET-30"></a> **SET-30** **US spelling** (color, center), as macOS writes it.
 - <a id="SET-33"></a> **SET-33** **One exception to SET-26: The Program** (the maintainer, 2026-09-25). Its level
-  names, its private-sponsors line and its empty state speak in the voice of a theatre program,
-  wry where there is no one to thank yet. Its note and link follow the rules above.
+  names and its private-sponsors line speak in the voice of a theatre program. Its note and link
+  follow the rules above. Amended 2026-12-05: with no empty state any more ([SET-32](#SET-32)),
+  there is no wry line for no one.
 
 ## Design
 

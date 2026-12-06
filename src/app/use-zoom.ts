@@ -36,6 +36,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pageSizeIn, type FormatSpec } from "../format";
+import { swallowed } from "../diagnostics/report";
 
 export type ZoomMode =
   | { kind: "manual"; level: number }
@@ -93,7 +94,8 @@ export function zoomFloor(format: FormatSpec): number {
 function defaultMode(): ZoomMode {
   try {
     if (window.matchMedia("(pointer: coarse)").matches) return { kind: "fit-width" };
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* matchMedia absent (tests, SSR) — fall through to 100% */
   }
   return { kind: "manual", level: 1 };
@@ -113,7 +115,8 @@ function loadMode(): ZoomMode {
     if (Number.isFinite(legacy) && legacy > 0) {
       return { kind: "manual", level: clampZoom(legacy) };
     }
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* chrome preference only */
   }
   return defaultMode();
@@ -311,7 +314,8 @@ export function useZoom(args: {
       setModeState(next);
       try {
         localStorage.setItem(ZOOM_KEY, JSON.stringify(next));
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* chrome preference only */
       }
     },

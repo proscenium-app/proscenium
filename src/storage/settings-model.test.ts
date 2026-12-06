@@ -10,9 +10,11 @@
  */
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
-import { ACCENTS } from "../ui/use-accent";
+import { ACCENTS, BACKDROPS, PAGE_COLORS } from "../ui/use-accent";
 import {
   ACCENT_IDS,
+  BACKDROP_IDS,
+  PAGE_COLOR_IDS,
   DEFAULT_PLAY_STATUSES,
   DEFAULT_SETTINGS,
   MAX_COMMENT_NAME_CHARS,
@@ -58,6 +60,18 @@ describe("the model agrees with settings.rs", () => {
     expect(ACCENTS.map((a) => a.id)).toEqual([...ACCENT_IDS]);
   });
 
+  it("has the same backdrops and page colours, in the same order, each named", () => {
+    for (const [name, ids, named] of [
+      ["BACKDROPS", BACKDROP_IDS, BACKDROPS],
+      ["PAGE_COLORS", PAGE_COLOR_IDS, PAGE_COLORS],
+    ] as const) {
+      const line = rust.match(new RegExp(`pub const ${name}: \\[&str; \\d+\\] = \\[([^\\]]*)\\]`));
+      expect(line).not.toBeNull();
+      expect([...line![1].matchAll(/"([^"]+)"/g)].map((m) => m[1])).toEqual([...ids]);
+      expect(named.map((n) => n.id)).toEqual([...ids]);
+    }
+  });
+
   it("has the same statuses, in the same order", () => {
     const line = rust.match(/pub const DEFAULT_PLAY_STATUSES: \[&str; \d+\] = \[([^\]]*)\]/);
     expect(line).not.toBeNull();
@@ -77,26 +91,31 @@ describe("the model agrees with settings.rs", () => {
   it("defaults to what the app did before each was a choice, launch aside", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       accent: "gilt",
+      // The desk and page the app had before either was a choice (docs/engineering/design-system.md#UI-D113).
+      backdrop: "muslin",
+      pageColor: "cream",
       appearance: "system",
       formatOrder: [],
       interfaceTextSize: 100,
       runningTimeStrip: true,
       // The place in the scene marked, as the strip it sits on is shown (docs/app/preferences-and-help/settings.md#SET-45).
       scenePlaceMarker: true,
+      runningTime: true,
       spellcheck: true,
       // Capitals as they are typed, as before they were a choice (docs/app/writing/editor-ux.md#EDIT-54).
       autoCaps: true,
       learnedWords: [],
-      // The list VaultScreen.tsx held before docs/app/preferences-and-help/settings.md#SET-7, and Progress shown.
+      // The list VaultScreen.tsx held before docs/app/preferences-and-help/settings.md#SET-7, in the
+      // app's Title Case (docs/app/organizing/workspace-model.md#WORK-105), and Progress shown.
       playStatuses: [
-        "idea",
-        "outlining",
-        "drafting",
-        "revising",
-        "workshop",
-        "submitted",
-        "produced",
-        "shelved",
+        "Idea",
+        "Outlining",
+        "Drafting",
+        "Revising",
+        "Workshop",
+        "Submitted",
+        "Produced",
+        "Shelved",
       ],
       showProgress: true,
       // Where the writer left off, not the Plays screen.
@@ -109,6 +128,7 @@ describe("the model agrees with settings.rs", () => {
       defaultFormat: null,
       shareAnalytics: true,
       privacyNoticeSeen: false,
+      whatsNewSeen: null,
       commentName: "",
     });
     // settings.rs spells the same defaults.
@@ -143,12 +163,15 @@ describe("readSettings", () => {
     });
     expect(s).toEqual({
       accent: "iris",
+      backdrop: "muslin",
+      pageColor: "cream",
       appearance: "system",
       formatOrder: [],
       interfaceTextSize: 100,
       runningTimeStrip: false,
       // Absent from every file written before it was a setting: on.
       scenePlaceMarker: true,
+      runningTime: true,
       spellcheck: true,
       // Absent from every file written before it was a setting: on.
       autoCaps: true,
@@ -168,6 +191,7 @@ describe("readSettings", () => {
       // And before reports existed: on, with the notice still to be seen.
       shareAnalytics: true,
       privacyNoticeSeen: false,
+      whatsNewSeen: null,
       commentName: "",
     });
   });
@@ -184,10 +208,29 @@ describe("readSettings", () => {
       playStatuses: "drafting",
       showProgress: "no",
       updateTrack: "nightly",
+      backdrop: "eggshell",
+      pageColor: "eggshell",
     });
     expect(s).toEqual({ ...DEFAULT_SETTINGS, spellcheck: false, learnedWords: ["Mara", "Jonah"] });
     expect(readSettings(null)).toEqual({ ...DEFAULT_SETTINGS });
     expect(readSettings(["not", "an", "object"])).toEqual({ ...DEFAULT_SETTINGS });
+  });
+});
+
+describe("the backdrop and the page", () => {
+  it("are refused outside their lists, as settings.rs refuses them", () => {
+    for (const id of BACKDROP_IDS) expect(validatePatch({ backdrop: id })).toBeNull();
+    for (const id of PAGE_COLOR_IDS) expect(validatePatch({ pageColor: id })).toBeNull();
+    for (const bad of [
+      { backdrop: "eggshell" },
+      { pageColor: "eggshell" },
+      { backdrop: "" },
+      { pageColor: 1 },
+    ]) {
+      expect(validatePatch(bad as unknown as SettingsPatch)).not.toBeNull();
+    }
+    expect(rust).toContain('is not a backdrop"');
+    expect(rust).toContain('is not a page colour"');
   });
 });
 
@@ -230,6 +273,16 @@ describe("the status list", () => {
     expect(s.playStatuses).toEqual(["drafting", "in rehearsal", "idea"]);
     expect(readSettings({ playStatuses: [] }).playStatuses).toEqual([]);
     expect(readSettings({}).playStatuses).toEqual([...DEFAULT_PLAY_STATUSES]);
+  });
+
+  it("keeps a saved list's spelling: the shipped words changed case, the writer's did not", () => {
+    // A list saved before the shipped words were capitalized is the writer's,
+    // and is read as it was saved (docs/app/organizing/workspace-model.md#WORK-105).
+    expect(readSettings({ playStatuses: ["idea", "drafting"] }).playStatuses).toEqual([
+      "idea",
+      "drafting",
+    ]);
+    for (const status of DEFAULT_PLAY_STATUSES) expect(status[0]).toBe(status[0].toUpperCase());
   });
 
   it("is patched whole, and refused whole when any of it is wrong", () => {
@@ -464,4 +517,16 @@ it("persists appearance and ordered formats", () => {
   // Scene statuses are no longer a setting, so settings.rs refuses the key.
   expect(validatePatch({ sceneStatuses: ["draft"] } as SettingsPatch)).not.toBeNull();
   expect(validatePatch({ formatOrder: ["dg-modern", "dg-modern"] })).not.toBeNull();
+});
+
+describe("What's New's state (docs/app/preferences-and-help/tutorials.md#TUT-13)", () => {
+  it("is a minor version or nothing, as settings.rs keeps it", () => {
+    expect(readSettings({}).whatsNewSeen).toBeNull();
+    expect(applyPatch({ ...DEFAULT_SETTINGS }, { whatsNewSeen: "1.2" }).whatsNewSeen).toBe("1.2");
+    expect(validatePatch({ whatsNewSeen: "1.2" })).toBeNull();
+    for (const bad of ["1.2.0", "1", "1.2-beta", "12345.1", "a.b"])
+      expect(validatePatch({ whatsNewSeen: bad })).not.toBeNull();
+    expect(readSettings({ whatsNewSeen: "one point two" }).whatsNewSeen).toBeNull();
+    expect(rust).toContain('.get("whatsNewSeen")');
+  });
 });

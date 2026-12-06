@@ -24,8 +24,8 @@
  * scripts/smoke-checks.mjs like any other, which every act's run proves.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const PROOFS = "scripts/smoke-proofs.json";
@@ -219,6 +219,31 @@ async function enginesIn(dir) {
 }
 
 /**
+ * `upstream`'s checks written into `dir`, with every module of scripts/ they
+ * import by a relative path, followed from one to the next: a fixed list of
+ * them went stale the day the checks first imported word-samples.mjs, and
+ * every batch after it that changed a check was refused (2026-12-04).
+ */
+function copyChecksAt(git, upstream, dir) {
+  const queue = ["smoke-checks.mjs"];
+  const seen = new Set();
+  while (queue.length) {
+    const f = queue.shift();
+    if (seen.has(f)) continue;
+    seen.add(f);
+    const shown = git(["show", `${upstream}:scripts/${f}`]);
+    if (!shown.ok) continue;
+    const to = join(dir, f);
+    mkdirSync(dirname(to), { recursive: true });
+    writeFileSync(to, `${shown.out}\n`);
+    for (const m of shown.out.matchAll(/\b(?:from|import)\s*\(?\s*["'](\.\.?\/[^"']+)["']/g)) {
+      const next = posix.normalize(posix.join(posix.dirname(f), m[1]));
+      if (!next.startsWith("../")) queue.push(next);
+    }
+  }
+}
+
+/**
  * The batch's unproven checks and snapshots, for `bun run land`: `git` runs
  * git in the worktree `top`, `upstream` is what the batch lands on. Nothing is
  * asked of a batch whose upstream has no proofs file yet: the rule starts on
@@ -240,10 +265,7 @@ export async function unprovenInBatch({ git, top, upstream }) {
     // the checkout's node_modules.
     const dir = mkdtempSync(join(top, "scripts", ".proofs-base-"));
     try {
-      for (const f of ["smoke-checks.mjs", "pages-sample.mjs"]) {
-        const shown = git(["show", `${upstream}:scripts/${f}`]);
-        if (shown.ok) writeFileSync(join(dir, f), `${shown.out}\n`);
-      }
+      copyChecksAt(git, upstream, dir);
       base = existsSync(join(dir, "smoke-checks.mjs")) ? await checksIn(dir) : [];
     } finally {
       rmSync(dir, { recursive: true, force: true });

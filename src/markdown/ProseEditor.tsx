@@ -32,13 +32,17 @@ import { CaretOnFocus } from "../ui/caret-on-focus";
 import { PendingSelection } from "../ui/pending-selection";
 import { FormatInput } from "../ui/format-input";
 import { ChangeCase } from "../ui/change-case";
+import { PageAlignment } from "./align";
 import { BarPress } from "./bar-press";
 import { DocumentCaret } from "./caret";
+import { CHECKLIST_EXTENSIONS } from "./checklist";
 import { toDoc, toMarkdown, type Node } from "./doc";
+import { LinkKey } from "./link";
 import { DocumentLists } from "./lists";
 import { pageFileExtensions, setFieldValues, type FieldWriter } from "./page-file-nodes";
 import type { FieldValues } from "./page-fields";
-import { paperClick } from "./paper-click";
+import { pagePaperClick, paperClick } from "./paper-click";
+import { PastedStructure } from "./paste";
 import { ProseCheckerContext } from "./prose-checker";
 import { emit, loaded, proseSync, propArrived } from "./prose-sync";
 import { systemSpelling } from "../ui/system-traits";
@@ -98,14 +102,15 @@ export const PROSE_EXTENSIONS = [
     heading: { levels: [1, 2, 3, 4, 5, 6] },
     link: { openOnClick: false, autolink: false },
     /**
-     * Off, deliberately. Markdown has no underline, and `~~strike~~` is not in
-     * the dialect doc.ts writes — so either mark would apply, look applied, and
-     * be silently dropped by the next save. Disabling the extensions kills the
-     * input rules (`~~x~~`) and the keyboard shortcuts (⌘U, ⌘⇧S) too, which is
-     * the point: there must be no route to a formatting the file cannot hold.
+     * Off, deliberately. `~~strike~~` is not in the dialect doc.ts writes, so
+     * the mark would apply, look applied, and be silently dropped by the next
+     * save. Disabling the extension kills its input rule (`~~x~~`) and its
+     * shortcut (⌘⇧S) too, which is the point: there must be no route to a
+     * formatting the file cannot hold. Underline is on: the file holds it as
+     * the HTML every Markdown reader knows, `<u>…</u>`
+     * (docs/app/organizing/workspace-model.md#WORK-102).
      */
     strike: false,
-    underline: false,
     /**
      * A document that ends in a list ends there. The stock rule keeps an empty
      * paragraph after any last block that is not one, so that a table or a code
@@ -113,21 +118,21 @@ export const PROSE_EXTENSIONS = [
      * spare paragraph under it is where a click below the last item landed:
      * outside the list, on a line that is not in the file.
      */
-    trailingNode: { notAfter: ["bulletList", "orderedList"] },
+    trailingNode: { notAfter: ["bulletList", "orderedList", "taskList"] },
   }),
   DocumentLists,
   DocumentCaret,
   CaretOnFocus,
   // A finger's press on the format bar leaves the caret where it was.
   BarPress,
-  // An iPad's ⌘B and ⌘I, and its screen keyboard's B and I, as the format
-  // bar's; its ⌘U and U have nothing to run, as the file has no underline. The
-  // keys are taken here too, so a press that also comes as the menu's item or
-  // the system's format runs once.
+  // An iPad's ⌘B, ⌘I and ⌘U, and its screen keyboard's B, I and U, as the
+  // format bar's. The keys are taken here too, so a press that also comes as
+  // the menu's item or the system's format runs once.
   FormatInput(
     {
       bold: (ed) => ed.chain().focus().toggleBold().run(),
       italic: (ed) => ed.chain().focus().toggleItalic().run(),
+      underline: (ed) => ed.chain().focus().toggleUnderline().run(),
     },
     { keys: true },
   ),
@@ -141,6 +146,21 @@ export const PROSE_EXTENSIONS = [
   // (docs/app/writing/editor-ux.md#EDIT-221).
   ChangeCase,
 ];
+
+/**
+ * A document's editor: a page's, and its checklists, its ⌘K for a link, and
+ * a paste that keeps only what its file holds
+ * (docs/app/organizing/workspace-model.md#WORK-101). Exported for the tests.
+ */
+export const DOCUMENT_EXTENSIONS = [
+  ...PROSE_EXTENSIONS,
+  ...CHECKLIST_EXTENSIONS,
+  LinkKey,
+  PastedStructure(true),
+];
+
+/** A page before the script: a word processor's pasted lists are lists here too. */
+const PAGE_EXTENSIONS = [...PROSE_EXTENSIONS, PageAlignment, PastedStructure(false)];
 
 export interface ProseEditorProps {
   /** The material body (front matter already split off). */
@@ -262,8 +282,8 @@ export function ProseEditor({
   const checking = checker?.extensions;
   const extensions = useMemo(() => {
     const own = page
-      ? [...PROSE_EXTENSIONS, ...pageFileExtensions(page.values, page.write)]
-      : PROSE_EXTENSIONS;
+      ? [...PAGE_EXTENSIONS, ...pageFileExtensions(page.values, page.write)]
+      : DOCUMENT_EXTENSIONS;
     return checking ? [...own, ...checking] : own;
   }, [checking, page]);
 
@@ -298,6 +318,9 @@ export function ProseEditor({
            the same run keeps every letter. PlayEditor turns them off too. */
         writingsuggestions: "false",
       },
+      // A press on the paper and not a word (paper-click.ts). On a page, one
+      // under its last block is a line of the writer's own after it.
+      handleClick: page ? pagePaperClick : paperClick,
       /**
        * Every route the writer has into a document the editor has not finished
        * arranging yet. ProseMirror runs these before its own handler for the
@@ -307,7 +330,6 @@ export function ProseEditor({
        * that window at all: it is handed the editor by `onReady`, which is
        * `create`.
        */
-      handleClick: paperClick,
       handleDOMEvents: {
         keydown: acted,
         beforeinput: acted,

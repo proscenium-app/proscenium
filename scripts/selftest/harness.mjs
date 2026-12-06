@@ -594,6 +594,12 @@ class Locator {
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, width: r.width, height: r.height };
   }
+
+  /** Playwright's: nothing when the element is in view, else WebKit's own scroll to it. */
+  async scrollIntoViewIfNeeded() {
+    (await this.element()).scrollIntoViewIfNeeded(true);
+    await frame();
+  }
 }
 
 // --- native input --------------------------------------------------------------
@@ -775,16 +781,26 @@ async function nativeKey(fields) {
   await frame();
 }
 
+/**
+ * Whether the button's release reached the page: its `pointerup` or its
+ * `mouseup`. A handle that takes the pointer (a page's block grip, a text
+ * box's side) prevents its `pointerdown`, which by the Pointer Events spec
+ * leaves the press with no mouse events at all: the page hears `pointerup`
+ * and never `mouseup`, in WebKit and Chromium alike. Waiting for `mouseup`
+ * alone called a drag the page had finished "never reached".
+ */
 function clickSeen(timeout = 1500) {
   return new Promise((resolve) => {
     const done = (seen) => {
       window.removeEventListener("mouseup", onUp, true);
+      window.removeEventListener("pointerup", onUp, true);
       clearTimeout(timer);
       resolve(seen);
     };
     const onUp = () => done(true);
     const timer = setTimeout(() => done(false), timeout);
     window.addEventListener("mouseup", onUp, true);
+    window.addEventListener("pointerup", onUp, true);
   });
 }
 

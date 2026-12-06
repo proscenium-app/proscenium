@@ -123,7 +123,7 @@ fn list_in(base: &Path, now_ms: u64) -> Vec<TrashEntry> {
 
 #[tauri::command]
 pub async fn trash_list(app: AppHandle) -> Result<Vec<TrashEntry>, String> {
-    let base = store::app_data_dir(&app).map_err(|e| e.to_string())?;
+    let base = store::app_data_dir(&app).map_err(crate::telemetry::report::refused)?;
     Ok(list_in(&base, ring::now_ms()))
 }
 
@@ -140,16 +140,20 @@ pub async fn trash_put_back(
     name: String,
     into: Option<String>,
 ) -> Result<PutBack, String> {
-    let base = store::app_data_dir(&app).map_err(|e| e.to_string())?;
+    let base = store::app_data_dir(&app).map_err(crate::telemetry::report::refused)?;
     let kept_in = Ring::at(ring_dir(&base, &ring)?);
-    let (from, kept) = kept_in.find(&name).map_err(|e| e.to_string())?;
+    let (from, kept) = kept_in
+        .find(&name)
+        .map_err(crate::telemetry::report::refused)?;
     let (rel, wanted) = match ring {
         RingRef::Play { .. } | RingRef::Plays => {
             let into =
                 into.ok_or("Where it goes back to was not said, so nothing was put back.")?;
             let vault = crate::current_vault(&state)?;
             (
-                vault.put_back(&from, &into).map_err(|e| e.to_string())?,
+                vault
+                    .put_back(&from, &into)
+                    .map_err(crate::telemetry::report::refused)?,
                 into,
             )
         }
@@ -169,7 +173,7 @@ pub async fn trash_put_back(
             let formats = base.join("formats");
             (
                 ring::put_back_local(&from, &formats, &kept.original, true)
-                    .map_err(|e| e.to_string())?,
+                    .map_err(crate::telemetry::report::refused)?,
                 kept.original.clone(),
             )
         }

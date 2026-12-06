@@ -8,7 +8,9 @@
 //! dark ones are switched on by script), and only then the app, each one a
 //! flash. Now the window, the page's first frame (index.html) and the
 //! launch screen are one flat colour: the desk (tokens.css `--desk`), light or
-//! dark as the page will be. The play is the first thing that changes it.
+//! dark as the page will be, in the writer's backdrop
+//! (docs/engineering/design-system.md#UI-D113). The play is the first thing
+//! that changes it.
 //!
 //! For the window's colour to show, WebKit must not paint its own background
 //! over it (webview_policy.rs turns that off, in the download build only: it is
@@ -33,23 +35,59 @@ static WEBKIT_BACKGROUND_MARK: [u8; 40] = *b"proscenium-webkit-background-compil
 #[used]
 static WEBKIT_BACKGROUND_MARK: [u8; 37] = *b"proscenium-webkit-background-left-out";
 
-/// `--desk` in tokens.css, light. The tests below hold the two in step.
-pub const DESK_LIGHT: Color = Color(0xdc, 0xd2, 0xc0, 0xff);
-/// `--desk` in tokens.css, under `:root[data-theme="dark"]`.
-pub const DESK_DARK: Color = Color(0x19, 0x17, 0x14, 0xff);
+/// Each backdrop's `--desk` in tokens.css, light then dark, in the order of
+/// [`crate::settings::BACKDROPS`]. The tests below hold every one to its
+/// block there, and the list to that one.
+pub const DESKS: [(&str, Color, Color); 6] = [
+    (
+        "muslin",
+        Color(0xdc, 0xd2, 0xc0, 0xff),
+        Color(0x19, 0x17, 0x14, 0xff),
+    ),
+    (
+        "linen",
+        Color(0xdd, 0xd1, 0xca, 0xff),
+        Color(0x1b, 0x16, 0x14, 0xff),
+    ),
+    (
+        "bronze",
+        Color(0xe5, 0xd0, 0xb6, 0xff),
+        Color(0x1f, 0x15, 0x0c, 0xff),
+    ),
+    (
+        "graphite",
+        Color(0xd4, 0xd3, 0xd0, 0xff),
+        Color(0x18, 0x17, 0x16, 0xff),
+    ),
+    (
+        "baize",
+        Color(0xcc, 0xd6, 0xcc, 0xff),
+        Color(0x11, 0x19, 0x15, 0xff),
+    ),
+    (
+        "slate",
+        Color(0xcb, 0xd5, 0xdb, 0xff),
+        Color(0x12, 0x17, 0x1f, 0xff),
+    ),
+];
 
-/// The desk for Settings › Appearance (`system`, `light` or `dark`), with
-/// `system` resolved as the page resolves it (ui/use-accent.ts).
-pub fn desk(appearance: &str, system_dark: bool) -> Color {
+/// The desk for Settings › Appearance: its light or dark (`system`, `light`
+/// or `dark`, with `system` resolved as the page resolves it in
+/// ui/use-accent.ts) in its backdrop, Muslin's for one this build does not know.
+pub fn desk(appearance: &str, backdrop: &str, system_dark: bool) -> Color {
     let dark = match appearance {
         "dark" => true,
         "light" => false,
         _ => system_dark,
     };
+    let (_, light, night) = DESKS
+        .iter()
+        .find(|(id, _, _)| *id == backdrop)
+        .unwrap_or(&DESKS[0]);
     if dark {
-        DESK_DARK
+        *night
     } else {
-        DESK_LIGHT
+        *light
     }
 }
 
@@ -147,7 +185,10 @@ mod tests {
     /// The value of the first `--desk:` after `from` in tokens.css.
     fn desk_in_tokens(from: &str) -> Color {
         let css = include_str!("../../src/app/styles/tokens.css");
-        let at = css.find(from).expect("tokens.css has moved on") + from.len();
+        let at = css
+            .find(from)
+            .unwrap_or_else(|| panic!("tokens.css has no {from}"))
+            + from.len();
         let rest = &css[at..];
         let value = &rest[rest.find("--desk:").expect("no --desk") + "--desk:".len()..];
         let hex = value
@@ -160,24 +201,50 @@ mod tests {
 
     #[test]
     fn the_window_is_the_desk_the_page_will_draw() {
+        let ids: Vec<&str> = DESKS.iter().map(|(id, _, _)| *id).collect();
         assert_eq!(
-            desk_in_tokens(""),
-            DESK_LIGHT,
-            "light --desk in tokens.css changed; change DESK_LIGHT with it"
+            ids,
+            crate::settings::BACKDROPS,
+            "a backdrop with no desk here"
         );
+        let (_, muslin, muslin_dark) = DESKS[0];
+        assert_eq!(desk_in_tokens(""), muslin, "light --desk in :root changed");
         assert_eq!(
             desk_in_tokens(":root[data-theme=\"dark\"] {"),
-            DESK_DARK,
-            "dark --desk in tokens.css changed; change DESK_DARK with it",
+            muslin_dark,
+            "dark --desk in :root changed",
         );
+        for (id, light, dark) in DESKS {
+            assert_eq!(
+                desk_in_tokens(&format!("[data-backdrop=\"{id}\"] {{")),
+                light,
+                "{id}'s light --desk in tokens.css changed; change DESKS with it",
+            );
+            assert_eq!(
+                desk_in_tokens(&format!(
+                    ":root[data-theme=\"dark\"][data-backdrop=\"{id}\"],"
+                )),
+                dark,
+                "{id}'s dark --desk in tokens.css changed; change DESKS with it",
+            );
+        }
     }
 
     #[test]
     fn appearance_decides_and_system_follows_the_mac() {
-        assert_eq!(desk("light", true), DESK_LIGHT);
-        assert_eq!(desk("dark", false), DESK_DARK);
-        assert_eq!(desk("system", true), DESK_DARK);
-        assert_eq!(desk("system", false), DESK_LIGHT);
-        assert_eq!(desk("", false), DESK_LIGHT);
+        let (_, light, dark) = DESKS[0];
+        assert_eq!(desk("light", "muslin", true), light);
+        assert_eq!(desk("dark", "muslin", false), dark);
+        assert_eq!(desk("system", "muslin", true), dark);
+        assert_eq!(desk("system", "muslin", false), light);
+        assert_eq!(desk("", "muslin", false), light);
+    }
+
+    #[test]
+    fn the_backdrop_decides_the_colour_and_an_unknown_one_is_muslin() {
+        let (_, slate, slate_dark) = DESKS[5];
+        assert_eq!(desk("light", "slate", false), slate);
+        assert_eq!(desk("dark", "slate", false), slate_dark);
+        assert_eq!(desk("light", "eggshell", false), DESKS[0].1);
     }
 }

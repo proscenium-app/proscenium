@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Export Fountain's file (docs/app/formatting/formats-and-layout.md#FMT-171):
+ * A .fountain's file (docs/app/formatting/formats-and-layout.md#FMT-225):
  * the script as it is written, its pages before the script between its title
  * page and its first line, and every word of it read back as it went out.
  */
@@ -100,7 +100,7 @@ const DETAILS: FrontMatter = {
   contact: ["a@example.com", "555 0100"],
 };
 
-describe("Export Fountain: one file with the pages before the script in it", () => {
+describe("A .fountain: one file with the pages before the script in it", () => {
   test("a play whose pages are still its title page's keys: the pages they print, and no key twice", () => {
     const fm: FrontMatter = {
       ...DETAILS,
@@ -440,7 +440,7 @@ describe("Export Fountain: one file with the pages before the script in it", () 
   });
 });
 
-describe("Export Fountain: the pages after the script follow its last line", () => {
+describe("A .fountain: the pages after the script follow its last line", () => {
   /** The scenes a file reads as: the act each is in, its heading and its summary. */
   const scenesOf = (doc: Doc) =>
     extractScenes(doc).map(({ act, heading, synopsis }) => ({ act, heading, synopsis }));

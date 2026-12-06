@@ -26,6 +26,7 @@
       - paragraph [live=polite]
     - region "TYPE"
       - heading "TYPE" [level=3]
+      - button "Face: Courier Prime" [haspopup]
       - paragraph
       - none
       - textbox "Size , points"
@@ -71,11 +72,22 @@
       - paragraph [live=polite]
       - none
         - switch "Hide on first page (footer)"
+    - region "TITLE PAGE"
+      - heading "TITLE PAGE" [level=3]
+      - tablist "Title page"
+        - tab "Its Own Page" [selected]
+        - tab "Top of Page 1"
+      - button "Title starts: A third of the way down" [haspopup]
+      - tablist "Contact details"
+        - tab "Left" [selected]
+        - tab "Center"
+        - tab "Right"
+      - button "Title style: Regular" [haspopup]
     - region "ELEMENTS"
       - heading "ELEMENTS" [level=3]
       - group
         - listitem
-          - button "Act 0 in · centered · caps"
+          - button "Act 0 in · centered · caps · new page"
         - listitem
           - button "Scene 0 in · centered · caps · 2 lines before"
         - listitem
@@ -85,7 +97,7 @@
         - listitem
           - button "Character 2.5 in · caps · 1 line before"
         - listitem
-          - button "Parenthetical 2 in"
+          - button "Parenthetical 2 in · ( )"
         - listitem
           - button "Dialogue 0 in"
         - listitem
@@ -117,13 +129,22 @@
       - none
       - textbox "Gap between the two speeches , inches"
       - paragraph [live=polite]
+  - tablist "Preview size"
+    - tab "Whole Page" [selected]
+    - tab "Fit Width"
   - none
     - switch "Preview with This Play"
-  - region "Preview: the format sampler, 4 pages"
-    - image "Page 1 of 4. Act centered. Scene centered. Scene Heading centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Lyric at 4.6 inches from the left edge. Transition right-aligned."
-    - image "Page 2 of 4. Header right: 2.. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge."
-    - image "Page 3 of 4. Header right: 3.. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Transition right-aligned. Continues NELL (CONT'D)."
-    - image "Page 4 of 4. Header right: 4.. Act centered. Scene centered. Scene Heading centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Centered Text centered."
+  - region "Preview: the format sampler, 9 pages"
+    - image "Title page. Title a third of the way down. Contact details left-aligned."
+    - image "Page 1 of 9. Act centered. Scene centered. Scene Heading centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge."
+    - image "Page 2 of 9. Header right: 2.. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Lyric at 2 inches from the left edge. Action at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Continues SOREL (CONT'D)."
+    - image "Page 3 of 9. Header right: 3.. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Parenthetical at 3.5 inches from the left edge."
+    - image "Page 4 of 9. Header right: 4.. Scene centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Transition right-aligned."
+    - image "Page 5 of 9. Header right: 5.. Act centered. Scene centered. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Parenthetical at 3.5 inches from the left edge."
+    - image "Page 6 of 9. Header right: 6.. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Action at 4 inches from the left edge."
+    - image "Page 7 of 9. Header right: 7.. Scene centered. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge."
+    - image "Page 8 of 9. Header right: 8.. Character at 1.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Action at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge."
+    - image "Page 9 of 9. Header right: 9.. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Action at 4 inches from the left edge. Centered Text centered."
   - group [live=polite]: One value needs fixing before you can save. The preview shows the last valid values.
   - button "Use for This Play" [disabled]
   - button "Close"

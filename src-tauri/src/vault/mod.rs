@@ -24,6 +24,10 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+/// Online-only files on a desktop, brought down ahead of an open
+/// (docs/engineering/cross-platform.md#PLAT-83).
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
+pub mod cloud;
 pub mod icloud;
 mod identity;
 pub(crate) mod path_key;
@@ -53,7 +57,7 @@ pub enum WriteOutcome {
     /// `<name>.proscenium-conflict-<ts>.<ext>` right next to the play — ten of
     /// them sat in one folder from a single night in July. docs/app/keeping-work/storage-and-file-format.md#STOR-105 still holds, in a
     /// place the writer can actually use: the caller pins a version (storage
-    /// docs/app/keeping-work/storage-and-file-format.md#STOR-D9), which is reachable from the banner and from Versions.
+    /// docs/app/keeping-work/storage-and-file-format.md#STOR-D9), which is reachable from the banner and from Version History.
     Collision { hash: String },
     /// Same mismatch, on a file with several legitimate writers (the play
     /// file). Nothing was written; the caller rebases onto `hash` and retries
@@ -77,6 +81,11 @@ pub struct Entry {
     /// the app writes a file — an iPad edit, another tool, a sync — so it is what
     /// the plays dashboard means by MODIFIED.
     pub modified_ms: Option<u64>,
+    /// Its bytes are with its sync service, not on this device: the system
+    /// sent it to the cloud to save space, or has not brought it down yet
+    /// (docs/app/keeping-work/storage-and-file-format.md#STOR-211). The Plays
+    /// screen lists such a play without reading it.
+    pub online_only: bool,
 }
 
 /// Tokens for writes the app just made, so the watcher can drop the resulting
@@ -293,7 +302,7 @@ pub fn write_atomic(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let parent = target.parent().ok_or_else(|| {
         std::io::Error::new(std::io::ErrorKind::InvalidInput, "no parent directory")
     })?;
-    std::fs::create_dir_all(parent)?;
+    crate::telemetry::report::at("create-dir", std::fs::create_dir_all(parent))?;
 
     let name = tmp_stem(target);
     for _ in 0..8 {
@@ -590,7 +599,7 @@ impl LocalFsVault {
         if !root.is_dir() {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::NotFound,
-                "vault folder does not exist",
+                "the folder is not there",
             ));
         }
         // Nothing is scaffolded here. A play folder holds the writer's work,
@@ -901,10 +910,10 @@ impl LocalFsVault {
                 continue;
             }
             let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
-            let modified_ms = entry
-                .metadata()
-                .and_then(|m| m.modified())
-                .ok()
+            let meta = entry.metadata().ok();
+            let modified_ms = meta
+                .as_ref()
+                .and_then(|m| m.modified().ok())
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|d| d.as_millis() as u64);
             entries.push(Entry {
@@ -912,6 +921,7 @@ impl LocalFsVault {
                 is_dir,
                 is_sync_artifact: is_sync_artifact(&name),
                 modified_ms,
+                online_only: !is_dir && meta.as_ref().is_some_and(icloud::online_only),
                 name,
             });
         }
@@ -930,6 +940,7 @@ impl LocalFsVault {
                 is_dir: false,
                 is_sync_artifact: is_sync_artifact(&name),
                 modified_ms: None,
+                online_only: true,
                 name,
             });
         }
@@ -946,14 +957,20 @@ impl Vault for LocalFsVault {
 
     fn list(&self, rel_dir: &str) -> std::io::Result<Vec<Entry>> {
         let dir = self.resolve(rel_dir)?;
-        coordination::with(&dir, coordination::Access::List, |dir| {
-            self.list_in(rel_dir, dir)
-        })
+        crate::telemetry::report::at(
+            "list",
+            coordination::with(&dir, coordination::Access::List, |dir| {
+                self.list_in(rel_dir, dir)
+            }),
+        )
     }
 
     fn read(&self, rel: &str) -> std::io::Result<Vec<u8>> {
         let path = self.resolve(rel)?;
-        coordination::with(&path, coordination::Access::Read, read_available)
+        crate::telemetry::report::at(
+            "read",
+            coordination::with(&path, coordination::Access::Read, read_available),
+        )
     }
 
     fn exists(&self, rel: &str) -> bool {
@@ -966,7 +983,7 @@ impl Vault for LocalFsVault {
         // Deletes are recoverable, never a silent unlink (docs/app/organizing/workspace-model.md#WORK-D100).
         // The mechanism is platform-specific; the contract is not — see
         // `trash_impl`.
-        self.trash_impl(rel, &self.resolve(rel)?, note)
+        crate::telemetry::report::at("trash", self.trash_impl(rel, &self.resolve(rel)?, note))
     }
 
     fn rename(&self, from: &str, to: &str) -> std::io::Result<()> {

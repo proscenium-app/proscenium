@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * File › Export Fountain… (docs/app/formatting/formats-and-layout.md#FMT-171):
+ * The export screen's .fountain (docs/app/formatting/formats-and-layout.md#FMT-225):
  * a script and its pages before the script as one `.fountain` file that any
  * Fountain app reads, so a script whose pages are files in its Front Matter
  * folder can still leave the folder whole.
@@ -237,7 +237,7 @@ export function backPagesAsFountain(pages: readonly FrontPageSource[], fm: Front
 
 /**
  * The script as one Fountain file with its pages before the script in it
- * (docs/app/formatting/formats-and-layout.md#FMT-171): the script as
+ * (docs/app/formatting/formats-and-layout.md#FMT-225): the script as
  * `serialize` writes it, and the pages between its title page and its first
  * line. `script.frontMatter` gives both the title page and the fields the
  * pages show; `pages` are the pages as the page view draws them

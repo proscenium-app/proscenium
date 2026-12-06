@@ -33,6 +33,9 @@
  *                update address among them, all begin PROSCENIUM_UPDATE_PROOF
  *   --reports    automatic reports compiled in (PROSCENIUM_REPORTS=1), as every release's privacy
  *                answers say: the binary's own mark (src-tauri/src/telemetry/client.rs)
+ *   (always)     the name table in Contents/Resources names each slice's own
+ *                frames with their lines, and the executable keeps no debug map
+ *                naming the build machine's folders
  *   --app-store  the Mac App Store build: no updater and no code of the app's
  *                that sets the private WebKit key (by the binary's own mark,
  *                src-tauri/src/window_color.rs), and the category and
@@ -42,6 +45,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, openSync, readSync, closeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { machoImages, FILE as NAMES_FILE, tableProblem } from "./name-table.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -269,6 +273,34 @@ if (REPORTS) {
       bytes.includes("proscenium-reports-left-out")
         ? "the binary was built without reports (PROSCENIUM_REPORTS=1), which its privacy answers say it sends"
         : "the binary carries no mark of whether it sends reports",
+    );
+}
+
+// 8. The name table, which names every slice's own frames with their lines
+// (scripts/name-table.mjs, docs/app/keeping-work/privacy-and-telemetry.md#PRIV-109),
+// and no build machine's folder in the executable: its debug map, which line
+// tables leave in it unless they are taken out, names each object file by path.
+{
+  const table = join(app, "Contents/Resources", NAMES_FILE);
+  const problem = existsSync(table)
+    ? tableProblem(readFileSync(table), machoImages(readFileSync(exe)))
+    : `no Contents/Resources/${NAMES_FILE}: the app would name no frame of its own`;
+  if (problem) failures.push(problem);
+  else passed.push("its own frames named");
+  // Every symbol of the slice, debugging entries too: about 5 MB for the
+  // app, past the default buffer.
+  const debugMap = archs.flatMap((arch) =>
+    execFileSync("nm", ["-a", "-arch", arch, exe], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 1 << 30,
+    })
+      .split("\n")
+      .filter((line) => / (OSO|SO) /.test(line)),
+  );
+  if (debugMap.length)
+    failures.push(
+      `the executable keeps a debug map of ${debugMap.length} entries, which name the build machine's folders`,
     );
 }
 

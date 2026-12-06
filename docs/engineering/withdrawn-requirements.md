@@ -439,3 +439,97 @@ A writer looking at the board asked what a scene's status and label were for, fo
 **SET-9 — Withdrawn 2026-10-19.** Replaced by [SET-42](../app/preferences-and-help/settings.md#SET-42). Original contract:
 
 > **Writing** — the scene navigation strip (formerly Page map); spell check on or off (the same setting the document menu toggles); dictionary words with Add Word and Forget; editable scene status labels.
+
+## Withdrawn 2026-12-03: a format chooses its face
+
+A writer who must send her plays in Times New Roman could set them only in Courier Prime, because the one paginator assumed a monospace grid. The paginator now measures the faces the app carries, and a format chooses one of them ([FMT-189](../app/formatting/formats-and-layout.md#FMT-189)).
+
+<a id="FMT-68"></a>
+
+**FMT-68 — Withdrawn 2026-12-03.** Replaced by [FMT-196](../app/formatting/formats-and-layout.md#FMT-196). Original contract:
+
+> **Type:** Courier Prime only — the engine assumes a monospace grid, and non-monospace formats stay parked until a measured-font design exists; size in points; line height.
+
+<a id="FMT-74"></a>
+
+**FMT-74 — Withdrawn 2026-12-04.** Replaced by [FMT-205](../app/formatting/formats-and-layout.md#FMT-205). Original contract:
+
+> Sample text is a built-in **format sampler**: a short play that exercises every element, a dialogue split across a page, dual dialogue, act and scene headings, and a title page. A **Preview with This Play** switch uses the open script instead.
+
+<a id="FMT-143"></a>
+
+**FMT-143 — Withdrawn 2026-12-04.** Replaced by [FMT-207](../app/formatting/formats-and-layout.md#FMT-207), with [FMT-208](../app/formatting/formats-and-layout.md#FMT-208): File › Export Anonymous Copy… opens the dialog with the box ticked, and the box stands first among the dialog's options. Original contract:
+
+> Export PDF and Print offer **Anonymous copy**. It is off whenever the dialog opens and is never saved with the play. When it is on, the title page leaves out the byline, authors and contact details, `{author}` prints nothing in a header or footer, and the file's properties name no author. A title page written as prose cannot be taken apart safely, so the copy prints the title alone in its place. The title, draft date, cast, opening notes and production notes remain. The preview shows the copy, and the suggested file name ends `(anonymous)`.
+
+<a id="FMT-115"></a>
+
+**FMT-115 — Withdrawn 2026-12-03.** Replaced by [FMT-190](#FMT-190), itself replaced by [FMT-201](../app/formatting/formats-and-layout.md#FMT-201). Original contract:
+
+> `type.family` must start with `Courier Prime`, the bundled face used by both the editor and PDF. Optional fallbacks are `Courier New`, `Courier`, and `monospace`; other faces are rejected until their metrics and PDF embedding are supported. Names may be quoted. Tracking contributes to the shared character advance, wrapping, alignment, preview, and PDF text placement.
+
+<a id="FMT-190"></a>
+
+**FMT-190 — Withdrawn 2026-12-03.** Replaced by [FMT-201](../app/formatting/formats-and-layout.md#FMT-201): a family may name a font installed on the computer before its carried face, which stands in for it where the font is not set ([FMT-203](../app/formatting/formats-and-layout.md#FMT-203)). Original contract:
+
+> `type.family` names a carried face ([FMT-189](../app/formatting/formats-and-layout.md#FMT-189)) first. After it, it may name that face's fallbacks, as [Carried faces](../app/formatting/formats-and-layout.md#FMT-D112) lists them, and nothing else. Names may be quoted. A family that starts with any other name is refused, and the refusal names the carried faces. Tracking ([FMT-123](../app/formatting/formats-and-layout.md#FMT-123)) adds to every character's width in wrapping, alignment, the preview and the PDF, whatever the face.
+
+<a id="EDIT-16"></a>
+
+**EDIT-16 — Withdrawn 2026-12-03.** Replaced by [EDIT-222](../app/writing/editor-ux.md#EDIT-222). Original contract:
+
+> **Page styling** uses a Courier face on a page-width frame at the correct margins, so line breaks and the look match print closely.
+
+## Withdrawn 2026-12-05: Import a Draft, one action
+
+The maintainer, 2026-12-05, on the opening screen of Import a Draft: it read as another odd modal, to be fixed up and made cleaner. A dashed box, a list of formats in small grey type, a note on bringing several drafts, a section headed with a question and a footer line stood around one button. The screen now has one action in one field, the formats and the several-drafts rule in one line under it, and another app's steps as a line and its help ([docs/app/importing/document-import.md#IMPT-114](../app/importing/document-import.md#IMPT-114)).
+
+<a id="IMPT-40"></a>
+
+**IMPT-40 — Withdrawn 2026-12-05.** Replaced by [IMPT-114](../app/importing/document-import.md#IMPT-114). Original contract:
+
+> The leading area says “Choose a draft to bring in,” offers **Choose Files…** and accepts drops. Under it, list the direct formats in everyday language and explain multiple selection: one file becomes one play, reviewed in sequence.
+
+<a id="IMPT-41"></a>
+
+**IMPT-41 — Withdrawn 2026-12-05.** Replaced by [IMPT-115](../app/importing/document-import.md#IMPT-115). Original contract:
+
+> Below, **Coming from another app?** has a Source App popup, the recommended export, and instructions for that app alone. Pages is initially shown. Choosing an app changes the help, never how a file is parsed. The writer never has to select an app before selecting a readable file. The opening sheet is 720px wide; the paragraph review expands to 1060px, both constrained by the window. Body copy uses the shared 13px UI scale. The drop area uses a neutral field surface.
+
+<a id="WORK-53"></a>
+
+**WORK-53 — Withdrawn 2026-12-05.** Replaced by [WORK-102](../app/organizing/workspace-model.md#WORK-102): a note keeps underline as `<u>`. Original contract:
+
+> **The bar offers only what round-trips.** No underline and no strikethrough: Markdown has no underline at all, and `~~strike~~` is not in the dialect doc.ts writes, so either would apply, look applied, and vanish on the next save. Both extensions are switched off in the editor so their keyboard shortcuts and input rules cannot smuggle them back in.
+
+## Withdrawn 2026-12-05: one export screen for every file
+
+File carried six exports, and a .fountain went out with no window to show what was in it. One export screen now offers every file type, and File and the script-name menu open it on the files a writer makes most ([FMT-221](../app/formatting/formats-and-layout.md#FMT-221)).
+
+<a id="FMT-62"></a>
+
+**FMT-62 — Withdrawn 2026-12-05.** Replaced by [FMT-226](../app/formatting/formats-and-layout.md#FMT-226): the export screen no longer asks for a language; a PDF is in the play's, set in Play Language…. Original contract:
+
+> The Export PDF sheet accepts a BCP 47 language code (for example `en-US`, `fr`, or `zh-Hant`). Export saves it for the play before writing the PDF. Cancel does not change it, and a refused save leaves the dialog open. Existing plays default to `en-US`. Document menu > Play Language offers the same setting and selects American or British script spelling. Other languages have no bundled checker. Script and document surfaces inherit the play's language for screen readers. See [script-formats.md](../app/formatting/formats-and-layout.md). The structure and parent-tree links are tested against generated bytes; assistive-reader verification remains a separate check. No PDF/UA conformance is claimed.
+
+<a id="FMT-145"></a>
+
+**FMT-145 — Withdrawn 2026-12-05.** Replaced by [FMT-224](../app/formatting/formats-and-layout.md#FMT-224): there is no **Export .odt…** item; an .odt is chosen on the export screen. Original contract:
+
+> File menu › **Export .docx…** and **Export .odt…**, and the same items in the document menu, open the export dialog with that file type chosen. The dialog's **File type** choice (PDF, .docx, .odt, .rtf) switches between them; an .rtf is chosen there, with no menu item of its own. The dialog's title and export button name the type, and a hint beside the buttons says that a word processor sets its own page breaks. Part, Pages, Include, Anonymous copy and Language apply to every type, and the language is saved for the play before the file is written, as for a PDF ([FMT-62](#FMT-62)). Print always prints the PDF. The suggested name follows the PDF's rule with the type's extension. The file goes where the writer chooses in the save panel, through the same atomic write as a PDF; nothing is written until they choose.
+
+<a id="FMT-171"></a>
+
+**FMT-171 — Withdrawn 2026-12-05.** Replaced by [FMT-225](../app/formatting/formats-and-layout.md#FMT-225): a .fountain is chosen on the export screen, which shows the file's text before it is saved, and there is no **Export Fountain…** item. Its second paragraph, on what the file holds, continues unchanged under FMT-225. Original contract:
+
+> **A script leaves its folder whole, as one Fountain file.** File menu › **Export Fountain…**, and the same item in the document menu after **Export .odt…**, save the open script as one `.fountain` file with its pages before the script in it, for any Fountain app: pages kept as files in a Front Matter folder ([FMT-169](../app/formatting/formats-and-layout.md#FMT-169)) are the play's, and a script that went out without them would not be the play. There is no dialog. The file goes where the writer chooses in the save panel (on an iPad, the share sheet: [docs/engineering/cross-platform.md#PLAT-36](cross-platform.md#PLAT-36)), named for the script, through the same atomic write as a PDF ([FMT-145](#FMT-145)); nothing is written until they choose.
+
+## Withdrawn 2026-12-05: Version History
+
+The script-name menu carried **Play Version…** and **Versions…** three rows apart, and a writer took them for one thing. The draft's label is now **Draft Label…**, and the saved history **Version History**.
+
+<a id="STOR-15"></a>
+
+**STOR-15 — Withdrawn 2026-12-05.** Replaced by [STOR-214](../app/keeping-work/storage-and-file-format.md#STOR-214): the writer's word for the saved history is **Version History**, opened with **Version History…**, so it no longer reads like the play's draft label, once **Play Version…**. Original row of the vocabulary table:
+
+> | history ring, snapshot | **Versions** (a version) |

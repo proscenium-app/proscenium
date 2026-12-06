@@ -305,6 +305,26 @@ in panes.ts; pinned in panes.test.ts).
   keyboard focus returns to the conversation's Reply control; after a reply is
   edited, to that reply's Edit control. Each is announced, without the count,
   which a reply does not change.
+- <a id="COMM-81"></a> **COMM-81** **Reply is in sight and in reach.** A conversation's Reply…
+  field ([COMM-54](#COMM-54)) is drawn whether or not anything hovers over its
+  card or row, and whether or not it is the conversation being read: it is how
+  a writer reading the margin sees that a comment can be answered. It once sat
+  in the comment's action strip, which a pointer brings out by hovering, so a
+  writer reading the margin saw no way to reply. Edit, Resolve and Delete keep
+  that strip ([COMM-55](#COMM-55)), shown at once to a finger and to the
+  keyboard that reaches it. A click or a tap opens the field, and so do ⏎ and
+  Space on it. From the script, ⌘⌥M at the comment's place opens it
+  ([COMM-54](#COMM-54)), and after a reply is added or cancelled the keyboard
+  is on Reply… ([COMM-55](#COMM-55)). On a finger (a coarse pointer) every
+  control of a conversation is a 44-point target, the touch pass's floor
+  (docs/engineering/cross-platform.md#PLAT-D100): Reply…, Edit, Resolve,
+  Delete and Show in the script, and an open field's name, Reply, Save and
+  Cancel. They were 24 points on an iPad too, the pointer's size. Smoke holds
+  Reply… shown on a card nothing hovers and nobody is reading, opened by a
+  click, by ⏎ and by ⌘⌥M; and, under an iPad's record with a finger, in the
+  feed and in the margin's card, a conversation's controls 44 points with
+  nothing over them and none drawn only for a hover, and a reply written and
+  saved by taps alone.
 
 <a id="COMM-D11"></a>
 

@@ -17,6 +17,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
       - text: The Weight of Water
@@ -68,8 +76,14 @@
   - button "Open as a pane"
   - paragraph: No scene here
   - paragraph: "Put the caret in a scene, or type ## Scene in the script, and its card appears here."
+  - region "Running time":
+    - text: Running time
+    - term: The play
+    - definition: about 1 minute
+    - button "How it’s worked out"
 - contentinfo:
   - button "/dev/sample-vault/The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%
@@ -117,6 +131,16 @@
     - definition: Italic
     - term: ⌘U
     - definition: Underline
+    - term: ⌘L
+    - definition: Align Left, on a page
+    - term: ⌘E
+    - definition: Center, on a page
+    - term: ⌘R
+    - definition: Align Right, on a page
+    - term: ⌘K
+    - definition: Link…, in a document
+    - term: ⌘⇧9 / ⌘⏎
+    - definition: Checklist, in a document, and tick or untick its item
     - heading "Navigation" [level=3]
     - term: ⌘F
     - definition: Find

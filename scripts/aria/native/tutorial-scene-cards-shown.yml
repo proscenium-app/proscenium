@@ -23,7 +23,7 @@
       - button "Actions for “Practice Play”"
     - treeitem "SCENE 1 1–2" [level=2]
     - treeitem "SCENE 2 2" [level=2] [selected]
-    - treeitem "Characters" [level=1] [expanded]
+    - treeitem "Character Notes" [level=1] [expanded]
     - treeitem "Notes" [level=1] [expanded]
   - sectionfooter
     - button "New" [haspopup]
@@ -60,6 +60,14 @@
   - generic
   - heading "SCENE 2" [level=2]
   - generic
+  - region "Running time"
+    - generic
+    - none
+      - term
+      - definition
+      - term
+      - definition
+    - button "How it’s worked out"
   - generic
   - textbox "Summary"
   - generic
@@ -78,6 +86,7 @@
   - paragraph
 - contentinfo
   - button "<self-test home>/home/Library/Application Support/org.habiby.proscenium.selftest/tutorials/sessions/<id>/Practice Play"
+  - button "Running time: under a minute"
   - button "Zoom out"
   - button "Zoom: Fit width · 62%" [haspopup]
   - button "Zoom in"

@@ -14,6 +14,7 @@
  */
 
 import { RAIL_LIMITS, type Rail, clampRail, railWidthForDrag, railWidthForKey } from "./rail-width";
+import { swallowed } from "../diagnostics/report";
 
 export const RAIL_VAR: Record<Rail, string> = {
   binder: "--binder-w",
@@ -47,7 +48,8 @@ export function RailHandle({
     // drag's moves here.
     try {
       handle.setPointerCapture(e.pointerId);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* a pointer already up: the moves still arrive at the handle */
     }
     const startX = e.clientX;

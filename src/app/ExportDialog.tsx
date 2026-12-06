@@ -1,22 +1,42 @@
 // SPDX-FileCopyrightText: 2026 Habiby LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   castOnPages,
   frontPageList,
   paginateBackMatter,
   paginateFrontMatter,
   readPageFile,
+  minutesLabel,
 } from "../layout";
 import { anonymousFrontMatter, identityOf } from "../pdf/anonymous";
-import type { FrontSheet } from "../pdf/plan";
-import type { ExportFileType } from "../storage/ipc";
+import { exportBaseName, type FrontSheet } from "../pdf/plan";
+import { sidesNames as sidesNamesOf } from "../pdf/sides";
 import { compareByWeight } from "../workspace";
-import type { Workspace } from "./useWorkspace";
-import { ExportPanel, type ExportAction } from "./ExportPanel";
+import { scriptFileBase, type Workspace } from "./useWorkspace";
+import { ExportPanel, hasPages, type ExportAction, type ExportFormat } from "./ExportPanel";
+import { useSettings } from "../ui/settings-store";
 
-export type { ExportAction } from "./ExportPanel";
+export type { ExportAction, ExportFormat } from "./ExportPanel";
+
+/**
+ * The file type the last export of this session wrote, which File › Export…
+ * opens on (docs/app/formatting/formats-and-layout.md#FMT-221): a PDF until
+ * then. Print is not an export and leaves it as it is.
+ */
+let lastFormat: ExportFormat = "pdf";
+/** Whether anything has been exported yet, so Export… can say it opened on the last type. */
+let exportedOnce = false;
+const remember = (type: ExportFormat) => {
+  lastFormat = type;
+  exportedOnce = true;
+};
+
+/** The file type a request opens the dialog on. */
+function requested(request: ExportRequest): ExportFormat {
+  return request.type ?? (request.last ? lastFormat : "pdf");
+}
 
 /**
  * The Part picker's sides: each character with lines, as `single` orders
@@ -46,9 +66,9 @@ export function sidesChoices(
   };
 }
 
-/** What the writer asked for: File ▸ Export PDF…, Export .docx…, Export
- * .odt… or Print…. The one dialog does them all; the request only decides
- * which is the default. */
+/** What the writer asked for: File ▸ Export…, Export PDF…, Export .docx…,
+ * Export Play… or Print…. The one dialog does them all; the request only
+ * decides which is the default. */
 export interface ExportRequest {
   /**
    * Open on one character's sides rather than the whole script, or on one
@@ -57,8 +77,19 @@ export interface ExportRequest {
   sidesFor: string | null;
   /** Omitted: export. */
   action?: ExportAction;
-  /** The file type the dialog opens on; omitted, a PDF. */
-  type?: ExportFileType;
+  /**
+   * The file type the dialog opens on; omitted, a PDF, or with `last` the
+   * one the session last exported.
+   */
+  type?: ExportFormat;
+  /** File › Export…: open on the file type the last export wrote. */
+  last?: boolean;
+  /**
+   * Export Anonymous Copy…: the dialog opens with Anonymous copy ticked
+   * (docs/app/formatting/formats-and-layout.md#FMT-208). Omitted, it opens
+   * with the writer's name on it.
+   */
+  anonymous?: boolean;
 }
 
 /**
@@ -78,14 +109,15 @@ export interface ExportRequest {
  * make one (`null`), the panel follows its default. The pages after the script
  * (docs/app/formatting/formats-and-layout.md#FMT-174) are in the same choice.
  *
- * So does the file type (docs/app/formatting/formats-and-layout.md#FMT-145):
+ * So does the file type (docs/app/formatting/formats-and-layout.md#FMT-221):
  * a PDF, a .docx or an .odt of the same pages is still the same choice after
  * the part changes.
  *
- * So does the anonymous copy (docs/app/formatting/formats-and-layout.md#FMT-143):
+ * So does the anonymous copy (docs/app/formatting/formats-and-layout.md#FMT-207):
  * it changes what the title page and the headers print, so the pages are laid
  * out again, and the choice survives changing the part. It is never saved —
- * each export starts with the writer's name on it.
+ * each export starts with the writer's name on it, unless the writer asked
+ * for an anonymous copy by name (docs/app/formatting/formats-and-layout.md#FMT-208).
  */
 export function ExportDialog(props: {
   ws: Pick<
@@ -93,33 +125,42 @@ export function ExportDialog(props: {
     | "castWeights"
     | "frontMatter"
     | "format"
+    | "fontNotice"
     | "scriptTitle"
-    | "playLanguage"
     | "exporting"
-    | "savePlayLanguage"
-    | "openScriptKey"
     | "exportScript"
+    | "exportFountain"
+    | "fountainText"
+    | "playTitle"
     | "layoutForExport"
+    | "runningTime"
     | "layoutMeta"
+    | "scriptPath"
   >;
   initialSidesFor: string | null;
   action: ExportAction;
   /** The menu item's request, as asked: each new one sets the file type it names. */
   request: ExportRequest;
+  /** The whole play as one .zip (docs/app/keeping-work/storage-and-file-format.md#STOR-199). */
+  onExportPlay?: () => void;
   onClose: () => void;
 }) {
   const { ws } = props;
+  const { runningTime: showTime } = useSettings();
   const { layoutForExport } = ws;
   const [sidesFor, setSidesFor] = useState<string | null>(props.initialSidesFor);
   const [frontChoice, setFrontChoice] = useState<FrontSheet[] | null>(null);
-  const [anonymous, setAnonymous] = useState(false);
-  const [fileType, setFileType] = useState<ExportFileType>(props.request.type ?? "pdf");
+  const [anonymous, setAnonymous] = useState(!!props.request.anonymous);
+  const [fileType, setFileType] = useState<ExportFormat>(() => requested(props.request));
   // Export .docx… with the dialog already open asks for a .docx, whatever the
-  // writer switched it to since (docs/app/formatting/formats-and-layout.md#FMT-145).
-  useEffect(() => setFileType(props.request.type ?? "pdf"), [props.request]);
-  const [savingLanguage, setSavingLanguage] = useState<ExportAction | null>(null);
-  const [languageError, setLanguageError] = useState<string | null>(null);
-  const languageSavePending = useRef(false);
+  // writer switched it to since (docs/app/formatting/formats-and-layout.md#FMT-224).
+  // A request for an anonymous copy ticks the box, and one that does not ask
+  // leaves the writer's own tick as it is
+  // (docs/app/formatting/formats-and-layout.md#FMT-208).
+  useEffect(() => {
+    setFileType(requested(props.request));
+    if (props.request.anonymous) setAnonymous(true);
+  }, [props.request]);
   // Anyone with lines can have sides, heaviest part first; an actor who
   // plays several roles (docs/app/formatting/formats-and-layout.md#FMT-186)
   // can have them all in one, named with slashes, just before their first.
@@ -169,7 +210,9 @@ export function ExportDialog(props: {
     <ExportPanel
       key={sidesFor ?? ""}
       scriptTitle={sidesFor ? `${ws.scriptTitle} — ${sidesFor} sides` : ws.scriptTitle}
+      runningTime={showTime && ws.runningTime ? minutesLabel(ws.runningTime.play) : null}
       spec={ws.format}
+      fontNotice={ws.fontNotice?.long ?? null}
       layout={layout}
       frontPages={frontPages}
       backPages={backPages}
@@ -183,35 +226,40 @@ export function ExportDialog(props: {
       onAnonymous={setAnonymous}
       fileType={fileType}
       onFileType={setFileType}
+      fountainText={ws.fountainText}
+      playName={ws.playTitle}
       identity={identity}
+      fileName={(pages) =>
+        exportBaseName(scriptFileBase(ws.scriptPath ?? ws.scriptTitle), {
+          sidesFor: sidesNames ? sidesNamesOf(sidesNames) : [],
+          pages,
+          anonymous,
+        })
+      }
       action={props.action}
-      language={ws.playLanguage}
-      languageError={languageError}
-      busy={savingLanguage ?? (ws.exporting ? props.action : null)}
-      onExport={async ({ language, action, ...opts }) => {
-        if (languageSavePending.current) return;
-        languageSavePending.current = true;
-        setSavingLanguage(action);
-        setLanguageError(null);
-        try {
-          if (!(await ws.savePlayLanguage(language, ws.openScriptKey))) {
-            setLanguageError(
-              "The language could not be saved. Check that this play is still open and writable, then try again.",
-            );
-            return;
-          }
-          ws.exportScript({
-            ...opts,
-            sidesFor: sidesNames,
-            anonymous,
-            type: fileType,
-            to: action === "print" ? "print" : "file",
-          });
+      typeFirst={!!props.request.last && !props.request.type}
+      remembered={!!props.request.last && !props.request.type && exportedOnce}
+      busy={ws.exporting ? props.action : null}
+      onExport={({ action, ...opts }) => {
+        if (action === "export") remember(fileType);
+        // The script whole, or the play whole: nothing of the screen's
+        // choices to hand on.
+        if (action === "export" && !hasPages(fileType)) {
+          if (fileType === "fountain") ws.exportFountain();
+          else props.onExportPlay?.();
           props.onClose();
-        } finally {
-          languageSavePending.current = false;
-          setSavingLanguage(null);
+          return;
         }
+        // The file's language is the play's, set in Play Language…
+        // (docs/app/formatting/formats-and-layout.md#FMT-226).
+        ws.exportScript({
+          ...opts,
+          sidesFor: sidesNames,
+          anonymous,
+          type: hasPages(fileType) ? fileType : "pdf",
+          to: action === "print" ? "print" : "file",
+        });
+        props.onClose();
       }}
       onClose={props.onClose}
     />

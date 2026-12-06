@@ -217,7 +217,7 @@ export function CastView(props: CastViewProps) {
     const onPage = page
       ? `On the ${page.name}${/\bpage$/i.test(page.name.trim()) ? "" : " page"}`
       : "";
-    // Only a sheet in the Characters folder is this character's
+    // Only a sheet in the play's folder of sheets is this character's
     // (docs/app/organizing/workspace-model.md#WORK-84): one filed
     // away with an old draft is not opened as the current one.
     const sheet = castSheetFor(props.binder, name);

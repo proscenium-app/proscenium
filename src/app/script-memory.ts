@@ -15,6 +15,7 @@
  * app did before.
  */
 import type { BinderItem } from "../workspace";
+import { swallowed } from "../diagnostics/report";
 
 const PREFIX = "proscenium:script:";
 
@@ -22,7 +23,8 @@ export function rememberScript(playId: string, scriptId: string): void {
   if (!playId || !scriptId) return;
   try {
     localStorage.setItem(PREFIX + playId, scriptId);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* chrome preference only */
   }
 }
@@ -31,7 +33,8 @@ export function recallScript(playId: string): string | null {
   if (!playId) return null;
   try {
     return localStorage.getItem(PREFIX + playId);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }

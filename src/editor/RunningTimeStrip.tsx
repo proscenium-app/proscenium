@@ -32,11 +32,74 @@
  * a thin upright line at the share of the scene above the reading point, so a
  * long scene says "nearly done" as well as "this one". It is part of the
  * picture, not a second sentence: the strip's label is unchanged.
+ *
+ * **It stands clear of a sideways scroll bar drawn over the pane's foot.** With
+ * the page wider than its pane the pane scrolls sideways, and where its scroll
+ * bar takes no room (the Mac draws one over the content) it lay over the strip,
+ * which sticks to the same foot: it darkened the scenes and took every press
+ * on them, so a press on a scene moved the page sideways instead. Then the
+ * strip stands on a band of its own ground as tall as the scroll bar
+ * (`.rts.is-over-scrollbar`), and the bar lies over the band.
  */
 import type { Editor } from "@tiptap/core";
+import { useEffect, useState } from "react";
 import { pageCountLabel, pageRangeLabel, type ScenePageMap } from "../layout";
 import type { SceneCard } from "../workspace";
 import { useSceneProgress } from "./caret-scene";
+
+/**
+ * Whether the pane the strip is in scrolls sideways under a scroll bar that
+ * takes no room, so is drawn over the pane's foot where the strip sticks. A
+ * scroll bar that takes room stands under the strip already. Read again as the
+ * pane or the page (its zoom) changes size, and as the script moves from pane
+ * to pane. Read a frame later: the answer changes the strip's height, and a
+ * size changed while the observer is delivering is a loop it reports.
+ */
+function useOverScrollBar(strip: HTMLElement | null): boolean {
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    if (!strip) return;
+    let scroller: HTMLElement | null = null;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const now = strip.closest<HTMLElement>(".pane__body");
+      if (now !== scroller) {
+        if (scroller) watch?.unobserve(scroller);
+        if (now) watch?.observe(now);
+        scroller = now;
+      }
+      if (!scroller) {
+        setOver(false);
+        return;
+      }
+      const { borderTopWidth, borderBottomWidth } = getComputedStyle(scroller);
+      const barRoom =
+        scroller.offsetHeight -
+        scroller.clientHeight -
+        Number.parseFloat(borderTopWidth) -
+        Number.parseFloat(borderBottomWidth);
+      setOver(scroller.scrollWidth > scroller.clientWidth + 1 && barRoom < 1);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    const page = strip.parentElement?.querySelector(".play-page");
+    if (page) watch?.observe(page);
+    // Moved from pane to pane (or out of App's park) with no size changed.
+    const shown =
+      typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(schedule);
+    shown?.observe(strip);
+    read();
+    return () => {
+      cancelAnimationFrame(frame);
+      watch?.disconnect();
+      shown?.disconnect();
+    };
+  }, [strip]);
+  return over;
+}
 
 /** The place marker: its own component, so a scroll redraws this span alone. */
 function PlaceMarker({ editor, ordinal }: { editor: Editor; ordinal: number }) {
@@ -62,6 +125,8 @@ export function RunningTimeStrip({
   /** Settings › Writing › Show your place in the scene (docs/app/preferences-and-help/settings.md#SET-45). */
   showPlace?: boolean;
 }) {
+  const [strip, setStrip] = useState<HTMLDivElement | null>(null);
+  const overScrollBar = useOverScrollBar(strip);
   if (scenePages.scenes.length === 0) return null;
   const cardFor = new Map(cards.map((c) => [c.anchor.ordinal, c]));
 
@@ -100,7 +165,8 @@ export function RunningTimeStrip({
 
   return (
     <div
-      className="rts"
+      ref={setStrip}
+      className={`rts${overScrollBar ? " is-over-scrollbar" : ""}`}
       role="img"
       aria-label={`Scene navigation: ${scenePages.totalPages} page${
         scenePages.totalPages === 1 ? "" : "s"

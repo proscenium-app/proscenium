@@ -15,6 +15,7 @@ import {
 } from "../layout";
 import {
   defaultFrontSheets,
+  exportBaseName,
   formatPageRange,
   FRONT_SHEET_LABEL,
   pageLabelRanges,
@@ -109,6 +110,19 @@ describe("formatPageRange", () => {
     expect(pageRangeLabel([7])).toBe("page 7");
     expect(pageRangeLabel([2, 1, 9])).toBe("pages 1-2,9");
     expect(pageRangeLabel([])).toBe("");
+  });
+
+  it("names an export for its script, then what the copy is", () => {
+    expect(exportBaseName("Hay Fever", {})).toBe("Hay Fever");
+    expect(exportBaseName("Hay Fever", { anonymous: true })).toBe("Hay Fever (anonymous)");
+    expect(
+      exportBaseName("Hay Fever", {
+        sidesFor: ["SOREL", "SIMON"],
+        pages: [3, 4, 5],
+        anonymous: true,
+      }),
+    ).toBe("Hay Fever (SOREL & SIMON sides, pages 3-5, anonymous)");
+    expect(exportBaseName("Hay Fever", { pages: null, sidesFor: [] })).toBe("Hay Fever");
   });
 });
 

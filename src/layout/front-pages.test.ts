@@ -8,13 +8,16 @@
  * same lines, rows, positions, styles, ids and roles, sheet for sheet. The
  * layout they replaced is kept below, as it stood on main at cf814ea9, and
  * every front matter is laid out both ways: the sample plays, the cases each
- * rule was written for, and a sweep of generated front matters, under all
- * seven built-in formats with their sheets separate and inline.
+ * rule was written for, and a sweep of generated front matters, under every
+ * built-in format set in Courier Prime, with their sheets separate and inline.
+ * The old layout counted by that grid alone, so it cannot judge a built-in set
+ * in a proportional face; the measured wrap is held in measured.test.ts
+ * (docs/app/formatting/formats-and-layout.md#FMT-191).
  */
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { builtinFormats } from "../format";
+import { builtinFormats, measuredFace } from "../format";
 import { charAdvanceIn, charsPerLine } from "../format/metrics";
 import {
   linePitchIn,
@@ -337,17 +340,19 @@ function layoutFrontMatter(
   return pages.filter((page) => page.lines.length);
 }
 
-/** Each built-in format, as shipped and with its placement turned the other way. */
-const specs: FormatSpec[] = builtinFormats().flatMap((spec) => [
-  spec,
-  {
-    ...spec,
-    frontMatter: {
-      ...spec.frontMatter,
-      placement: spec.frontMatter.placement === "inline" ? "separate-pages" : "inline",
+/** Each grid built-in, as shipped and with its placement turned the other way. */
+const specs: FormatSpec[] = builtinFormats()
+  .filter((spec) => !measuredFace(spec))
+  .flatMap((spec) => [
+    spec,
+    {
+      ...spec,
+      frontMatter: {
+        ...spec.frontMatter,
+        placement: spec.frontMatter.placement === "inline" ? "separate-pages" : "inline",
+      },
     },
-  },
-]);
+  ]);
 
 const now = (fm: FrontMatter | null | undefined, spec: FormatSpec) =>
   // Where a sheet's words are kept is the page view's to know; the old layout

@@ -5,14 +5,19 @@
  * Sheets and alerts (docs/app/preferences-and-help/accessibility.md#A11Y-5 — one anatomy, and docs/app/preferences-and-help/accessibility.md#A11Y-5; the
  * rationale below is the design's, kept here where it is read).
  *
- * A **sheet** attaches under the toolbar, centred, and drops in 200ms — macOS's
- * document-sheet position and the one animation kept, because that drop is what
- * a Mac user reads as "this is modal". Esc cancels; ⏎ triggers the default.
+ * A **sheet** stands in the middle of the window, below its toolbar, rounded on
+ * every corner, and drops 12px into place in 200ms — the one animation kept,
+ * because that drop is what a Mac user reads as "this is modal". Esc cancels;
+ * ⏎ triggers the default. Where it stands is the scrim's alone
+ * (docs/engineering/design-system.md#UI-67): sheets used to attach under the
+ * toolbar, macOS's document-sheet position, and against a cream toolbar a
+ * small one read as a strip stuck to the top of the window rather than as a
+ * question; Settings, which stood in the middle, was the one that looked right.
  *
- * A **floating** sheet stands in for a window of its own (Settings): centred,
- * rounded on every corner, with a close button in its heading at the corner
- * where this system puts a window's close control — the top left on a Mac and
- * an iPad, the top right on a PC (`closeAt`, src/ui/system-traits.ts).
+ * A **closable** sheet stands in for a window of its own (Settings), with a
+ * close button in its heading at the corner where this system puts a window's
+ * close control — the top left on a Mac and an iPad, the top right on a PC
+ * (`closeAt`, src/ui/system-traits.ts).
  *
  * An **alert** is centred, 270px, and is used ONLY where the action rewrites the
  * script — Restore and Revert — or loses words nothing can bring back: Quit
@@ -32,6 +37,7 @@ import { CloseIcon } from "./Icons";
 import { keyOwnedByTarget, tabbables, useFocusReturn, useLayer } from "./layers";
 import { closeAt, dragRegion } from "./system-traits";
 import { ensureAnnouncer } from "./announce";
+import { focusToastAction, leaveToast } from "./Toast";
 
 /**
  * Esc closes, ⏎ runs the default, and focus stays inside the panel while it is
@@ -42,6 +48,11 @@ import { ensureAnnouncer } from "./announce";
  * run it everywhere but a textarea, so ⏎ with focus on Cancel saved the Title
  * Page, and ⏎ on Cancel in the Restore alert restored — the one place in the
  * app where a keyboard press could rewrite the script against its own label.
+ *
+ * A toast is the one thing outside the panel that focus may go to: ⌃⇥ (or F6)
+ * reaches its action, its Undo, from inside a sheet as from anywhere
+ * (docs/app/preferences-and-help/accessibility.md#A11Y-18), and Tab, Esc or
+ * ⌃⇥ again bring focus back to where it was in the sheet.
  */
 function useModalKeys(onClose: () => void, onDefault?: () => void, onCommandEnter?: () => void) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -93,6 +104,17 @@ function useModalKeys(onClose: () => void, onDefault?: () => void, onCommandEnte
     const onKey = (e: KeyboardEvent) => {
       if (!isTop()) return;
       const { onClose, onDefault, onCommandEnter } = handlers.current;
+      const ctrlTab = e.key === "Tab" && e.ctrlKey && !e.metaKey && !e.altKey;
+      const f6 = e.key === "F6" && !e.metaKey && !e.ctrlKey && !e.altKey;
+      const toToast = ctrlTab || f6;
+      if (
+        (toToast || e.key === "Escape" || e.key === "Tab") &&
+        (leaveToast() || (toToast && focusToastAction()))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -144,6 +166,7 @@ function useModalKeys(onClose: () => void, onDefault?: () => void, onCommandEnte
     const onFocusIn = (e: FocusEvent) => {
       if (!el || !isTop()) return;
       const t = e.target as Node | null;
+      if (t instanceof Element && t.closest(".toast")) return;
       if (t && !el.contains(t)) wrapTarget(tabbing)?.focus({ preventScroll: true });
     };
     window.addEventListener("keydown", onKey, true);
@@ -164,12 +187,12 @@ export function Sheet({
   footer,
   width,
   height,
-  floating,
   closable,
   onClose,
   onDefault,
   onCommandEnter,
   labelledBy = "sheet-title",
+  tutorial,
 }: {
   title: string;
   subtitle?: ReactNode;
@@ -179,7 +202,6 @@ export function Sheet({
   footer?: ReactNode;
   width?: number;
   height?: number;
-  floating?: boolean;
   /** A close button in the heading, at the system's corner for one. */
   closable?: boolean;
   onClose: () => void;
@@ -187,12 +209,14 @@ export function Sheet({
   /** An explicit send shortcut, handled only while this sheet owns the layer. */
   onCommandEnter?: () => void;
   labelledBy?: string;
+  /** The sheet's `data-tutorial` id: how the guide knows which sheet is up. */
+  tutorial?: string;
 }) {
   const ref = useModalKeys(onClose, onDefault, onCommandEnter);
   return createPortal(
     <div
       ref={ref}
-      className={`modal-scrim${floating ? " modal-scrim--centred" : ""}`}
+      className="modal-scrim"
       role="dialog"
       aria-modal="true"
       aria-labelledby={labelledBy}
@@ -203,7 +227,7 @@ export function Sheet({
       }}
     >
       <div className="modal-scrim__windowbar" {...dragRegion(true)} aria-hidden="true" />
-      <div className={`sheet${floating ? " sheet--floating" : ""}`} style={{ width, height }}>
+      <div className="sheet" style={{ width, height }} data-tutorial={tutorial}>
         {/* Tauri listens at document. Let the event reach it; the scrim's
             target check already prevents clicks inside from dismissing us. */}
         <div className="sheet__head" {...dragRegion(true)}>
@@ -230,7 +254,7 @@ export function Sheet({
   );
 }
 
-/** A floating sheet's close button: a window's ×, where the system puts one. */
+/** A closable sheet's close button: a window's ×, where the system puts one. */
 function SheetClose({ onClose, className }: { onClose: () => void; className?: string }) {
   return (
     <IconButton
@@ -250,6 +274,7 @@ export function Alert({
   cancelLabel = "Cancel",
   destructive,
   cancelIsDefault,
+  confirmTutorial,
   onConfirm,
   onCancel,
 }: {
@@ -265,6 +290,8 @@ export function Alert({
    * the default.
    */
   cancelIsDefault?: boolean;
+  /** The confirm button's `data-tutorial` id, for the guide to point at. */
+  confirmTutorial?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -274,6 +301,7 @@ export function Alert({
       treatment={destructive ? "destructive" : cancelIsDefault ? "default" : "primary"}
       className={destructive && !cancelIsDefault ? "btn--primary" : undefined}
       onClick={onConfirm}
+      data-tutorial={confirmTutorial}
     >
       {confirmLabel}
     </Button>
@@ -286,7 +314,7 @@ export function Alert({
   return createPortal(
     <div
       ref={ref}
-      className="modal-scrim modal-scrim--centred"
+      className="modal-scrim"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="alert-title"

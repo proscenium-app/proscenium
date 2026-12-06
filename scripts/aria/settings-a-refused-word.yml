@@ -17,6 +17,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
       - text: The Weight of Water
@@ -68,7 +76,15 @@
   - button "Open as a pane"
   - text: ACT TWO · Scene 1
   - heading "SCENE 1" [level=2]
-  - text: Page 2 · 1 page · 1 speech Summary · not printed
+  - text: Page 2 · 1 page · 1 speech
+  - region "Running time":
+    - text: Running time
+    - term: This scene
+    - definition: under a minute
+    - term: The play
+    - definition: about 1 minute
+    - button "How it’s worked out"
+  - text: Summary · not printed
   - textbox "Summary"
   - text: Color
   - radiogroup "Scene color":
@@ -87,6 +103,7 @@
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "/dev/sample-vault/The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%
@@ -115,6 +132,9 @@
     - text: Show your place in the scene
     - switch "Show your place in the scene" [checked]
     - paragraph: A line on the strip shows how far through the scene on screen you are.
+    - text: Show running time
+    - switch "Show running time" [checked]
+    - paragraph: "How long the play and each scene run, worked out from the words: in the status bar, the Scene tab and Export."
     - text: Capitalize as you type
     - switch "Capitalize as you type" [checked]
     - paragraph: Character cues, act and scene headings and transitions go into capitals as you type them. So do character names in stage directions, in formats that print them that way.

@@ -11,6 +11,7 @@ describe("FormatRegistry", () => {
     const registry = FormatRegistry.withBuiltins();
     expect(registry.list().map((f) => f.id)).toEqual([
       "dg-modern",
+      "dg-modern-times",
       "stage-us-modern",
       "stage-uk",
       "samuel-french",
@@ -53,6 +54,7 @@ describe("FormatRegistry", () => {
     expect(registry.get("my-format")?.name).toBe("Mine");
     expect(registry.list().map((f) => f.id)).toEqual([
       "dg-modern",
+      "dg-modern-times",
       "stage-us-modern",
       "stage-uk",
       "samuel-french",
@@ -75,7 +77,7 @@ describe("FormatRegistry", () => {
   it("skips an unparseable user file with a warning, keeping the registry intact", () => {
     const registry = FormatRegistry.withBuiltins();
     registry.addUserFormat("broken.json", "{ nope");
-    expect(registry.list()).toHaveLength(7);
+    expect(registry.list()).toHaveLength(8);
     expect(registry.warnings[0]?.source).toBe("broken.json");
   });
 
@@ -99,6 +101,7 @@ describe("which built-ins put character names in directions in capitals as typed
     );
     expect(on).toEqual({
       "dg-modern": true,
+      "dg-modern-times": true,
       "dg-traditional": true,
       "dg-musical": true,
       "samuel-french": true,

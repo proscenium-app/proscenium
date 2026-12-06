@@ -20,6 +20,19 @@
 /** In the order Settings shows them. settings-model.test.ts holds this to settings.rs. */
 export const ACCENT_IDS = ["gilt", "velvet", "inkblue", "iris", "system"] as const;
 export type AccentId = (typeof ACCENT_IDS)[number];
+/**
+ * The backdrop: the desk around the page and the frame around the desk
+ * (docs/engineering/design-system.md#UI-D113). In the order Settings shows them;
+ * settings-model.test.ts holds this to settings.rs.
+ */
+export const BACKDROP_IDS = ["muslin", "linen", "bronze", "graphite", "baize", "slate"] as const;
+export type BackdropId = (typeof BACKDROP_IDS)[number];
+/**
+ * The page colour (docs/engineering/design-system.md#UI-D113): the screen's
+ * page, never the printed one. settings-model.test.ts holds this to settings.rs.
+ */
+export const PAGE_COLOR_IDS = ["cream", "white"] as const;
+export type PageColorId = (typeof PAGE_COLOR_IDS)[number];
 
 /** What the app shows when it opens: the Plays screen, or the last play. */
 export type OpenAtLaunch = "plays" | "lastPlay";
@@ -38,18 +51,21 @@ export type Appearance = "system" | "light" | "dark";
 
 /**
  * The statuses a play can carry on the Plays screen, in order: the list that
- * was fixed in VaultScreen.tsx until docs/app/preferences-and-help/settings.md#SET-7 moved it here.
+ * was fixed in VaultScreen.tsx until docs/app/preferences-and-help/settings.md#SET-7 moved it here, in the
+ * app's Title Case (docs/app/organizing/workspace-model.md#WORK-105). A list a
+ * writer saved in Settings is theirs and keeps its spelling; a play's word
+ * matches it whatever its case (src/app/plays-ledger.ts).
  * settings-model.test.ts holds this to settings.rs.
  */
 export const DEFAULT_PLAY_STATUSES = [
-  "idea",
-  "outlining",
-  "drafting",
-  "revising",
-  "workshop",
-  "submitted",
-  "produced",
-  "shelved",
+  "Idea",
+  "Outlining",
+  "Drafting",
+  "Revising",
+  "Workshop",
+  "Submitted",
+  "Produced",
+  "Shelved",
 ] as const;
 /** Longer than any workflow word; past it, a status is a sentence. */
 export const MAX_STATUS_CHARS = 40;
@@ -59,6 +75,10 @@ export const MAX_STATUSES = 24;
 export interface Settings {
   /** The accent colour; appearance is an independent preference. */
   accent: AccentId;
+  /** The desk and the bars around it; the page stays paper under every one. */
+  backdrop: BackdropId;
+  /** The page on screen; a PDF prints on whatever paper it is printed on. */
+  pageColor: PageColorId;
   appearance: Appearance;
   formatOrder: string[];
   /** Interface text percentage; script zoom stays independent. */
@@ -72,6 +92,12 @@ export interface Settings {
    * being off hides it either way.
    */
   scenePlaceMarker: boolean;
+  /**
+   * The play's running time, worked out from its words, in the status bar, the
+   * Scene tab and Export (docs/app/preferences-and-help/settings.md#SET-47).
+   * On unless turned off.
+   */
+  runningTime: boolean;
   /** Spell check on or off: the document menu's Check Spelling is this value. */
   spellcheck: boolean;
   /**
@@ -126,6 +152,12 @@ export interface Settings {
   /** The Welcome screen has said, once, that reports are sent — state, not a choice. */
   privacyNoticeSeen: boolean;
   /**
+   * The minor version ("1.2") whose What's New this copy has shown, or the one
+   * it began at: state, not a choice. Null until the first launch that has
+   * What's New writes it (docs/app/preferences-and-help/tutorials.md#TUT-13).
+   */
+  whatsNewSeen: string | null;
+  /**
    * The name the writer's comments and replies are signed with
    * (docs/app/writing/comments.md#COMM-52), or "" to sign nothing. It is written into a
    * script only where the writer makes a comment, and goes nowhere else.
@@ -140,11 +172,14 @@ export interface Settings {
  */
 export interface SettingsPatch {
   accent?: AccentId;
+  backdrop?: BackdropId;
+  pageColor?: PageColorId;
   appearance?: Appearance;
   formatOrder?: string[];
   interfaceTextSize?: number;
   runningTimeStrip?: boolean;
   scenePlaceMarker?: boolean;
+  runningTime?: boolean;
   spellcheck?: boolean;
   autoCaps?: boolean;
   openAtLaunch?: OpenAtLaunch;
@@ -162,6 +197,8 @@ export interface SettingsPatch {
   showProgress?: boolean;
   shareAnalytics?: boolean;
   privacyNoticeSeen?: boolean;
+  /** A minor version, "1.2": What's New for it has been shown. */
+  whatsNewSeen?: string;
   /** A name, or "" to stop signing. */
   commentName?: string;
   /** Removals apply after additions, so a word in both is forgotten. */
@@ -178,11 +215,14 @@ export interface SettingsPatch {
  */
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   accent: "gilt",
+  backdrop: "muslin",
+  pageColor: "cream",
   appearance: "system",
   formatOrder: [],
   interfaceTextSize: 100,
   runningTimeStrip: true,
   scenePlaceMarker: true,
+  runningTime: true,
   spellcheck: true,
   autoCaps: true,
   learnedWords: [],
@@ -197,6 +237,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   defaultFormat: null,
   shareAnalytics: true,
   privacyNoticeSeen: false,
+  whatsNewSeen: null,
   commentName: "",
 });
 
@@ -210,6 +251,11 @@ export const MAX_COMMENT_NAME_CHARS = 24;
  * Which characters a name is made of is the comment grammar's question
  * (src/comments/model.ts `cleanCommentName`), asked before a name gets here.
  */
+/** A minor version, "1.2": two numbers of at most four digits (settings.rs `valid_minor`). */
+export function isMinorVersion(v: unknown): v is string {
+  return typeof v === "string" && /^\d{1,4}\.\d{1,4}$/.test(v);
+}
+
 export function isCommentName(v: unknown): v is string {
   return (
     typeof v === "string" &&
@@ -275,6 +321,14 @@ export function isAccentId(v: unknown): v is AccentId {
   return typeof v === "string" && (ACCENT_IDS as readonly string[]).includes(v);
 }
 
+export function isBackdropId(v: unknown): v is BackdropId {
+  return typeof v === "string" && (BACKDROP_IDS as readonly string[]).includes(v);
+}
+
+export function isPageColorId(v: unknown): v is PageColorId {
+  return typeof v === "string" && (PAGE_COLOR_IDS as readonly string[]).includes(v);
+}
+
 function isInterfaceTextSize(v: unknown): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= 100 && v <= 200;
 }
@@ -292,6 +346,8 @@ export function readSettings(raw: unknown): Settings {
   const o = isRecord(raw) ? raw : {};
   return {
     accent: isAccentId(o.accent) ? o.accent : DEFAULT_SETTINGS.accent,
+    backdrop: isBackdropId(o.backdrop) ? o.backdrop : DEFAULT_SETTINGS.backdrop,
+    pageColor: isPageColorId(o.pageColor) ? o.pageColor : DEFAULT_SETTINGS.pageColor,
     appearance: o.appearance === "light" || o.appearance === "dark" ? o.appearance : "system",
     formatOrder: Array.isArray(o.formatOrder)
       ? [...new Set(o.formatOrder.filter(isFormatId))].slice(0, 256)
@@ -305,6 +361,7 @@ export function readSettings(raw: unknown): Settings {
       typeof o.scenePlaceMarker === "boolean"
         ? o.scenePlaceMarker
         : DEFAULT_SETTINGS.scenePlaceMarker,
+    runningTime: typeof o.runningTime === "boolean" ? o.runningTime : DEFAULT_SETTINGS.runningTime,
     spellcheck: typeof o.spellcheck === "boolean" ? o.spellcheck : DEFAULT_SETTINGS.spellcheck,
     autoCaps: typeof o.autoCaps === "boolean" ? o.autoCaps : DEFAULT_SETTINGS.autoCaps,
     learnedWords: Array.isArray(o.learnedWords)
@@ -335,6 +392,7 @@ export function readSettings(raw: unknown): Settings {
       typeof o.privacyNoticeSeen === "boolean"
         ? o.privacyNoticeSeen
         : DEFAULT_SETTINGS.privacyNoticeSeen,
+    whatsNewSeen: isMinorVersion(o.whatsNewSeen) ? o.whatsNewSeen : null,
     commentName: isCommentName(o.commentName) ? o.commentName : "",
   };
 }
@@ -345,9 +403,12 @@ export function validatePatch(patch: SettingsPatch): string | null {
     "appearance",
     "formatOrder",
     "accent",
+    "backdrop",
+    "pageColor",
     "interfaceTextSize",
     "runningTimeStrip",
     "scenePlaceMarker",
+    "runningTime",
     "spellcheck",
     "autoCaps",
     "openAtLaunch",
@@ -362,6 +423,7 @@ export function validatePatch(patch: SettingsPatch): string | null {
     "privacyNoticeSeen",
     "playStatuses",
     "showProgress",
+    "whatsNewSeen",
     "commentName",
   ]);
   for (const key of Object.keys(patch)) {
@@ -382,9 +444,16 @@ export function validatePatch(patch: SettingsPatch): string | null {
   if (patch.accent !== undefined && !isAccentId(patch.accent)) {
     return `"${String(patch.accent)}" is not an accent`;
   }
+  if (patch.backdrop !== undefined && !isBackdropId(patch.backdrop)) {
+    return `"${String(patch.backdrop)}" is not a backdrop`;
+  }
+  if (patch.pageColor !== undefined && !isPageColorId(patch.pageColor)) {
+    return `"${String(patch.pageColor)}" is not a page colour`;
+  }
   for (const key of [
     "runningTimeStrip",
     "scenePlaceMarker",
+    "runningTime",
     "spellcheck",
     "autoCaps",
     "checkForUpdates",
@@ -408,6 +477,8 @@ export function validatePatch(patch: SettingsPatch): string | null {
   }
   if (patch.updateTrackKey !== undefined && !isUpdateTrackKey(patch.updateTrackKey))
     return "That is not a key";
+  if (patch.whatsNewSeen !== undefined && !isMinorVersion(patch.whatsNewSeen))
+    return "whatsNewSeen is not a minor version";
   if (patch.commentName !== undefined && !isCommentName(patch.commentName))
     return "That is not a name comments can be signed with";
   if (patch.lastPlay !== undefined && patch.lastPlay !== null && !isPlayRef(patch.lastPlay)) {

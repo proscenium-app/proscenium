@@ -50,6 +50,30 @@ export function fieldKeyFor(id: string, pc: boolean): FieldKey | null {
   return { key: "Enter", code: "Enter", metaKey: !pc, ctrlKey: pc };
 }
 
+/** A key as an editor is given it: a field's, and ⇧ for Line Break. */
+export interface BreakKey extends FieldKey {
+  shiftKey: boolean;
+}
+
+/**
+ * What an editor other than the script's is given of a break item while it
+ * has the keyboard, a document's or a page's: the item's own chord, ⌘⏎ for
+ * Page Break and ⇧⏎ for Line Break, which that editor answers as it answers
+ * the key (a document's ⌘⏎ ticks a checklist's item or breaks the line).
+ * Null for every other item. On a Mac and a PC the page hears the chord
+ * before the menu bar, and the editor's own key has run; on an iPad the menu
+ * hears it first (docs/engineering/cross-platform.md#PLAT-76),
+ * and without this its ⌘⏎ in a document put a page break in the script
+ * behind it.
+ */
+export function breakKeyFor(id: string, pc: boolean): BreakKey | null {
+  if (id === "page-break")
+    return { key: "Enter", code: "Enter", metaKey: !pc, ctrlKey: pc, shiftKey: false };
+  if (id === "line-break")
+    return { key: "Enter", code: "Enter", metaKey: false, ctrlKey: false, shiftKey: true };
+  return null;
+}
+
 /** Enough of an element to ask where it is. */
 interface Placed {
   closest(selector: string): unknown;

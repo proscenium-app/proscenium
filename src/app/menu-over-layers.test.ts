@@ -17,13 +17,23 @@ describe("the menu's items over a layer", () => {
     expect(menuActsOverLayer("shortcuts", quiet)).toBe(false);
   });
 
-  test("Help's diagnostics and its feedback sheet act above Settings", () => {
+  test("Help's diagnostics and its feedback sheet act above Settings, and the Guide over anything", () => {
     expect(menuActsOverLayer("copy-diagnostics", quiet)).toBe(true);
     expect(menuActsOverLayer("report-problem", quiet)).toBe(true);
+    expect(menuActsOverLayer("guide", quiet)).toBe(true);
   });
 
   test("every other item waits for the layer, the designer up or not", () => {
-    for (const id of ["mark-strong", "el-dialogue", "find", "all-plays", "zoom-in", "next-area"]) {
+    for (const id of [
+      "mark-strong",
+      "el-dialogue",
+      "find",
+      "find-replace",
+      "open-vault",
+      "all-plays",
+      "zoom-in",
+      "next-area",
+    ]) {
       expect(menuActsOverLayer(id, quiet)).toBe(false);
       expect(menuActsOverLayer(id, { shortcutsShown: true, designerUp: true })).toBe(false);
     }

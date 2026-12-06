@@ -124,15 +124,10 @@
   align-items: stretch;
   gap: 0;
   padding: 0;
-  background: #e4dac6;
+  background: var(--band);
   border-bottom: 0.5px solid var(--rule);
   overflow-x: auto;
   scrollbar-width: none;
-}
-@media all {
-  :where(:root[data-theme="dark"]) .pane__tabs {
-    background: #221f1c;
-  }
 }
 .pane__tabs::-webkit-scrollbar {
   display: none;

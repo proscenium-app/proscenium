@@ -47,7 +47,7 @@ pub fn reveal(path: &Path) -> Result<(), String> {
         std::process::Command::new("explorer.exe")
             .raw_arg(arg)
             .spawn()
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::telemetry::report::refused)?;
         Ok(())
     }
     #[cfg(not(any(target_os = "macos", windows)))]

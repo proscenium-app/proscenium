@@ -1,0 +1,92 @@
+- banner
+  - button "Hide the binder" [pressed]
+  - button "All Plays"
+  - button "The Weight of Water" [haspopup]
+  - tablist "What this pane shows"
+    - tab "Script" [selected]
+    - tab "Board"
+    - tab "Outline"
+    - tab "Cast"
+    - tab "Changes"
+  - button "Open another surface in this pane"
+  - button "Help & Tutorials"
+  - button "Feedback"
+  - button "Split side by side"
+  - button "Hide the inspector" [pressed]
+- navigation "Binder"
+  - sectionheader
+    - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags"
+    - button "act-1" [pressed]
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
+  - tree "Binder items"
+    - treeitem "Characters" [level=1] [expanded]
+    - treeitem "Mara" [level=2]
+    - treeitem "Jonah" [level=2]
+  - sectionfooter
+    - button "New" [haspopup]
+- separator "Resize the binder"
+- main "Play"
+  - group "Open in this pane"
+    - listitem "The Weight of Water"
+      - button "The Weight of Water" [current=true]
+      - button "Close The Weight of Water"
+  - button "Add a surface to this pane" [haspopup]
+  - button "What this line is: Scene" [haspopup]
+  - button "Bold" [disabled]
+  - button "Italic" [disabled]
+  - button "Underline" [disabled]
+  - button "Line Break ⇧⏎" [disabled]
+  - button "Page Break ⌘⏎"
+  - button "+ Comment ⌘⌥M"
+  - button "Comments ⌘⇧C"
+  - textbox "Script"
+  - image "Scene navigation: 2 pages. On screen: <scene>"
+- separator "Resize the inspector"
+- complementary "Inspector"
+  - tablist "Inspector"
+    - tab "Scene" [selected]
+    - tab "Comments"
+  - button "Open as a pane"
+  - generic
+  - heading "SCENE 2" [level=2]
+  - generic
+  - region "Running time"
+    - generic
+    - none
+      - term
+      - definition
+      - term
+      - definition
+    - button "How it’s worked out"
+  - generic
+  - textbox "Summary"
+  - generic
+  - radiogroup "Scene color"
+    - radio "No Color"
+    - radio "Setup"
+    - radio "Turns" [checked]
+    - radio "Interior"
+    - radio "Subplot"
+    - radio "Revise"
+    - radio "Parked"
+  - generic
+  - textbox "Notes"
+  - generic
+  - generic
+  - button "Show"
+  - paragraph
+- contentinfo
+  - button "<plays folder>/The Weight of Water"
+  - button "Running time: about 1 minute"
+  - button "Zoom out"
+  - button "Zoom: 100%" [haspopup]
+  - button "Zoom in"
+- status [live=polite]
+- alert [live=assertive]

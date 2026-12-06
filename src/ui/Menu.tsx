@@ -176,6 +176,12 @@ export interface MenuAction {
   text?: string;
   /** One choice among its siblings (a popup button's values), not a toggle of its own. */
   radio?: boolean;
+  /**
+   * Choosing it leaves the menu open: ticks set several at a time, as the
+   * export's Include list is past a handful of pages, and the rows that set
+   * them all or none. A command closes the menu, as every native one does.
+   */
+  stay?: boolean;
 }
 
 export type MenuEntry =
@@ -398,6 +404,12 @@ export function Menu({
       const e = entries[i];
       if (!e || !isAction(e) || e.disabled) return;
       if (e.submenu) return;
+      /* A row that stays acts and leaves the menu up, with the keyboard on
+         it: a list of ticks chosen several at a time. */
+      if (e.stay) {
+        e.onSelect?.();
+        return;
+      }
       /* Focus goes home BEFORE the action runs: an action that opens a sheet
          remembers the control the writer started from rather than this row,
          which is about to stop existing; an action that focuses the editor

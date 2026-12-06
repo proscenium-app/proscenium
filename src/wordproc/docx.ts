@@ -14,17 +14,20 @@
  * and footer parts (docs/app/formatting/formats-and-layout.md#FMT-151); parts
  * that would say the same thing are written once and shared.
  */
+import { faceOf } from "../format/faces";
 import { PAGE_SIZES, linePitchIn, textBlockWidthIn, type ElementAlign } from "../format/spec";
 import { FACES, familyNames, type Face, type FontFaces } from "./fonts";
 import {
   dualColumns,
   furniturePositions,
+  hairlineFrom,
   SLOTS,
   type Furniture,
   type ParagraphStyle,
   type StyleKey,
   type WpDocument,
   type WpDual,
+  type WpGap,
   type WpInline,
   type WpParagraph,
   type WpSection,
@@ -183,24 +186,51 @@ function runXml(inline: WpInline): string {
 
 /**
  * One paragraph. `lessBefore` takes twips off its space before: what a
- * hairline just above it already took (see `hairline`).
+ * hairline just above it already took (see `hairline`); `lessAfter` off its
+ * space after, which a hairline below the pair under it takes.
  */
-function paragraphXml(p: WpParagraph, g: Geometry, sectPr = "", lessBefore = 0): string {
+function paragraphXml(
+  p: WpParagraph,
+  g: Geometry,
+  sectPr = "",
+  lessBefore = 0,
+  lessAfter = 0,
+): string {
   // pPr in schema order: pStyle, keepNext, pageBreakBefore, tabs, spacing, ind, jc, sectPr.
   const props: string[] = [`<w:pStyle w:val="${g.names.get(p.style)}"/>`];
   if (p.inCell) props.push('<w:keepNext w:val="0"/>');
   if (p.pageBreakBefore !== undefined)
     props.push(p.pageBreakBefore ? "<w:pageBreakBefore/>" : '<w:pageBreakBefore w:val="0"/>');
+  if (p.boxRule) {
+    // A text box's rule: Word draws one round each run of paragraphs that
+    // share it, each side its space (points) outside the words.
+    const side = Math.min(31, Math.round(p.boxRule.padIn * 72));
+    const row = Math.min(31, Math.round(g.pitch / 2 / TWIPS_PER_POINT));
+    const edge = (name: string, space: number) =>
+      `<w:${name} w:val="single" w:sz="4" w:space="${space}" w:color="auto"/>`;
+    props.push(
+      `<w:pBdr>${edge("top", row)}${edge("left", side)}${edge("bottom", row)}${edge("right", side)}</w:pBdr>`,
+    );
+  }
   if (p.tabs?.length)
     props.push(
       `<w:tabs>${p.tabs.map((tab) => `<w:tab w:val="${tab.kind}" w:pos="${tw(tab.atIn)}"/>`).join("")}</w:tabs>`,
     );
   const before = p.spaceBeforeRows ?? g.styles.get(p.style)?.spaceBeforeRows ?? 0;
-  if (p.spaceBeforeRows !== undefined || lessBefore) {
-    props.push(`<w:spacing w:before="${Math.max(0, Math.round(before * g.pitch) - lessBefore)}"/>`);
-  }
+  const spacing: string[] = [];
+  // A paragraph that states its space after states its space before too, as
+  // the .odt must (see odt.ts).
+  if (p.spaceBeforeRows !== undefined || lessBefore || p.spaceAfterRows)
+    spacing.push(`w:before="${Math.max(0, Math.round(before * g.pitch) - lessBefore)}"`);
+  // The gap above the pair below it (docs/app/formatting/formats-and-layout.md#FMT-210).
+  if (p.spaceAfterRows)
+    spacing.push(`w:after="${Math.max(0, Math.round(p.spaceAfterRows * g.pitch) - lessAfter)}"`);
+  if (spacing.length) props.push(`<w:spacing ${spacing.join(" ")}/>`);
   if (p.inCell) props.push('<w:ind w:left="0" w:right="0"/>');
-  else if (p.indentIn) props.push(`<w:ind w:left="${tw(p.indentIn)}"/>`);
+  else if (p.indentIn || p.rightIndentIn)
+    props.push(
+      `<w:ind w:left="${tw(p.indentIn ?? 0)}"${p.rightIndentIn ? ` w:right="${tw(p.rightIndentIn)}"` : ""}/>`,
+    );
   if (p.align) props.push(`<w:jc w:val="${JC[p.align]}"/>`);
   props.push(sectPr);
   return `<w:p><w:pPr>${props.join("")}</w:pPr>${p.inlines.map(runXml).join("")}</w:p>`;
@@ -213,8 +243,14 @@ const HAIRLINE = TWIPS_PER_POINT;
  * A paragraph a point tall: somewhere to hang a section break after a table,
  * which cannot hold one, and the last thing in a body that ends on a table,
  * where a reader would otherwise add a paragraph of its own a whole line tall.
- * The paragraph after it gives the point back from its space before
- * (docs/app/formatting/formats-and-layout.md#FMT-147).
+ * The gap above the pair gives the point: the space after the paragraph above
+ * the pair, the gap paragraph between it and a pair before it, or the pair's
+ * own space before. So the gap, the pair and the hairline are as tall as the
+ * engine's gap and pair, and the hairline fits on a page the pair fills to its
+ * last row. A pair with no gap above it leaves the paragraph after the
+ * hairline to give the point back
+ * (docs/app/formatting/formats-and-layout.md#FMT-147,
+ * docs/app/formatting/formats-and-layout.md#FMT-209).
  */
 function hairline(sectPr = ""): string {
   // pPr in schema order: spacing, rPr, sectPr.
@@ -224,7 +260,21 @@ function hairline(sectPr = ""): string {
   );
 }
 
-function dualXml(d: WpDual, doc: WpDocument, g: Geometry): string {
+/**
+ * The gap between two pairs: an empty paragraph exactly that tall, less what
+ * a hairline below the second pair takes (docs/app/formatting/formats-and-layout.md#FMT-210).
+ */
+function gapXml(gap: WpGap, g: Geometry, less = 0): string {
+  // pPr in schema order: spacing, rPr.
+  const height = Math.max(1, Math.round(gap.rows * g.pitch) - less);
+  return (
+    `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${height}" w:lineRule="exact"/>` +
+    `<w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>`
+  );
+}
+
+/** A pair's row. `lessBefore` takes twips off both cells' first space before: a hairline's, below it. */
+function dualXml(d: WpDual, doc: WpDocument, g: Geometry, lessBefore = 0): string {
   const c = dualColumns(doc.spec);
   const left = tw(c.leftWidthIn + c.gutterIn);
   const right = tw(c.rightWidthIn);
@@ -237,7 +287,7 @@ function dualXml(d: WpDual, doc: WpDocument, g: Geometry): string {
     // tcPr in schema order: tcW, tcMar.
     `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>` +
     (padRight ? `<w:tcMar><w:right w:w="${padRight}" w:type="dxa"/></w:tcMar>` : "") +
-    `</w:tcPr>${paragraphs.length ? paragraphs.map((p) => paragraphXml(breakFirst(p), g)).join("") : "<w:p/>"}</w:tc>`;
+    `</w:tcPr>${paragraphs.length ? paragraphs.map((p, i) => paragraphXml(breakFirst(p), g, "", i ? 0 : lessBefore)).join("") : "<w:p/>"}</w:tc>`;
   return (
     // tblPr in schema order: tblW, tblInd, tblLayout, tblCellMar, tblLook.
     `<w:tbl><w:tblPr><w:tblW w:w="${left + right}" w:type="dxa"/>` +
@@ -393,19 +443,26 @@ function bodyXml(doc: WpDocument, g: Geometry, parts: Parts): string {
   doc.sections.forEach((section, i) => {
     const sectPr = sectPrXml(section, doc, g, parts, furnished);
     const final = i === doc.sections.length - 1;
+    // A pair that ends a section hangs a hairline below it, whose point comes
+    // out of the gap above the pair where there is one (see `hairline`).
+    const end = section.items.length - 1;
+    const from = hairlineFrom(section.items, end, g.styles, HAIRLINE / g.pitch);
     section.items.forEach((item, j) => {
       // A section's properties ride on its last paragraph; the last section's close the body.
-      const last = j === section.items.length - 1;
+      const last = j === end;
       const closes = !final && last;
       if (item.kind === "dual") {
-        out.push(dualXml(item, doc, g));
+        out.push(dualXml(item, doc, g, last && from === "pair" ? HAIRLINE : 0));
         owed = 0;
-        if (closes || (final && last)) {
+        if (last) {
           out.push(hairline(closes ? sectPr : ""));
-          owed = HAIRLINE;
+          owed = from ? 0 : HAIRLINE;
         }
+      } else if (item.kind === "gap") {
+        out.push(gapXml(item, g, j === end - 1 && from === "above" ? HAIRLINE : 0));
       } else {
-        out.push(paragraphXml(item, g, closes ? sectPr : "", owed));
+        const lessAfter = j === end - 1 && from === "above" ? HAIRLINE : 0;
+        out.push(paragraphXml(item, g, closes ? sectPr : "", owed, lessAfter));
         owed = 0;
       }
     });
@@ -419,8 +476,15 @@ function bodyXml(doc: WpDocument, g: Geometry, parts: Parts): string {
 /* The package                                                          */
 /* ------------------------------------------------------------------ */
 
-export function writeDocx(doc: WpDocument, fonts: FontFaces): Uint8Array {
+/**
+ * The package. `fonts` are the faces it embeds: a Courier Prime format's,
+ * and null for a face a document names and does not carry
+ * (docs/app/formatting/formats-and-layout.md#FMT-194).
+ */
+export function writeDocx(doc: WpDocument, fonts: FontFaces | null): Uint8Array {
   const { primary, fallback } = familyNames(doc.spec);
+  const { document: named } = faceOf(doc.spec);
+  if (named.embeds && !fonts) throw new Error("A .docx of this format needs the faces it embeds.");
   const names = new Map<StyleKey, string>(
     doc.styles.map((style) => [style.key, styleId(style.name)]),
   );
@@ -433,22 +497,24 @@ export function writeDocx(doc: WpDocument, fonts: FontFaces): Uint8Array {
   const parts = new Parts();
   const body = bodyXml(doc, g, parts);
 
-  const fontRels = FACES.map((face, i) => ({
+  const embedded = named.embeds && fonts ? fonts : null;
+  const fontRels = (embedded ? FACES : []).map((face, i) => ({
     id: `rIdFont${i + 1}`,
     face,
     target: `fonts/font${i + 1}.odttf`,
   }));
   // CT_Font in schema order: altName, family, pitch, then the embeds.
+  const kind = `<w:family w:val="${named.generic}"/><w:pitch w:val="${named.pitch}"/>`;
   const fontTable =
     `${XML_DECLARATION}<w:fonts ${NS}>` +
-    `<w:font w:name="${esc(primary)}"><w:altName w:val="${esc(fallback)}"/><w:family w:val="modern"/><w:pitch w:val="fixed"/>` +
+    `<w:font w:name="${esc(primary)}"><w:altName w:val="${esc(fallback)}"/>${kind}` +
     fontRels
       .map((rel) => `<w:${EMBED[rel.face]} r:id="${rel.id}" w:fontKey="${FONT_KEY[rel.face]}"/>`)
       .join("") +
-    `</w:font><w:font w:name="${esc(fallback)}"><w:family w:val="modern"/><w:pitch w:val="fixed"/></w:font></w:fonts>`;
+    `</w:font><w:font w:name="${esc(fallback)}">${kind}</w:font></w:fonts>`;
 
   const settings =
-    `${XML_DECLARATION}<w:settings ${NS}><w:embedTrueTypeFonts/><w:defaultTabStop w:val="${TWIPS_PER_INCH / 2}"/>` +
+    `${XML_DECLARATION}<w:settings ${NS}>${embedded ? "<w:embedTrueTypeFonts/>" : ""}<w:defaultTabStop w:val="${TWIPS_PER_INCH / 2}"/>` +
     `<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>` +
     `</w:settings>`;
 
@@ -480,7 +546,9 @@ export function writeDocx(doc: WpDocument, fonts: FontFaces): Uint8Array {
     `${XML_DECLARATION}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
     `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
     `<Default Extension="xml" ContentType="application/xml"/>` +
-    `<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>` +
+    (embedded
+      ? `<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>`
+      : "") +
     `<Override PartName="/word/document.xml" ContentType="${CT}.document.main+xml"/>` +
     `<Override PartName="/word/styles.xml" ContentType="${CT}.styles+xml"/>` +
     `<Override PartName="/word/settings.xml" ContentType="${CT}.settings+xml"/>` +
@@ -507,16 +575,20 @@ export function writeDocx(doc: WpDocument, fonts: FontFaces): Uint8Array {
     { path: "word/styles.xml", data: stylesXml(doc, g) },
     { path: "word/settings.xml", data: settings },
     { path: "word/fontTable.xml", data: fontTable },
-    {
-      path: "word/_rels/fontTable.xml.rels",
-      data: relsXml(
-        fontRels.map((rel) => ({ id: rel.id, type: `${REL}/font`, target: rel.target })),
-      ),
-    },
-    ...fontRels.map((rel) => ({
-      path: `word/${rel.target}`,
-      data: obfuscateFont(fonts[rel.face], FONT_KEY[rel.face]),
-    })),
+    ...(embedded
+      ? [
+          {
+            path: "word/_rels/fontTable.xml.rels",
+            data: relsXml(
+              fontRels.map((rel) => ({ id: rel.id, type: `${REL}/font`, target: rel.target })),
+            ),
+          },
+          ...fontRels.map((rel) => ({
+            path: `word/${rel.target}`,
+            data: obfuscateFont(embedded[rel.face], FONT_KEY[rel.face]),
+          })),
+        ]
+      : []),
     ...parts.entries,
     { path: "docProps/core.xml", data: core },
     { path: "docProps/app.xml", data: app },

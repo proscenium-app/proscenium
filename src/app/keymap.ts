@@ -57,6 +57,39 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: "⌘B", what: "Bold", group: "Emphasis", owner: "editor", binding: "Mod-b" },
   { keys: "⌘I", what: "Italic", group: "Emphasis", owner: "editor", binding: "Mod-i" },
   { keys: "⌘U", what: "Underline", group: "Emphasis", owner: "editor", binding: "Mod-u" },
+  // A page before or after the script (docs/app/formatting/formats-and-layout.md#FMT-215).
+  {
+    keys: "⌘L",
+    what: "Align Left, on a page",
+    group: "Emphasis",
+    owner: "editor",
+    binding: "Mod-l",
+  },
+  { keys: "⌘E", what: "Center, on a page", group: "Emphasis", owner: "editor", binding: "Mod-e" },
+  {
+    keys: "⌘R",
+    what: "Align Right, on a page",
+    group: "Emphasis",
+    owner: "editor",
+    binding: "Mod-r",
+  },
+  // A document's, from its bar too (docs/app/organizing/workspace-model.md#WORK-101).
+  {
+    keys: "⌘K",
+    what: "Link…, in a document",
+    group: "Emphasis",
+    owner: "editor",
+    binding: "Mod-k",
+  },
+  {
+    // In a checklist ⌘⏎ ticks the item at the caret (src/markdown/checklist.ts),
+    // which elsewhere in the script is the Page Break above.
+    keys: "⌘⇧9 / ⌘⏎",
+    what: "Checklist, in a document, and tick or untick its item",
+    group: "Emphasis",
+    owner: "editor",
+    binding: "Mod-Shift-9",
+  },
 
   { keys: "⌘F", what: "Find", group: "Navigation", owner: "app" },
   { keys: "⌘⌥F", what: "Find and Replace", group: "Navigation", owner: "app" },

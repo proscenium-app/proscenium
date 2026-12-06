@@ -156,6 +156,12 @@ export function speechCuesPlugin(): Plugin {
       for (const tr of transactions) changes.appendMapping(tr.mapping);
       const { schema } = newState;
       const tr = newState.tr;
+      // A caret in a parenthetical given its brackets stays among its words,
+      // where it was: mapped, it went after the `)` written at its end, and
+      // the next word typed landed outside them
+      // (docs/app/writing/editor-ux.md#EDIT-223).
+      const head = newState.selection.empty ? newState.selection.head : null;
+      let caret: { at: number; steps: number } | null = null;
       // From the bottom up, so each run's positions stand while it is changed.
       for (const run of [...runs].reverse()) {
         const speaker = speakerOf(run, oldState.doc, newState.doc, changes);
@@ -175,9 +181,16 @@ export function speechCuesPlugin(): Plugin {
           if (node.type.name === "parenthetical") {
             tr.insertText(")", pos + 1 + node.content.size);
             tr.insertText("(", pos + 1);
+            if (head !== null && head > pos && head <= pos + 1 + node.content.size) {
+              caret = { at: head + 1, steps: tr.steps.length };
+            }
           }
           tr.setNodeMarkup(pos, schema.nodes.action);
         }
+      }
+      if (caret) {
+        const at = tr.mapping.slice(caret.steps).map(caret.at, -1);
+        tr.setSelection(TextSelection.create(tr.doc, at));
       }
       return tr.docChanged ? tr : null;
     },

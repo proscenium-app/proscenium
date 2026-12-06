@@ -25,8 +25,8 @@
       - button "Actions for “The Undertow”"
     - group "Scenes in The Undertow":
       - treeitem "INT. PIER - DAWN 1" [level=2] [selected]
-    - treeitem "Characters" [expanded] [level=1]
-    - group "Characters": Empty
+    - treeitem "Character Notes" [expanded] [level=1]
+    - group "Character Notes": Empty
     - treeitem "Notes" [expanded] [level=1]
     - group "Notes": Empty
     - treeitem "Originals ●" [expanded] [level=1]
@@ -55,7 +55,15 @@
   - button "Open as a pane"
   - text: Scene 1
   - heading "INT. PIER - DAWN" [level=2]
-  - text: Page 1 · 1 page · 1 speech Summary · not printed
+  - text: Page 1 · 1 page · 1 speech
+  - region "Running time":
+    - text: Running time
+    - term: This scene
+    - definition: under a minute
+    - term: The play
+    - definition: under a minute
+    - button "How it’s worked out"
+  - text: Summary · not printed
   - textbox "Summary"
   - text: Color
   - radiogroup "Scene color":
@@ -74,6 +82,7 @@
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "<plays>\\The Undertow"
+  - 'button "Running time: under a minute"': under a minute
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%

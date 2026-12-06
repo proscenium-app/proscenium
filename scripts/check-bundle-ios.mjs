@@ -35,6 +35,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sdkProblems } from "./ios-xcode.mjs";
+import { machoImages, FILE as NAMES_FILE, tableProblem } from "./name-table.mjs";
 
 const run = (cmd, argv) =>
   execFileSync(cmd, argv, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -299,6 +300,15 @@ export function checkIpad({
           `what it collects declared (${(manifest.NSPrivacyCollectedDataTypes ?? []).length} types)`,
         );
     }
+
+    // 5a. The name table beside the executable, which names the app's own
+    // frames with their lines (scripts/name-table.mjs).
+    const table = join(app, NAMES_FILE);
+    const named = existsSync(table)
+      ? tableProblem(readFileSync(table), machoImages(readFileSync(exe)))
+      : `no ${NAMES_FILE} beside the executable: the app would name no frame of its own`;
+    if (named) failures.push(named);
+    else passed.push("its own frames named");
 
     // 6. The signature and the profile.
     const signed = spawnSync("codesign", ["--verify", "--strict", "--deep", app], {

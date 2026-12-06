@@ -16,7 +16,8 @@ class MenuItemArgs: Decodable {
 
 class MenuSpecArgs: Decodable {
   let title: String
-  /// The system's own menu the items go into, or none for one of the app's.
+  /// The system's own menu the items go into, `find` for one of the app's
+  /// inside Edit, or none for one of the app's.
   let system: String?
   let items: [MenuItemArgs]
 }
@@ -140,14 +141,28 @@ final class MainMenu {
     if request.log { log(builder, "as the system gives it") }
     builder.remove(menu: .spelling)
     // A document's Open… and Open Recent, which iPadOS offers an app that
-    // declares document types: the app opens a Plays folder, by Open Vault…,
-    // which takes ⌘O. Beside the system's ⌘O, iPadOS dropped the File menu's
-    // group that holds Open Vault… whole.
+    // declares document types: the app opens a Plays folder, by Open Plays
+    // Folder…, which takes ⌘O. Beside the system's ⌘O, iPadOS dropped the File
+    // menu's group that holds Open Plays Folder… whole.
     builder.remove(menu: .open)
     builder.remove(menu: .openRecent)
     var previous: UIMenu.Identifier?
     for menu in request.menus {
       let groups = Self.groups(menu)
+      if menu.system == "find" {
+        // Find, a menu of the app's own inside Edit, after Select All: where
+        // iPadOS keeps its own Find, which the configuration removes, and a
+        // Mac's Edit has it. The menus after it still follow Edit.
+        if !groups.isEmpty, builder.menu(for: .edit) != nil {
+          let find = UIMenu(title: menu.title, identifier: own(menu.title), children: groups)
+          if builder.menu(for: .standardEdit) != nil {
+            builder.insertSibling(find, afterMenu: .standardEdit)
+          } else {
+            builder.insertChild(find, atEndOfMenu: .edit)
+          }
+        }
+        continue
+      }
       let system = menu.system.flatMap(Self.systemMenu)
       if system == .application {
         if !groups.isEmpty, builder.menu(for: .application) != nil {

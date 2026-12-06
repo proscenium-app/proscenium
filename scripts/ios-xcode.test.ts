@@ -152,7 +152,7 @@ describe("the iPad's commands go through it", () => {
 
   test("the release's build and its export, and never its upload", () => {
     const release = source("release-ios.mjs");
-    expect(release).toContain("{ cwd: ROOT, env: iosEnv() }");
+    expect(release).toContain("{ cwd: ROOT, env: iosEnv({ ...process.env, ...IOS_SYMBOLS_ENV }) }");
     expect(release).toContain(
       "{ env: iosEnv({ ...process.env, PATH: systemToolsFirst(process.env.PATH) }) }",
     );

@@ -335,6 +335,16 @@ release, or a beta its track has published, whose usage counts record the track
 carry its whole version as their release, so the two are counted apart
 (docs/engineering/services-and-feedback.md#SERV-272).
 
+The same route takes a handled error's report
+(docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8): no `level`, which
+Sentry reads as error, one or two exceptions (the native failure's, then the
+page's), tags whose every value is on a list in `error-vocabulary.json` or the
+usage table's error codes, a title line that only repeats the tags, a
+fingerprint of the code, and a trail of breadcrumbs dated the report's day.
+The app's Rust and its page read the same vocabulary file, and the fixtures in
+`test/fixtures/error*.envelope` are written by the app's own envelope test. A
+report off its lists is refused as `context` or `trail`.
+
 The adapter uses a TLS socket to an exact Sentry ingest hostname and an
 explicit HTTP header set. Starting `fetch` with fresh headers alone does not
 prove visitor-address removal: Cloudflare can add them. Tests inspect every

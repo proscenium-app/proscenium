@@ -170,8 +170,12 @@ describe("a new or changed check is proven before it lands", () => {
         join(top, "scripts", "pages-sample.mjs"),
         'import { zip } from "zip-stand-in";\nexport const sample = zip;\n',
       );
+      // And main's copy brings every module of its own the checks import, not
+      // a list of them: a landing once added word-samples.mjs to the checks'
+      // imports, and every batch after it that changed a check was refused.
+      writeFileSync(join(top, "scripts", "word-samples.mjs"), "export const words = 1;\n");
       const checks = (body: string) =>
-        `import { sample } from "./pages-sample.mjs";\nexport function smokeChecks() { return [{ name: "one", async run(page) { sample(); ${body} } }]; }\n`;
+        `import { sample } from "./pages-sample.mjs";\nimport { words } from "./word-samples.mjs";\nexport function smokeChecks() { return [{ name: "one", async run(page) { sample(words); ${body} } }]; }\n`;
       writeFileSync(join(top, "scripts", "smoke-checks.mjs"), checks("await page.a();"));
       writeFileSync(join(top, "scripts", "aria", "one.yml"), "- button\n");
       git(["init", "-q", "-b", "main"]);

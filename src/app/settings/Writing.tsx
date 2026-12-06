@@ -77,7 +77,8 @@ function CommentName() {
 }
 
 export function Writing() {
-  const { runningTimeStrip, scenePlaceMarker, spellcheck, learnedWords, autoCaps } = useSettings();
+  const { runningTimeStrip, scenePlaceMarker, runningTime, spellcheck, learnedWords, autoCaps } =
+    useSettings();
   const { machine, system } = systemWords();
   const documentsChecked = systemSpelling();
   const [newWord, setNewWord] = useState("");
@@ -142,6 +143,15 @@ export function Writing() {
               ? "A line on the strip shows how far through the scene on screen you are."
               : "A line on the strip shows how far through the scene on screen you are. Turn on the scene navigation strip to use it."
           }
+        />
+        {/* docs/app/preferences-and-help/settings.md#SET-47: the running time
+            from the words, wherever it is said. */}
+        <SwitchRow
+          label="Show running time"
+          tutorial="running-time-setting"
+          on={runningTime}
+          onChange={(on) => updateSettings({ runningTime: on })}
+          note="How long the play and each scene run, worked out from the words: in the status bar, the Scene tab and Export."
         />
         {/* docs/app/writing/editor-ux.md#EDIT-54: auto-caps, and with it the
             names in the directions (docs/app/writing/editor-ux.md#EDIT-202). */}

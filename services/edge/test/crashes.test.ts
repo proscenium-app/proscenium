@@ -74,6 +74,23 @@ test("the real Rust SDK fixture is accepted; native protocol defaults are accept
   });
   expect(() => parse(native)).not.toThrow();
 });
+test("a page frame may say its bundle file by number, never by name; a native frame says none (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-68)", () => {
+  const page = (pkg: unknown) =>
+    altered((e) => {
+      e.exception.values[0].stacktrace.frames[0].package = pkg;
+    });
+  for (const ok of ["1", "48213", "65535"]) expect(() => parse(page(ok))).not.toThrow();
+  for (const bad of ["0", "65536", "012", "index-a.js", "/Users/a", 48213, ""])
+    expect(() => parse(page(bad))).toThrow();
+  const native = altered((e) => {
+    delete e.platform;
+    e.exception.values[0].type = "RustPanic";
+    e.exception.values[0].stacktrace.frames = [
+      { module: "native", function: "proscenium_lib::vault::save", lineno: 12, package: "7" },
+    ];
+  });
+  expect(() => parse(native)).toThrow();
+});
 test("every message, path, dump, identity, source or metadata extension is refused", () => {
   for (const key of [
     "message",

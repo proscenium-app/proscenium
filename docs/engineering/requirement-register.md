@@ -5,17 +5,18 @@ Initial allocation: 2026-09-21. Every integer in each inclusive range is permane
 | Prefix | First | Last |
 |---|---:|---:|
 | A11Y | 1 | 21 |
-| COMM | 1 | 79 |
-| EDIT | 1 | 221 |
-| FMT | 1 | 185 |
-| IMPT | 1 | 103 |
+| COMM | 1 | 81 |
+| EDIT | 1 | 226 |
+| FMT | 1 | 226 |
+| IMPT | 1 | 115 |
+| NAMES | 1 | 6 |
 | PLAT | 1 | 80 |
 | PRIV | 1 | 85 |
 | PROD | 1 | 30 |
 | REL | 1 | 128 |
 | SERV | 1 | 288 |
-| SET | 1 | 44 |
-| STOR | 1 | 208 |
+| SET | 1 | 48 |
+| STOR | 1 | 214 |
 | TUT | 1 | 10 |
-| UI | 1 | 65 |
-| WORK | 1 | 96 |
+| UI | 1 | 74 |
+| WORK | 1 | 109 |

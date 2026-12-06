@@ -22,7 +22,8 @@
  */
 import type { Doc } from "../fountain";
 import { elementLabel } from "../editor/ElementBar";
-import { EXAMPLE, type Task } from "./lessons";
+import { sheetList } from "../pdf/anonymous";
+import { EXAMPLE, SUBMISSION_FORMAT, type Task } from "./lessons";
 
 export interface Block {
   type: string;
@@ -43,7 +44,11 @@ export interface UiFacts {
   menu: string[];
   /** The editor's own element menu (Return or Tab on an empty line). */
   elementMenu: boolean;
-  sheet: "export" | "other" | null;
+  /**
+   * The sheet on top: the Export screen, the format editor, the format
+   * editor's alert offering Duplicate, or one no lesson uses.
+   */
+  sheet: "export" | "format" | "duplicate" | "other" | null;
   /** The `data-tutorial` id around the focused control, and what it holds. */
   focus: string | null;
   focusText: string;
@@ -55,13 +60,21 @@ export interface Facts {
   script: ScriptFacts;
   /** What the focused pane shows; null for a document. */
   view: string | null;
+  /** The script drawn as pages, where the pages before it are. */
+  paginated: boolean;
   saved: boolean;
   /** A save was refused or is waiting on a decision. */
   unsaved: boolean;
   format: string;
+  /** The play's format, as its menus name it, and whether it is one the app carries. */
+  formatName: string;
+  formatBuiltIn: boolean;
   cards: { id: string; heading: string; synopsis: string }[];
-  /** The pages before the script: the Characters page's words, the names pages list, how many pages. */
-  front: { charactersPage: string; characters: string[]; pages: number };
+  /**
+   * The pages before the script: the Characters page's words, the names pages
+   * list, how many pages, and the title page's byline.
+   */
+  front: { charactersPage: string; characters: string[]; pages: number; author: string };
   documents: string[];
   /** The document open in the focused pane. */
   material: { id: string; name: string; text: string; tags: string[] } | null;
@@ -71,6 +84,12 @@ export interface Facts {
     rangeError: boolean;
     opening: boolean;
     preview: boolean;
+    /** Anonymous copy is ticked, and the sheets still naming the writer when it is. */
+    anonymous: boolean;
+    naming: string[];
+    /** What the export writes, by its extension, and the name the Save window will suggest. */
+    fileType: string;
+    fileName: string;
   };
   ui: UiFacts;
 }
@@ -88,6 +107,7 @@ export interface Baseline {
   charactersPage: string;
   characters: number;
   pages: number;
+  author: string;
   documents: number;
   material: { id: string; name: string; text: string; tags: number } | null;
 }
@@ -124,6 +144,8 @@ export interface Cue {
   back?: boolean;
   /** A script line to light as well, when the target is elsewhere (the line a menu will change). */
   line?: number;
+  /** The target is in the sheet on top, though the step happens elsewhere: the card goes into that sheet. */
+  sheet?: boolean;
 }
 
 // --- reading the play ------------------------------------------------------------
@@ -176,6 +198,7 @@ export function measure(f: Facts): Baseline {
     charactersPage: f.front.charactersPage,
     characters: named(f.front.characters),
     pages: f.front.pages,
+    author: f.front.author,
     documents: f.documents.length,
     material: f.material && {
       id: f.material.id,
@@ -423,6 +446,26 @@ const backTo = (view: string, name: string): Cue => ({
   ...todo(["Choose ", { ui: name }, " to come back to this step."], { kind: "view", view }),
   back: true,
 });
+
+/** The Dramatists Guild's modern layout, in either face the app carries it in. */
+const submissionFormat = (id: string) =>
+  id === SUBMISSION_FORMAT || id === `${SUBMISSION_FORMAT}-times`;
+/** The same layout in Times New Roman, as the menu names it (formats/dg-modern-times.json). */
+const TIMES_NAME = "Dramatists Guild — Modern (Times New Roman)";
+/** Back to the Export screen, for a step that happens there. */
+const backToExport = (anonymous: boolean): Cue => ({
+  ...openDocumentMenu(anonymous ? "Export Anonymous Copy…" : "Export PDF…"),
+  back: true,
+});
+const FILE_TYPE: Record<string, string> = {
+  pdf: "PDF",
+  docx: ".docx",
+  odt: ".odt",
+  rtf: ".rtf",
+  fountain: ".fountain",
+  zip: "Play (.zip)",
+};
+const WORD_PROCESSOR = new Set(["docx", "odt", "rtf"]);
 
 export function coach(task: Task, f: Facts, b: Baseline): Cue {
   const s = f.script;
@@ -690,6 +733,196 @@ export function coach(task: Task, f: Facts, b: Baseline): Cue {
             id: "export-preview",
           })
         : todo(["Choose at least one page to see it here."], { kind: "ui", id: "export-range" });
+
+    case "theatre-format":
+      // Either Dramatists Guild — Modern, in Courier or in Times New Roman, or
+      // another built-in the writer chose here.
+      if (f.formatBuiltIn && (submissionFormat(f.format) || f.format !== b.format))
+        return done(
+          submissionFormat(f.format)
+            ? [
+                { ui: f.formatName },
+                " is the layout most theatres in the United States ask for. The words didn't change.",
+              ]
+            : [{ ui: f.formatName }, " is a layout theatres ask for too. The words didn't change."],
+        );
+      if (f.ui.menu.includes(`format:${SUBMISSION_FORMAT}`))
+        return todo(
+          [
+            "Choose ",
+            { ui: "Dramatists Guild — Modern" },
+            ". If the theatre asks for Times New Roman, choose ",
+            { ui: TIMES_NAME },
+            ".",
+          ],
+          { kind: "menu", id: `format:${SUBMISSION_FORMAT}` },
+        );
+      return todo(
+        [
+          "Open this menu — the play's name — and choose ",
+          { ui: "Dramatists Guild — Modern" },
+          ", or ",
+          { ui: TIMES_NAME },
+          " if the theatre asks for Times New Roman.",
+        ],
+        { kind: "ui", id: "document-menu" },
+      );
+    case "format-editor":
+      if (f.ui.sheet === "format" || f.ui.sheet === "duplicate")
+        return done(["Every setting of the play's format, with its pages beside them."]);
+      if (f.ui.menu.includes("edit-format")) return menuCue("edit-format", "Edit Script Format…");
+      return openDocumentMenu("Edit Script Format…");
+    case "format-copy": {
+      if (f.format !== b.format && !f.formatBuiltIn)
+        return done([
+          "This play uses your copy now: ",
+          { ui: f.formatName },
+          ". The format it came from is as it was.",
+        ]);
+      if (f.ui.sheet === "duplicate")
+        return todo(
+          ["Choose ", { ui: "Duplicate" }, ". Your copy keeps the change, and this play uses it."],
+          { kind: "ui", id: "format-duplicate" },
+        );
+      if (f.ui.sheet !== "format")
+        return { ...openDocumentMenu("Edit Script Format…"), back: true };
+      if (!f.formatBuiltIn)
+        return todo(
+          [
+            "This format is your own, so a change is saved to it. Choose ",
+            { ui: "Close" },
+            ", then a built-in format such as ",
+            { ui: "Dramatists Guild — Modern" },
+            ".",
+          ],
+          { kind: "ui", id: "format-close" },
+        );
+      if (f.ui.focus === "format-margin-left")
+        return todo(["Type ", { type: EXAMPLE.margin }, ", then press ", RETURN, "."], {
+          kind: "ui",
+          id: "format-margin-left",
+        });
+      return todo(
+        [
+          "Many theatres ask for one-inch margins. Type ",
+          { type: EXAMPLE.margin },
+          " in ",
+          { ui: "Left margin" },
+          " and press ",
+          RETURN,
+          ".",
+        ],
+        { kind: "ui", id: "format-margin-left" },
+      );
+    }
+    case "title-author": {
+      const author = f.front.author.trim();
+      if (author)
+        return done([
+          { type: author },
+          " is on the title page. The next lesson sends a copy out without it.",
+        ]);
+      if (f.ui.sheet === "format")
+        return todo(
+          ["Choose ", { ui: "Close" }, " to go back to the play."],
+          { kind: "ui", id: "format-close" },
+          { sheet: true },
+        );
+      if (f.view !== "script")
+        return todo(["Choose ", { ui: "Script" }, ", where the pages print."], {
+          kind: "view",
+          view: "script",
+        });
+      // Page view is the writer's own setting, and a step moved on to is not
+      // set up: the title page is drawn in page view alone.
+      if (!f.paginated)
+        return f.ui.menu.includes("page-view")
+          ? menuCue("page-view", "Page View")
+          : openDocumentMenu("Page View");
+      if (f.ui.focus === "field-author")
+        return words(f.ui.focusText)
+          ? todo(["Choose ", { ui: "Done" }, " to keep it."], { kind: "ui", id: "page-done" })
+          : todo(["Type your name — or try ", { type: EXAMPLE.author }, "."], {
+              kind: "ui",
+              id: "field-author",
+            });
+      if (f.ui.focus === "title-page" || f.ui.focus?.startsWith("field-"))
+        return todo(["Click ", { ui: "Author's name" }, " and type yours."], {
+          kind: "ui",
+          id: "field-author",
+        });
+      return todo(["Click ", { ui: "Author's name" }, " on the title page."], {
+        kind: "ui",
+        id: "title-page",
+      });
+    }
+
+    case "anonymous":
+      if (f.export.open && f.export.anonymous)
+        return done(["This copy leaves your name out. The play keeps it."], {
+          kind: "ui",
+          id: "export-anonymous",
+        });
+      if (f.export.open)
+        return todo(["Tick ", { ui: "Anonymous copy" }, "."], {
+          kind: "ui",
+          id: "export-anonymous",
+        });
+      if (f.ui.menu.includes("export-anonymous"))
+        return menuCue("export-anonymous", "Export Anonymous Copy…");
+      return openDocumentMenu("Export Anonymous Copy…");
+    case "anonymous-check":
+      if (!f.export.open) return backToExport(true);
+      if (!f.export.anonymous)
+        return todo(["Tick ", { ui: "Anonymous copy" }, " first."], {
+          kind: "ui",
+          id: "export-anonymous",
+        });
+      return done(
+        f.export.naming.length
+          ? [
+              "Your name is still on ",
+              sheetList(f.export.naming),
+              ". The copy can't tell which of your words to cut, so it says where they are.",
+            ]
+          : [
+              "No name on the title page now, and none in the file. The title, the cast and the notes stay.",
+            ],
+        // The preview is what is checked; beside it the card leaves the
+        // options it lists in view.
+        { kind: "ui", id: "export-preview" },
+      );
+    case "export-type":
+      if (!f.export.open) return backToExport(true);
+      return done(
+        f.export.fileType === "pdf"
+          ? [
+              "Most theatres ask for a PDF. For one that asks for a .docx, choose ",
+              { ui: ".docx" },
+              " in ",
+              { ui: "File type" },
+              ".",
+            ]
+          : [
+              "This copy is a ",
+              { ui: FILE_TYPE[f.export.fileType] ?? f.export.fileType },
+              WORD_PROCESSOR.has(f.export.fileType)
+                ? " now. A word processor sets its own page breaks."
+                : " now.",
+            ],
+        { kind: "ui", id: "export-type" },
+      );
+    case "export-name":
+      if (!f.export.open) return backToExport(true);
+      return done(
+        [
+          ...(f.export.fileName
+            ? ["The Save window will suggest “", { type: f.export.fileName }, "”. "]
+            : []),
+          "If the theatre names the file it wants, type that name there. You can finish here: nothing is saved.",
+        ],
+        { kind: "ui", id: "export-go" },
+      );
   }
 }
 /** Plain text of a cue, for the announcer and for tests. */

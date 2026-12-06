@@ -112,7 +112,11 @@ export const UNIVERSAL_FIELDS: FieldSpec[] = [
 export const SCHEMAS: MaterialSchema[] = [
   {
     type: "character",
-    dir: "Characters",
+    // A new play's folder of sheets (docs/app/organizing/workspace-model.md#WORK-84).
+    // Not "Characters": a new play's binder already has a Characters page
+    // above the script, and a writer looking for that page pressed a folder
+    // of the same name and found it empty.
+    dir: "Character Notes",
     purpose: "One person in the play — what they want, what stops them, how they sound.",
     frontMatter: [
       { key: "aka", hint: "Other names they go by, comma-separated." },
@@ -168,6 +172,14 @@ export function schemaFor(type: string | null | undefined): MaterialSchema | nul
 export function defaultDirFor(type: string | null | undefined): string {
   return schemaFor(type)?.dir ?? "Notes";
 }
+
+/**
+ * The folders a character sheet is filed in, at the top of a play
+ * (docs/app/keeping-work/storage-and-file-format.md#STOR-213): Character
+ * Notes, a new play's, and Characters, every play's before it. A sheet in
+ * either is the character's; neither name is renamed in a writer's play.
+ */
+export const CHARACTER_FOLDERS: readonly string[] = [defaultDirFor("character"), "Characters"];
 
 /** The fence that marks an app-maintained section body (docs/app/organizing/workspace-model.md#WORK-D106). */
 export const MANAGED_MARK =

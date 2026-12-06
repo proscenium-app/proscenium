@@ -43,6 +43,7 @@
   - list
 - contentinfo:
   - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%

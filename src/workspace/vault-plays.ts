@@ -27,9 +27,10 @@ import {
   type BinderItem,
   type PlayFile,
 } from "./play-file";
-import { startingBinder } from "./play-shape";
+import { startingBinder, starterFountain, type PlayShape } from "./play-shape";
 import { SIDE_NAME } from "./front-folder";
-import { CHARACTERS_PAGE_FILE, TITLE_PAGE_FILE } from "../layout/page-files";
+import { TITLE_PAGE_FILE } from "../layout/page-files";
+import { scaffoldById } from "../layout/scaffolds";
 import type { FolderOfPlays } from "./plays-folder";
 import { ulid } from "../storage/ulid";
 import type { KeptFile } from "../storage/import-bytes";
@@ -37,6 +38,7 @@ import type { KeptFile } from "../storage/import-bytes";
 // the app's one version (`bun run version`), not a literal: it said 1.0.0 while
 // the app was 0.1.0, and a 0.9 release candidate would have claimed 1.0.
 import { version as APP_VERSION } from "../../package.json";
+import { swallowed } from "../diagnostics/report";
 
 /** One play discovered in the Plays folder. */
 export interface VaultPlay {
@@ -66,6 +68,13 @@ export interface VaultPlay {
   format?: string;
   /** Extension-discovered plays remain visible when their metadata needs repair. */
   problem?: "malformed" | "unreadable" | "absent";
+  /**
+   * Its play file is with its sync service, not on this computer: the system
+   * sent it to the cloud to save space. Listed by its folder's name without
+   * reading it, so the Plays screen never waits for it; its details come
+   * down with it (docs/app/keeping-work/storage-and-file-format.md#STOR-209).
+   */
+  away?: boolean;
 }
 
 /** The first script item in binder order. */
@@ -105,7 +114,8 @@ async function scriptMtime(dir: string, scriptRel: string): Promise<string | nul
     );
     const entry = entries.find((e) => e.name === actual);
     return entry?.modifiedMs ? new Date(entry.modifiedMs).toISOString() : null;
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null; // docs/app/keeping-work/storage-and-file-format.md#STOR-107 — a dashboard column never breaks discovery
   }
 }
@@ -118,9 +128,16 @@ async function scriptMtime(dir: string, scriptRel: string): Promise<string | nul
 async function peekPlay(dir: string): Promise<VaultPlay | null> {
   try {
     const name = dir.slice(dir.lastIndexOf("/") + 1);
-    const names = (await vault.list(dir)).filter((e) => !e.isDir).map((e) => e.name);
-    const file = choosePlayFile(name, names);
+    const files = (await vault.list(dir)).filter((e) => !e.isDir);
+    const file = choosePlayFile(
+      name,
+      files.map((e) => e.name),
+    );
     if (!file) return null;
+    // Read, it would wait for iCloud, and the screen with it.
+    if (files.find((e) => e.name === file)?.onlineOnly) {
+      return { dir, title: name, id: dir, file, away: true };
+    }
 
     const loaded = await readPlayFile(dir + "/" + file);
     if (loaded.status !== "valid" && loaded.status !== "unsupported") {
@@ -145,7 +162,8 @@ async function peekPlay(dir: string): Promise<VaultPlay | null> {
       ...(script?.path ? { script: `${dir}/${script.path}` } : {}),
       ...(fileTime ? { scriptModified: fileTime } : {}),
     };
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null; // docs/app/keeping-work/storage-and-file-format.md#STOR-107 — a malformed play file never breaks discovery
   }
 }
@@ -201,7 +219,8 @@ export async function discoverPlaysBelow(most: number = LOOK_BELOW): Promise<Fol
   let children: VaultEntry[];
   try {
     children = foldersIn(await vault.list(""));
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return [];
   }
   // One listing each, as many as the budget allows, to see how many folders
@@ -212,7 +231,8 @@ export async function discoverPlaysBelow(most: number = LOOK_BELOW): Promise<Fol
     looked.map(async (child) => {
       try {
         return { dir: child.name, folders: foldersIn(await vault.list(child.name)) };
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return { dir: child.name, folders: [] };
       }
     }),
@@ -259,32 +279,34 @@ export async function updatePlayMeta(
     }
     const out = await vault.write(rel, serializePlay(play), hash);
     return out.status === "ok";
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return false;
   }
-}
-
-function starterFountain(title: string): string {
-  return `Title: ${title}\nCredit: a play by\n\n# ACT ONE\n\n## Scene 1\n\nA bare stage.\n`;
 }
 
 /**
  * Write a whole play into `dir` (a child of the open Plays folder).
  *
  * **A new play is four files** (docs/app/keeping-work/storage-and-file-format.md#STOR-D3): the script, its title page, its
- * Characters page and the play file. No other directory is scaffolded — the binder shows Characters
- * and Notes so the writer can see where things go, and each directory is
- * created when its first file lands. Nothing hidden, no `.gitkeep`, nothing
+ * Characters & Setting page and the play file. No other directory is scaffolded — the binder shows
+ * Character Notes and Notes so the writer can see where things go, and each
+ * directory is created when its first file lands. Nothing hidden, no `.gitkeep`, nothing
  * the writer did not ask for (docs/app/keeping-work/storage-and-file-format.md#STOR-111).
  *
- * A play begun blank starts with its title page and its Characters page as
- * pages of their own, in a Front Matter folder above the script
+ * A play begun blank starts with its title page and its Characters & Setting
+ * page (the page most submissions ask for: who is in it, then where and when)
+ * as pages of their own, in a Front Matter folder above the script
  * (docs/app/keeping-work/storage-and-file-format.md#STOR-195), so the binder
  * lists the play's pages from its first minute and each is a file before any
  * word is written on it. Either can be moved to the Trash, as any page can
  * (docs/app/formatting/formats-and-layout.md#FMT-183). A play begun from a script the writer has (an
  * import, the sample, a practice play) keeps the pages that script's title
  * page says, as they are, until one is edited.
+ *
+ * A play begun blank is in acts and scenes or one continuous play, as the
+ * writer chose when they named it (`shape`,
+ * docs/app/organizing/workspace-model.md#WORK-109).
  *
  * The play file is written LAST, because it is the discovery signal: a
  * half-scaffolded directory must never list as a play.
@@ -302,6 +324,8 @@ export async function scaffoldPlayAt(
    */
   status: string | null = DEFAULT_PLAY_STATUSES[0],
   original?: KeptFile,
+  /** How a play begun blank begins: in acts and scenes, or as one continuous play. */
+  shape: PlayShape = "acts",
 ): Promise<{ scriptPath: string; playPath: string }> {
   const at = (p: string) => (dir ? `${dir}/${p}` : p);
   const scriptId = ulid();
@@ -309,8 +333,9 @@ export async function scaffoldPlayAt(
 
   // Created, never written over: a name that turned out to be taken leaves
   // whatever is there untouched and fails the scaffold instead.
-  await vault.create(at(scriptRel), script ?? starterFountain(title));
-  // A play begun blank starts with its title page and its Characters page.
+  await vault.create(at(scriptRel), script ?? starterFountain(title, shape));
+  // A play begun blank starts with its title page and its Characters & Setting page.
+  const cast = scaffoldById("characters-setting")!;
   const pages =
     script === undefined
       ? {
@@ -318,7 +343,11 @@ export async function scaffoldPlayAt(
           dir: SIDE_NAME.front,
           files: [
             { id: ulid(), path: `${SIDE_NAME.front}/Title Page.md`, text: TITLE_PAGE_FILE },
-            { id: ulid(), path: `${SIDE_NAME.front}/Characters.md`, text: CHARACTERS_PAGE_FILE },
+            {
+              id: ulid(),
+              path: `${SIDE_NAME.front}/${fileName(cast.name)}.md`,
+              text: cast.text({ speakers: [] }),
+            },
           ],
         }
       : null;
@@ -392,11 +421,21 @@ export async function scaffoldPlayInVault(
   format?: string,
   status?: string | null,
   original?: KeptFile,
+  shape?: PlayShape,
 ): Promise<{ dir: string; script: string }> {
   const wanted = fileName(title.trim() || "Untitled Play");
   const taken = (await vault.list("")).map((e) => e.name);
   const dir = uniqueFileName(wanted, taken);
-  const { scriptPath } = await scaffoldPlayAt(dir, dir, nowIso, script, format, status, original);
+  const { scriptPath } = await scaffoldPlayAt(
+    dir,
+    dir,
+    nowIso,
+    script,
+    format,
+    status,
+    original,
+    shape,
+  );
   return { dir, script: scriptPath };
 }
 

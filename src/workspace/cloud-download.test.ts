@@ -105,7 +105,9 @@ describe("the app asks iCloud for the open folder itself", () => {
     const t = downloader([waiting(3), waiting(2), waiting(1), waiting(0)]);
     t.d.nudge();
     await settle();
-    expect(t.states).toEqual([{ downloading: true, slow: false, looking: false }]);
+    expect(t.states).toEqual([
+      { downloading: true, slow: false, looking: false, pending: [], seen: [] },
+    ]);
     expect(t.arrived()).toBe(0);
 
     await t.advance(CLOUD_FAST_MS);
@@ -149,9 +151,17 @@ describe("the app asks iCloud for the open folder itself", () => {
     t.d.nudge();
     await settle();
     await t.advance(CLOUD_SLOW_AFTER_MS - CLOUD_FAST_MS);
-    expect(t.states).toEqual([{ downloading: true, slow: false, looking: false }]);
+    expect(t.states).toEqual([
+      { downloading: true, slow: false, looking: false, pending: [], seen: [] },
+    ]);
     await t.advance(CLOUD_FAST_MS);
-    expect(latest(t.states)).toEqual({ downloading: true, slow: true, looking: false });
+    expect(latest(t.states)).toEqual({
+      downloading: true,
+      slow: true,
+      looking: false,
+      pending: [],
+      seen: [],
+    });
     const before = t.asked();
     await t.advance(CLOUD_SLOW_MS - 1);
     expect(t.asked()).toBe(before);
@@ -168,11 +178,23 @@ describe("the app asks iCloud for the open folder itself", () => {
     t.d.nudge();
     await settle();
     await t.advance(CLOUD_SLOW_AFTER_MS);
-    expect(latest(t.states)).toEqual({ downloading: true, slow: true, looking: false });
+    expect(latest(t.states)).toEqual({
+      downloading: true,
+      slow: true,
+      looking: false,
+      pending: [],
+      seen: [],
+    });
     expect(t.arrived()).toBe(0);
     await t.advance(CLOUD_SLOW_MS);
     expect(t.arrived()).toBe(1);
-    expect(latest(t.states)).toEqual({ downloading: true, slow: false, looking: false });
+    expect(latest(t.states)).toEqual({
+      downloading: true,
+      slow: false,
+      looking: false,
+      pending: [],
+      seen: [],
+    });
   });
 
   test("coming back to the app asks at once", async () => {
@@ -193,7 +215,9 @@ describe("the app asks iCloud for the open folder itself", () => {
     await settle();
     await t.advance(CLOUD_FAST_MS);
     expect(t.asked()).toBe(2);
-    expect(t.states).toEqual([{ downloading: true, slow: false, looking: false }]);
+    expect(t.states).toEqual([
+      { downloading: true, slow: false, looking: false, pending: [], seen: [] },
+    ]);
     expect(t.arrived()).toBe(0);
     await t.advance(CLOUD_SLOW_MS);
     expect(t.asked()).toBe(3);
@@ -233,5 +257,62 @@ describe("the app asks iCloud for the open folder itself", () => {
     await t.advance(CLOUD_KEEP_MS);
     expect(t.states).toEqual([]);
     expect(t.arrived()).toBe(0);
+  });
+});
+
+describe("a Mac's or a PC's passes name what is not on this computer", () => {
+  const named = (...pending: string[]): CloudDownload => ({
+    ubiquitous: true,
+    waiting: pending.length,
+    pending,
+  });
+
+  test("the files still coming are named, and every one named since the wait began is kept for the count", async () => {
+    const t = downloader([
+      named("Trifles/Trifles.proscenium", "Hay Fever/Act One.fountain"),
+      named("Hay Fever/Act One.fountain"),
+      named(),
+    ]);
+    t.d.nudge();
+    await settle();
+    expect(latest(t.states)).toEqual({
+      downloading: true,
+      slow: false,
+      looking: false,
+      pending: ["Hay Fever/Act One.fountain", "Trifles/Trifles.proscenium"],
+      seen: ["Hay Fever/Act One.fountain", "Trifles/Trifles.proscenium"],
+    });
+    await t.advance(CLOUD_FAST_MS);
+    expect(latest(t.states)).toEqual({
+      downloading: true,
+      slow: false,
+      looking: false,
+      pending: ["Hay Fever/Act One.fountain"],
+      seen: ["Hay Fever/Act One.fountain", "Trifles/Trifles.proscenium"],
+    });
+    expect(t.arrived()).toBe(1);
+    await t.advance(CLOUD_FAST_MS);
+    expect(latest(t.states)).toEqual(CLOUD_IDLE);
+    expect(t.arrived()).toBe(2);
+  });
+
+  test("one file down and another sent away is still an arrival, though the count is the same", async () => {
+    const t = downloader([named("a.fountain"), named("b.fountain")]);
+    t.d.nudge();
+    await settle();
+    await t.advance(CLOUD_FAST_MS);
+    expect(t.arrived()).toBe(1);
+    expect(latest(t.states)?.pending).toEqual(["b.fountain"]);
+    expect(latest(t.states)?.seen).toEqual(["a.fountain", "b.fountain"]);
+  });
+
+  test("a new wait counts afresh", async () => {
+    const t = downloader([named("a.fountain"), named(), named("b.fountain")]);
+    t.d.nudge();
+    await settle();
+    await t.advance(CLOUD_FAST_MS);
+    expect(latest(t.states)).toEqual(CLOUD_IDLE);
+    await t.advance(CLOUD_KEEP_MS);
+    expect(latest(t.states)?.seen).toEqual(["b.fountain"]);
   });
 });

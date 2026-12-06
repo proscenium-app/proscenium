@@ -26,6 +26,7 @@
       - paragraph [live=polite]
     - region "TYPE"
       - heading "TYPE" [level=3]
+      - button "Face: Courier Prime" [haspopup]
       - paragraph
       - none
       - textbox "Size , points"
@@ -71,11 +72,22 @@
       - paragraph [live=polite]
       - none
         - switch "Hide on first page (footer)"
+    - region "TITLE PAGE"
+      - heading "TITLE PAGE" [level=3]
+      - tablist "Title page"
+        - tab "Its Own Page" [selected]
+        - tab "Top of Page 1"
+      - button "Title starts: A third of the way down" [haspopup]
+      - tablist "Contact details"
+        - tab "Left" [selected]
+        - tab "Center"
+        - tab "Right"
+      - button "Title style: Regular" [haspopup]
     - region "ELEMENTS"
       - heading "ELEMENTS" [level=3]
       - group
         - listitem
-          - button "Act 0 in · centered · caps"
+          - button "Act 0 in · centered · caps · new page"
         - listitem
           - button "Scene 0 in · centered · caps · 2 lines before"
         - listitem
@@ -99,6 +111,12 @@
               - tab "Right"
             - none
               - switch "Character: capitals"
+            - none
+              - switch "Character: name beside the speech"
+            - none
+            - textbox "After the name"
+            - paragraph
+            - paragraph [live=polite]
             - button "Character style: Regular" [haspopup]
             - none
             - textbox "Space before , lines"
@@ -107,7 +125,7 @@
             - textbox "Space after , lines"
             - paragraph [live=polite]
         - listitem
-          - button "Parenthetical 2 in"
+          - button "Parenthetical 2 in · ( )"
         - listitem
           - button "Dialogue 0 in"
         - listitem
@@ -139,9 +157,15 @@
       - none
       - textbox "Gap between the two speeches , inches"
       - paragraph [live=polite]
+  - tablist "Preview size"
+    - tab "Whole Page" [selected]
+    - tab "Fit Width"
   - none
     - switch "Preview with This Play"
   - region "Preview: The Weight of Water, 2 pages"
+    - image "Title page. Title a third of the way down. Contact details left-aligned."
+    - image "Characters page."
+    - image "Opening notes."
     - image "Page 1 of 2. Act centered. Scene centered. Action at 4 inches from the left edge. Character at 4.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Transition right-aligned. Footer center: 1."
     - image "Page 2 of 2. Header right: II-1-2. Act centered. Scene centered. Action at 4 inches from the left edge. Character at 4.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Footer center: 2."
   - group [live=polite]: Saved as smoke-house.json.

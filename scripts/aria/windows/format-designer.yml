@@ -17,6 +17,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
       - text: The Weight of Water
@@ -68,7 +76,15 @@
   - button "Open as a pane"
   - text: ACT TWO · Scene 1
   - heading "SCENE 1" [level=2]
-  - text: Page 2 · 1 page · 1 speech Summary · not printed
+  - text: Page 2 · 1 page · 1 speech
+  - region "Running time":
+    - text: Running time
+    - term: This scene
+    - definition: under a minute
+    - term: The play
+    - definition: about 1 minute
+    - button "How it’s worked out"
+  - text: Summary · not printed
   - textbox "Summary"
   - text: Color
   - radiogroup "Scene color":
@@ -87,6 +103,7 @@
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%
@@ -123,7 +140,9 @@
       - paragraph
     - region "Type":
       - heading "Type" [level=3]
-      - paragraph: Every format uses Courier Prime, which keeps the page on screen and the printed page the same.
+      - text: Face
+      - 'button "Face: Courier Prime"': Courier Prime
+      - paragraph: Every character is one cell wide, as on a typewriter. A PDF and a word processor file carry the face.
       - text: Size , points
       - textbox "Size , points"
       - paragraph
@@ -168,11 +187,26 @@
       - paragraph
       - text: Hide on first page
       - switch "Hide on first page (footer)"
+    - region "Title Page":
+      - heading "Title Page" [level=3]
+      - text: Title page
+      - tablist "Title page":
+        - tab "Its Own Page" [selected]
+        - tab "Top of Page 1"
+      - text: Title starts
+      - 'button "Title starts: A third of the way down"': A third of the way down
+      - text: Contact details
+      - tablist "Contact details":
+        - tab "Left" [selected]
+        - tab "Center"
+        - tab "Right"
+      - text: Title style
+      - 'button "Title style: Regular"': Regular
     - region "Elements":
       - heading "Elements" [level=3]
       - list:
         - listitem:
-          - button "Act 0 in · centered · caps"
+          - button "Act 0 in · centered · caps · new page"
         - listitem:
           - button "Scene 0 in · centered · caps · 2 lines before"
         - listitem:
@@ -182,7 +216,7 @@
         - listitem:
           - button "Character 2.5 in · caps · 1 line before"
         - listitem:
-          - button "Parenthetical 2 in"
+          - button "Parenthetical 2 in · ( )"
         - listitem:
           - button "Dialogue 0 in"
         - listitem:
@@ -214,13 +248,23 @@
       - text: Gap between the two speeches , inches
       - textbox "Gap between the two speeches , inches"
       - paragraph
-  - text: Format sampler · 4 pages Showing last valid values Preview with This Play
+  - text: Format sampler · 9 pages Showing last valid values
+  - tablist "Preview size":
+    - tab "Whole Page" [selected]
+    - tab "Fit Width"
+  - text: Preview with This Play
   - switch "Preview with This Play"
-  - 'region "Preview: the format sampler, 4 pages"':
-    - img "Page 1 of 4. Act centered. Scene centered. Scene Heading centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Lyric at 4.6 inches from the left edge. Transition right-aligned.": ACT ONE SCENE 1 A REHEARSAL ROOM. LATE. A long table covered in scripts. A single work light. NELL, the stage manager, sits with the prompt book open. ARLO paces with a coffee he has forgotten to drink. ARLO It's the second act. It has always been the second act. NELL (not looking up) It's the first act. You just don't notice it until the second. ARLO (O.S.) I'm going to get more coffee. NELL You have coffee. ARLO I have cold coffee. NELL Cold coffee is still coffee. Oh, the ghost light burns for nobody, it burns so the stage can see. LIGHTS SHIFT. SCENE 2 The same room. The table is cleared. NELL stands, headset on, calling the whole show from memory.
-    - 'img "Page 2 of 4. Header right: 2.. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge."': 2. NELL Standby lights forty-two. Standby sound G. Standby fly nine, the drop. Lights forty-two, go. Sound G, go. Fly nine, go. Thank you. Hold, please. Somebody find the ghost light. No, not that one. The real one. Standby lights forty-three. Standby the revolve. Crew, clear the revolve, please. Clear? Thank you. Lights forty-three, go. Revolve, go. Watch the doorway. Watch it. Good. Standby lights forty-four. Standby the rain. Rain is a go when he says the word umbrella. He did not say umbrella. He said parasol. We will talk about parasol at notes. Rain, go. Rain, stop. That was the hose. Thank you, Dev. Standby lights forty-five through fifty. Those are a sequence. Take them on my count. Forty-five, go. Forty-six, go. Forty-seven, go. Forty-eight is the special. Hold it. Hold it. Forty-eight, go. Forty-nine, go. Fifty, go. Beautiful. Nobody touch anything. Standby sound H, the storm. Standby wind machine. Sound H, go. Wind machine, go. Less wind. Less. That is a hurricane. That is a breeze. Split the difference. Thank you. Standby the trap.
-    - 'img "Page 3 of 4. Header right: 3.. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Transition right-aligned. Continues NELL (CONT''D)."': 3. NELL (CONT'D) Is the trap clear? I need a clear. I have a clear. Trap, go. Standby blackout. Standby house lights. Standby the bows, all of it. Blackout, go. Hold. Hold. Bows lights, go. Curtain, go. House lights, go. That's the show. Notes in ten minutes. Somebody get me a coffee. And somebody find me that parasol. Thank you, everyone. Good night. BLACKOUT.
-    - 'img "Page 4 of 4. Header right: 4.. Act centered. Scene centered. Scene Heading centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Centered Text centered."': 4. ACT TWO SCENE 1 THE STAGE. OPENING NIGHT. ARLO alone in the wings, holding a parasol. ARLO (to the parasol) Don't let me down. END OF PLAY
+  - 'region "Preview: the format sampler, 9 pages"':
+    - img "Title page. Title a third of the way down. Contact details left-aligned.": HAY FEVER a light comedy in three acts by Noël Coward Ernest Benn Limited 8 Bouverie Street, E.C. 4 London June 1925
+    - img "Page 1 of 9. Act centered. Scene centered. Scene Heading centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge.": ACT ONE SCENE 1 THE HALL OF THE BLISSES' HOUSE AT COOKHAM. SATURDAY AFTERNOON. The hall of DAVID BLISS's house is very comfortable and extremely untidy. There are several of SIMON's cartoons scattered about the walls, masses of highly coloured American and classical music strewn about the piano, and lots of flowers and comfortable furniture. A staircase ascends to a small balcony leading to the bedrooms, DAVID's study and SIMON's room. There is a door leading to the library down R. A service door above it under the stairs. There are French windows at back, and the front door on the L. When the curtain rises it is about three o'clock on a Saturday afternoon in June. SIMON, in an extremely dirty tennis shirt and baggy grey flannel trousers, is crouched in the middle of the floor, cutting out squares from cartridge paper. SOREL, more neatly dressed, is stretched on the sofa, reading a very violently bound volume of poems which have been sent to her by an aspiring friend. SOREL Listen to this, Simon.
+    - 'img "Page 2 of 9. Header right: 2.. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Lyric at 2 inches from the left edge. Action at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Continues SOREL (CONT''D)."': 2. SOREL (CONT'D) (she reads) Love's a Trollop stained with wine— Clawing at the breasts of Adolescence— Nuzzling, tearing, shrieking, beating— God, why were we fashioned so! She laughs. SIMON The poor girl's potty. SOREL I wish she hadn't sent me the beastly book. I must say something nice about it. SIMON The binding's very dashing. SOREL She used to be such fun before she married that gloomy little man. SIMON She was always a fierce poseuse. It's so silly of people to try and cultivate the artistic temperament. Au fond she's just a normal, bouncing Englishwoman. SOREL You didn't shave this morning. SIMON I know I didn't, but I'm going to in a minute, when I've finished this. SOREL I sometimes wish we were more normal and bouncing, Simon. SIMON Why? SOREL I should like to be a fresh, open-air girl with a passion for games.
+    - 'img "Page 3 of 9. Header right: 3.. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Parenthetical at 3.5 inches from the left edge."': 3. SIMON Thank God you're not. SOREL It would be so soothing. SIMON Not in this house. SOREL Where's Mother? SIMON In the garden, practising. SOREL Practising? SIMON She's learning the names of the flowers by heart. SOREL What's she up to? SIMON I don't know.—Damn! that's crooked. SOREL I always distrust her when she becomes the Squire's lady. SIMON So do I. SOREL She's been at it hard all day—she tapped the barometer this morning. SIMON She's probably got a plan about impressing somebody. SOREL (taking a cigarette) I wonder who.
+    - 'img "Page 4 of 9. Header right: 4.. Scene centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Transition right-aligned."': 4. SCENE 2 Everybody sits down. SIMON (ungraciously) Here you are. SANDY Thanks. There is a long pause; then MYRA and RICHARD speak together. RICHARD How far are you from Maidenhead exactly? MYRA What a pity it's raining—we might have had some tennis—— They both stop, to let the other go on. There is another terrible silence. MYRA I adore the shape of this hall—it's so—— RICHARD The train was awfully crowded coming down—— They both stop again, and there is another dead silence, during which THE CURTAIN SLOWLY FALLS.
+    - 'img "Page 5 of 9. Header right: 5.. Act centered. Scene centered. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Parenthetical at 3.5 inches from the left edge."': 5. ACT TWO SCENE 1 JUDITH "Saucily." I've got a lovely idea for "saucily." MYRA (at SIMON) I should think "rudely" would be the easiest. SIMON Don't be sour, Myra. JUDITH The great thing is to get an obscure word. SIMON What a pity Irene isn't here—she knows masses of obscure words. MYRA She's probably picked them up from her obscure friends. SIMON It's no use being catty about Irene; she's a perfect darling. MYRA I wasn't being catty at all. SIMON Yes, you were. SOREL (OFF) Hurry up! JUDITH Quickly, now! We must think—— JACKIE (helpfully) "Appendicitis."
+    - 'img "Page 6 of 9. Header right: 6.. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Action at 4 inches from the left edge."': 6. JUDITH (witheringly) That's not an adverb. SIMON You're thinking of Charades. SANDY Charades are damned good fun. SIMON Yes, but we don't happen to be doing them at the moment. SANDY Sorry. JUDITH "Saucily." SIMON No, "winsomely's" better. JUDITH All right. Call her in. SIMON (calling) Sorel—come on; we're ready. Re-enter SOREL. SANDY (hoarsely to SIMON) Which is it?—"saucily" or "winsomely"? SIMON (whispering) "Winsomely."
+    - 'img "Page 7 of 9. Header right: 7.. Scene centered. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge."'
+    - 'img "Page 8 of 9. Header right: 8.. Character at 1.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Action at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge."'
+    - 'img "Page 9 of 9. Header right: 9.. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Action at 4 inches from the left edge. Centered Text centered."'
   - text: One value needs fixing before you can save. The preview shows the last valid values.
   - button "Use for This Play" [disabled]
   - button "Close"

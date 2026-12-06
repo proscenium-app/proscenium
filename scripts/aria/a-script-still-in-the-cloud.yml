@@ -1,0 +1,46 @@
+- banner:
+  - button "Help & Tutorials"
+  - button "Feedback"
+- navigation "Binder":
+  - text: The Weight of Water
+  - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
+  - tree "Binder items":
+    - treeitem "The Weight of Water Downloading from iCloud Drive Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
+      - text: The Weight of Water
+      - img "Downloading from iCloud Drive"
+      - button "Rename “The Weight of Water”"
+      - button "Actions for “The Weight of Water”"
+    - treeitem "Characters" [expanded] [level=1]
+    - group "Characters":
+      - treeitem "Mara" [level=2]
+      - treeitem "Jonah" [level=2]
+    - treeitem "Research" [expanded] [level=1]
+    - group "Research":
+      - treeitem "1953 North Sea Flood" [level=2]
+    - treeitem "Notes" [expanded] [level=1]
+    - group "Notes":
+      - treeitem "Structure" [level=2]
+    - treeitem "Loglines" [expanded] [level=1]
+    - group "Loglines":
+      - treeitem "Logline" [level=2]
+  - button "New"
+  - text: at the top level
+- separator "Resize the binder"
+- main "Play":
+  - paragraph: “The Weight of Water” is still in iCloud Drive.
+  - paragraph: It opens as soon as it’s on this Mac. If this Mac is offline, that’s once it’s back online.
+  - paragraph: To keep every play on this Mac, choose Keep Downloaded for your Plays folder in Finder.
+  - button "Cancel"
+- contentinfo:
+  - button "/dev/sample-vault/The Weight of Water"
+- status
+- alert

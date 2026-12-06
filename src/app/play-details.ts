@@ -121,7 +121,7 @@ export const DETAIL_HELP: Record<Detail, { help: string }> = {
     help: "Printed as you write it.",
   },
   version: {
-    help: "Also in a header or footer, from Play Version… in the document menu.",
+    help: "Also in a header or footer, from Draft Label… in the document menu.",
   },
   source: {
     help: "What the play is based on.",

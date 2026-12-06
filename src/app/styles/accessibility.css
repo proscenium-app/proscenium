@@ -137,15 +137,21 @@
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
-  /* An accent's swatch is its colour: forced colours made every swatch the
-     same button face, and dropped the ring round the chosen one. It keeps its
-     own colour, drawn round in the theme's text colour, and the chosen one is
-     ringed in the theme's colours. */
-  .accentswatch {
+  /* An accent's swatch is its colour, and a backdrop's is a picture of its
+     window: forced colours made every swatch the same button face (a
+     backdrop's, the theme's background), and dropped the ring round the
+     chosen one. Each keeps its own colours, drawn round in the theme's text
+     colour, and the chosen one is ringed in the theme's colours. */
+  .accentswatch,
+  .backdropswatch {
     forced-color-adjust: none;
+  }
+  .accentswatch,
+  .backdropswatch__art {
     border: 1px solid CanvasText;
   }
-  .accentswatch.is-on {
+  .accentswatch.is-on,
+  .backdropswatch.is-on {
     box-shadow:
       0 0 0 2px Canvas,
       0 0 0 4px CanvasText;

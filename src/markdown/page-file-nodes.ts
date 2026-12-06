@@ -60,6 +60,7 @@ import {
   type FieldValues,
 } from "./page-fields";
 import { PageHead, PagePlace } from "./page-place";
+import { TextBox, TextBoxCurrent } from "./text-box";
 
 /** The node names, as doc.ts reads and writes them. */
 export const FIELD_NODE = "field";
@@ -393,6 +394,8 @@ function writtenField(
   const draw = (force = false) => {
     const face = faceIn(decos, name);
     dom.dataset.pageField = name;
+    // Where the guide points to have a detail written (lesson 7 writes the byline).
+    dom.dataset.tutorial = `field-${name}`;
     dom.classList.toggle("pagefield--caps", name === "TITLE");
     text.setAttribute("aria-label", FIELD_LABEL[name]);
     text.setAttribute("aria-placeholder", FIELD_PROMPT[name]);
@@ -1058,5 +1061,12 @@ export const PageFoot = Node.create({
  * first showing `values`; with `write`, a field is where its detail is written.
  */
 export function pageFileExtensions(values: FieldValues, write?: FieldWriter) {
-  return [PageField.configure({ values, write }), PageFoot, PageHead, PagePlace];
+  return [
+    PageField.configure({ values, write }),
+    PageFoot,
+    PageHead,
+    PagePlace,
+    TextBox,
+    TextBoxCurrent,
+  ];
 }

@@ -13,6 +13,27 @@ into that version's section.
 
 ## [Unreleased]
 
+## [1.2.0]
+
+## [1.1.3]
+
+### Added
+
+- Six more faces for a script: Times New Roman, Courier New, Arial, Georgia,
+  Calibri and Cambria, from Face under Type in the format designer.
+- Set a script in a font installed on your computer, from On this computer in
+  the Face menu. Elsewhere, set in chooses the face that stands in for it.
+
+### Changed
+
+- Share anonymous usage and crash reports now also sends an error that is the
+  app's own fault, never your writing. Turn it off in Settings › Privacy.
+
+### Fixed
+
+- In Courier, the PDF and the page count break a line at an em dash where the
+  page shows it.
+
 ## [1.1.2] - 2026-12-03
 
 ### Added

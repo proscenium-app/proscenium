@@ -1,0 +1,136 @@
+- banner:
+  - button "Hide the binder" [pressed]
+  - button "All Plays"
+  - button "The Weight of Water"
+  - tablist "What this pane shows":
+    - tab "Script" [selected]
+    - tab "Board"
+    - tab "Outline"
+    - tab "Cast"
+    - tab "Changes, <n> pending": Changes
+  - button "Open another surface in this pane"
+  - button "Help & Tutorials"
+  - button "Feedback"
+  - text: Changes in text
+  - switch "Changes in text — show what arrived from outside, marked in the script"
+  - button "Split side by side"
+  - button "Hide the inspector" [pressed]
+- navigation "Binder":
+  - text: The Weight of Water
+  - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
+  - tree "Binder items":
+    - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
+      - text: The Weight of Water
+      - button "Rename “The Weight of Water”"
+      - button "Actions for “The Weight of Water”"
+    - group "Scenes in The Weight of Water":
+      - treeitem "SCENE 1 1–2" [level=2]
+      - treeitem "SCENE 2 2–4" [level=2]
+      - treeitem "SCENE 3 4–5" [level=2] [selected]
+    - treeitem "Characters" [expanded] [level=1]
+    - group "Characters":
+      - treeitem "Mara" [level=2]
+      - treeitem "Jonah" [level=2]
+    - treeitem "Research" [expanded] [level=1]
+    - group "Research":
+      - treeitem "1953 North Sea Flood" [level=2]
+    - treeitem "Notes" [expanded] [level=1]
+    - group "Notes":
+      - treeitem "Structure" [level=2]
+    - treeitem "Loglines" [expanded] [level=1]
+    - group "Loglines":
+      - treeitem "Logline" [level=2]
+  - button "New"
+  - text: at the top level
+- separator "Resize the binder"
+- main "Play":
+  - list "Open in this pane":
+  - button "Add a surface to this pane"
+  - 'button "What this line is: Dialogue"': Dialogue
+  - button "Bold": Ctrl+B
+  - button "Italic": Ctrl+I
+  - button "Underline": Ctrl+U
+  - button "Line Break Shift+Enter"
+  - button "Page Break Ctrl+Enter"
+  - button "+ Comment Ctrl+M"
+  - button "Comments Ctrl+Shift+M"
+  - text: Page 5 of 5
+  - textbox "Script"
+  - 'img "Scene navigation: 5 pages. On screen: <scene>"'
+- separator "Resize the inspector"
+- complementary "Inspector":
+  - tablist "Inspector":
+    - tab "Scene" [selected]
+    - tab "Comments"
+  - button "Open as a pane"
+  - text: Scene 3
+  - heading "SCENE 3" [level=2]
+  - text: Pages 4–5 · 2 pages · 21 speeches
+  - region "Running time":
+    - text: Running time
+    - term: This scene
+    - definition: about 1 to 2 minutes
+    - term: The play
+    - definition: about 4 to 6 minutes
+    - button "How it’s worked out" [expanded]
+    - paragraph: From the play’s words, never its pages, so every format gives the same time.
+    - table "What the play’s running time is made of":
+      - rowgroup:
+        - row "Between speeches 62 speeches 20 s":
+          - rowheader "Between speeches"
+          - cell "62 speeches"
+          - cell "20 s"
+        - row "Pauses 2 pauses 5 s":
+          - rowheader "Pauses"
+          - cell "2 pauses"
+          - cell "5 s"
+        - row "Scene changes 2 changes 20 s":
+          - rowheader "Scene changes"
+          - cell "2 changes"
+          - cell "20 s"
+        - row "Speech 656 words 4–5 min":
+          - rowheader "Speech"
+          - cell "656 words"
+          - cell "4–5 min"
+        - row "Stage directions 3 directions 5 s":
+          - rowheader "Stage directions"
+          - cell "3 directions"
+          - cell "5 s"
+    - paragraph: "A brisk run to a measured one: speech at 165 to 135 words a minute. A direction that says how long it takes, like “(two minutes)”, counts as that. Read it aloud with a timer before you send it."
+  - text: Summary · not printed
+  - textbox "Summary"
+  - text: Color
+  - radiogroup "Scene color":
+    - radio "No Color" [checked]
+    - radio "Setup"
+    - radio "Turns"
+    - radio "Interior"
+    - radio "Subplot"
+    - radio "Revise"
+    - radio "Parked"
+    - text: no color
+  - text: Notes · never prints
+  - textbox "Notes"
+  - text: On stage DEV 11 NELL 10 Comments here 0 in this scene
+  - button "Show"
+  - text: Changed somewhere else just now.
+  - button "Review"
+  - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
+- contentinfo:
+  - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 4 to 6 minutes"': About 4–6 min
+  - text: <save status>
+  - button "Zoom out"
+  - 'button "Zoom: 100%"': 100%
+  - button "Zoom in"
+- status
+- alert

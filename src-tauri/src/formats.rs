@@ -92,8 +92,9 @@ fn save_at(dir: &Path, file_name: &str, content: &str) -> Result<(), String> {
         return Err(format!("\"{file_name}\" is not a format file name"));
     }
     check_json_object(content)?;
-    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    crate::store::write_atomic(&dir.join(file_name), content.as_bytes()).map_err(|e| e.to_string())
+    fs::create_dir_all(dir).map_err(crate::telemetry::report::refused)?;
+    crate::store::write_atomic(&dir.join(file_name), content.as_bytes())
+        .map_err(crate::telemetry::report::refused)
 }
 
 /// Save one format file into the formats folder, atomically: a crash leaves
@@ -131,7 +132,7 @@ pub async fn trash_user_format(
 
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn discard(_app: &AppHandle, path: &Path, _name: &str, _note: Option<&str>) -> Result<(), String> {
-    crate::vault::os_trash(path).map_err(|e| e.to_string())
+    crate::vault::os_trash(path).map_err(crate::telemetry::report::refused)
 }
 
 /// Mobile has no system Trash to hand a file to (and the `trash` crate does not
@@ -140,12 +141,12 @@ fn discard(_app: &AppHandle, path: &Path, _name: &str, _note: Option<&str>) -> R
 #[cfg(any(target_os = "ios", target_os = "android"))]
 fn discard(app: &AppHandle, path: &Path, name: &str, note: Option<&str>) -> Result<(), String> {
     let ring = crate::store::app_data_dir(app)
-        .map_err(|e| e.to_string())?
+        .map_err(crate::telemetry::report::refused)?
         .join(crate::trash::FORMATS_RING);
     let ring = crate::vault::ring::Ring::at(ring);
     let kept = ring
         .keep(path, name, note, std::time::SystemTime::now())
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::telemetry::report::refused)?;
     // Not removed, it is still where it was: the trash lets its copy go.
     fs::remove_file(path).map_err(|e| {
         let _ = ring.forget(&kept);
@@ -171,15 +172,17 @@ pub async fn import_format_file(app: AppHandle) -> Result<Option<UserFormatFile>
             .blocking_pick_file()
     })
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(crate::telemetry::report::refused)?;
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
         return Ok(None);
     };
-    let size = fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    let size = fs::metadata(&path)
+        .map_err(crate::telemetry::report::refused)?
+        .len();
     if size > MAX_FORMAT_BYTES {
         return Err("that file is too large to be a format".to_string());
     }
-    let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let content = fs::read_to_string(&path).map_err(crate::telemetry::report::refused)?;
     let file_name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -209,12 +212,13 @@ pub async fn export_format_file(
             .blocking_save_file()
     })
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(crate::telemetry::report::refused)?;
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
         return Ok(None);
     };
     // Only the file the panel named: under the sandbox that is all it grants.
-    crate::vault::write_granted(&path, content.as_bytes()).map_err(|e| e.to_string())?;
+    crate::vault::write_granted(&path, content.as_bytes())
+        .map_err(crate::telemetry::report::refused)?;
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
@@ -241,8 +245,8 @@ pub async fn export_format_file(
             .share_file(staged.to_string_lossy().into_owned())
     })
     .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())?;
+    .map_err(crate::telemetry::report::refused)?
+    .map_err(crate::telemetry::report::refused)?;
     Ok(shared.completed.then_some(name))
 }
 

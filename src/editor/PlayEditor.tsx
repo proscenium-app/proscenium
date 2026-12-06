@@ -32,7 +32,11 @@ import { AutoCaps, autoCapsKey } from "./auto-caps";
 import { CastNames, namesInDirectionsOn } from "./names-in-directions";
 import { ScriptCase } from "./script-case";
 import { useOrdinaryWords } from "./use-ordinary-words";
+import { Parentheticals } from "./parentheticals";
+import { EndLines } from "./end-lines";
+import { OwnBrackets } from "./own-brackets";
 import { SpeechCues } from "./speech-cues";
+import { HeadingBackspace } from "./heading-backspace";
 import { SpeechParagraphs } from "./speech-paragraphs";
 import { CharacterAutocomplete } from "./character-autocomplete";
 import { LeaderKey } from "./leader-key";
@@ -263,12 +267,22 @@ export function PlayEditor({
       ElementEntry,
       AutoDetect,
       EllipsisFloor,
+      // A parenthetical typed with its own brackets (docs/app/writing/editor-ux.md#EDIT-223).
+      Parentheticals,
       AutoCaps,
       CastNames,
       // Script › Change Case and ⇧F3 (docs/app/writing/editor-ux.md#EDIT-221).
       ScriptCase,
       SpeechCues,
+      // Backspace on an empty act or scene line with nothing written above it
+      // (docs/app/writing/editor-ux.md#EDIT-225).
+      HeadingBackspace,
       SpeechParagraphs,
+      // END OF PLAY, centred once its line is finished (docs/app/writing/editor-ux.md#EDIT-224).
+      EndLines,
+      // A line with its own brackets gets no second pair from a bracketing
+      // format (docs/app/formatting/formats-and-layout.md#FMT-214).
+      OwnBrackets,
       CharacterAutocomplete,
       LeaderKey,
       Pagination,

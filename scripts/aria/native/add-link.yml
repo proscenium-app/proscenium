@@ -1,0 +1,8 @@
+- dialog "Add Link"
+  - heading "Add Link" [level=2]
+  - none
+  - textbox "Address"
+  - button "Cancel"
+  - button "Add Link" [disabled]
+  - status [live=polite]
+  - alert [live=assertive]

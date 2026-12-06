@@ -19,6 +19,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "Front Matter" [expanded] [level=1]
     - group "Front Matter":
@@ -75,7 +83,15 @@
   - button "Open as a pane"
   - text: ACT TWO · Scene 1
   - heading "SCENE 1" [level=2]
-  - text: Page 2 · 1 page · 1 speech Summary · not printed
+  - text: Page 2 · 1 page · 1 speech
+  - region "Running time":
+    - text: Running time
+    - term: This scene
+    - definition: under a minute
+    - term: The play
+    - definition: about 1 minute
+    - button "How it’s worked out"
+  - text: Summary · not printed
   - textbox "Summary"
   - text: Color
   - radiogroup "Scene color":
@@ -94,6 +110,7 @@
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%
@@ -118,7 +135,7 @@
     - heading "Reports" [level=4]
     - text: Share anonymous usage and crash reports
     - switch "Share anonymous usage and crash reports" [checked]
-    - paragraph: Counts launches and features used, with the Proscenium and Windows versions and chip. Crash reports include stack traces and the kind of failure. Never includes your writing, titles, character names, file names, paths, error messages or memory dumps.
+    - paragraph: Counts launches and features used, with the Proscenium and Windows versions and chip. Crash and error reports include stack traces, the kind of failure, the system’s error number and the app’s last few steps. Never includes your writing, titles, character names, file names, paths, error messages or memory dumps.
     - paragraph: Turning this off also discards reports that haven’t been sent. Checking for updates is a separate setting, in Updates. Send Feedback works with reports off.
     - button "Read the Privacy Policy"
   - text: Settings are saved on this PC, not in your plays.

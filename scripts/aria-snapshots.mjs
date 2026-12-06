@@ -108,6 +108,17 @@ export function normalize(text) {
       .replace(/\b\d{1,2}\. \p{L}{3,5}\.? \d{4}, \d{1,2}:\d{2}(?::\d{2})?\b/gu, "<date and time>")
       .replace(/\b\d{4}年\d{1,2}月\d{1,2}日 \d{1,2}:\d{2}(?::\d{2})?/gu, "<date and time>")
       .replace(new RegExp(`\\b${MONTH} \\d{1,2}, \\d{4}\\b`, "g"), "<date>")
+      // The Plays screen's Modified says a day of this year by its month and
+      // day alone (docs/app/organizing/workspace-model.md#WORK-107): "Jun 18",
+      // "18. Juni", "6月18日", and a year only for another year. A seeded
+      // play's day is fixed, so the year a run falls in would change how it
+      // reads. The months are spelled out: "Mara 20" is a cue, not a date.
+      .replace(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec) \d{1,2}\b/g, "<date>")
+      .replace(
+        /\b\d{1,2}\. (?:Jan|Feb|März|Apr|Mai|Juni|Juli|Aug|Sept|Okt|Nov|Dez)\.?(?: \d{4})?(?!\p{L})/gu,
+        "<date>",
+      )
+      .replace(/(?:\d{4}年)?\d{1,2}月\d{1,2}日/gu, "<date>")
       // A saved copy's short date (9/25/2026) is the day the checks ran, and
       // so are 25.9.2026 and 2026/9/25, before a version number takes them.
       .replace(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/g, "<date>")
@@ -118,6 +129,11 @@ export function normalize(text) {
       // time with no comma between.
       .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, "<time>")
       .replace(/<date> <time>/g, "<date>, <time>")
+      // Yesterday is a day like any other but today
+      // (docs/app/organizing/workspace-model.md#WORK-107): a real app's
+      // seeded play is as old as its files, and a commit to them yesterday
+      // would otherwise change the tree for a day.
+      .replace(/\bYesterday, <time>/g, "<date>")
       // The vault's copy for this launch: one a pass once, one an act now
       // (plays-<n>, numbered by launch), so the number is where the act ran.
       // Since the faults moved into the app it sits in `<n>/dev/`, beside the

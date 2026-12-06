@@ -22,9 +22,11 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { ownText } from "../comments/own-text";
 import { insertLineBreak, insertPageBreak, noteEnter, toggleEmphasis } from "./breaks";
 import { LINE_BREAK } from "./bridge";
+import { isEndLine } from "./end-lines";
 import { armLeaderMenu } from "./leader-key";
+import { chooseElement } from "./parentheticals";
 import { BODY_ELEMENTS } from "./schema";
-import { paragraphBreakTr } from "./speech-paragraphs";
+import { emptyParagraphLine, paragraphBreakTr } from "./speech-paragraphs";
 
 // Enter on a NON-EMPTY element → the most likely next element.
 const ADVANCE: Record<string, string> = {
@@ -63,7 +65,11 @@ const NATURAL_SLUG = /^(?:(?:int|i)\.?\/(?:ext|e)|int|ext|est)[. ]/i;
  * this is a STAGE app, and the stage words were missing: docs/app/writing/editor-ux.md#EDIT-D100's own
  * element table gives "BLACKOUT." and "END OF ACT ONE" as the Transition
  * examples, and typing either of them made a character named BLACKOUT. Curtain
- * belongs to the same family.
+ * belongs to the same family. A line that ends the play, an act or a scene and
+ * says nothing else (END OF PLAY, END OF ACT ONE) is not one of them: it is
+ * centred once it is finished (end-lines.ts, docs/app/writing/editor-ux.md#EDIT-224),
+ * so Enter only goes on to the direction under it. Longer lines that begin so
+ * (END OF ACT ONE, SCENE TWO) are still transitions.
  *
  * Deliberately NOT mirrored into serialize.ts, despite the near-identical shape.
  * Serialize uses its regex to decide whether a transition can be written bare;
@@ -107,6 +113,9 @@ function hasLineBreak(node: PMNode): boolean {
 export function confirmActionAs(node: PMNode): "character" | "transition" | null {
   if (node.type.name !== "action" || node.content.size === 0) return null;
   if (hasLineBreak(node)) return null;
+  // END OF PLAY and its kind: Enter goes on, and the line is centred as a
+  // step of its own (docs/app/writing/editor-ux.md#EDIT-224).
+  if (isEndLine(node)) return null;
   const text = ownText(node);
   if (NATURAL_TRANSITION.test(text)) return "transition";
   // Capitals the editor made of a name in the direction are not the writer
@@ -205,6 +214,16 @@ function handleEnter(editor: Editor): boolean {
   }
   if (!node.isTextblock) return false;
 
+  // The second Enter of a pair in a speech: on the empty paragraph line the
+  // first one made, the element menu, as on any empty line, with Parenthetical
+  // chosen (docs/app/writing/editor-ux.md#EDIT-218). Two Enters only made
+  // empty lines, never the next element.
+  const empty = emptyParagraphLine(editor.state);
+  if (empty !== null) {
+    if (empty !== editor.state.selection.from) editor.commands.setTextSelection(empty);
+    return armLeaderMenu(editor.view, "parenthetical");
+  }
+
   // Inside a speech, with words after the caret, Enter starts a new paragraph
   // of it: the empty line the script writes as Fountain's two spaces
   // (docs/app/writing/editor-ux.md#EDIT-218). Splitting there made every word
@@ -239,12 +258,25 @@ function handleEnter(editor: Editor): boolean {
   return editor.chain().splitBlock().command(setElement(decision.to)).run();
 }
 
+/**
+ * Shift+Enter in a parenthetical with words in it: Enter
+ * (docs/app/writing/editor-ux.md#EDIT-226). A parenthetical is one line, so
+ * the key a writer puts the next line of a speech in with goes on to that
+ * line, a Dialogue line under it, as Enter does; it did nothing. In an empty
+ * one it still does nothing: Enter there opens the element menu.
+ */
+function parentheticalShiftEnter(editor: Editor): boolean {
+  const node = editor.state.selection.$from.parent;
+  if (node.type.name !== "parenthetical" || node.content.size === 0) return false;
+  return handleEnter(editor);
+}
+
 function cycle(editor: Editor, dir: 1 | -1): boolean {
   const type = currentType(editor);
   const ring = BODY_ELEMENTS as readonly string[];
   const i = type ? ring.indexOf(type) : -1;
   const next = i === -1 ? ring[0] : ring[(i + dir + ring.length) % ring.length];
-  return editor.chain().focus().setNode(next).run();
+  return editor.chain().focus().command(chooseElement(next)).run();
 }
 
 /**
@@ -264,7 +296,8 @@ export const ElementEntry = Extension.create({
   name: "elementEntry",
 
   addKeyboardShortcuts() {
-    const set = (name: string) => () => this.editor.chain().focus().setNode(name).run();
+    const set = (name: string) => () =>
+      this.editor.chain().focus().command(chooseElement(name)).run();
     // A press that reached the script as the menu's item or the system's
     // format too runs once (src/ui/format-input.ts).
     const mark = (name: string) => () => {
@@ -276,7 +309,10 @@ export const ElementEntry = Extension.create({
     return {
       Enter: () => handleEnter(this.editor),
       // In a comment, Shift+Enter matches Enter (a break; never a split).
-      "Shift-Enter": () => insertLineBreak(this.editor) || noteEnter(this.editor),
+      "Shift-Enter": () =>
+        insertLineBreak(this.editor) ||
+        noteEnter(this.editor) ||
+        parentheticalShiftEnter(this.editor),
       // A forced page break — the same node `===` parses to (docs/app/writing/editor-ux.md#EDIT-60).
       "Mod-Enter": () => insertPageBreak(this.editor),
       Tab: () => handleTab(this.editor),

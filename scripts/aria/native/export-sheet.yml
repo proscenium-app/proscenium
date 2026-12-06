@@ -1,11 +1,16 @@
 - dialog "Export PDF"
   - heading "Export PDF" [level=2]
   - none
-    - button "File type — what the export writes: PDF" [haspopup]
-  - none
     - button "Part — what to export: Whole Script" [haspopup]
   - none
     - textbox "Pages to export"
+  - tablist "File type"
+    - tab "PDF" [selected]
+    - tab ".docx"
+    - tab ".odt"
+    - tab ".rtf"
+    - tab ".fountain"
+    - tab "Play (.zip)"
   - list "Pages"
     - listitem
       - button "Title page" [current=true]
@@ -31,6 +36,8 @@
   - button "Previous page" [disabled]
   - group [live=polite]: Title page · sheet 1 of 5
   - button "Next page"
+  - none
+    - checkbox "Anonymous copy"
   - group "Include"
     - none
       - checkbox "Title page" [checked]
@@ -38,10 +45,6 @@
       - checkbox "Characters page" [checked]
     - none
       - checkbox "Opening notes" [checked]
-  - none
-    - checkbox "Anonymous copy"
-  - none
-    - textbox "Play language"
   - button "Cancel"
   - button "Print…"
   - button "Export PDF…"

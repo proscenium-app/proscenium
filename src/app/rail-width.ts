@@ -11,6 +11,7 @@
  * ribbon, and never so narrow that the rail's own controls overlap. The width
  * is a chrome preference of this device, kept beside whether the rail is open.
  */
+import { swallowed } from "../diagnostics/report";
 
 export type Rail = "binder" | "inspector";
 
@@ -51,7 +52,8 @@ export function readRailWidth(rail: Rail, stored: string | null): number {
 export function loadRailWidth(rail: Rail): number {
   try {
     return readRailWidth(rail, localStorage.getItem(KEY[rail]));
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return RAIL_LIMITS[rail].initial;
   }
 }
@@ -59,7 +61,8 @@ export function loadRailWidth(rail: Rail): number {
 export function saveRailWidth(rail: Rail, px: number): void {
   try {
     localStorage.setItem(KEY[rail], String(clampRail(rail, px)));
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* chrome preference only */
   }
 }

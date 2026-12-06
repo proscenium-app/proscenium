@@ -102,8 +102,12 @@
   gap: var(--s-3);
   align-items: center;
 }
+/* A character’s speeches in this scene, in the capsule’s own colour: dimmed,
+   a count of two figures fell under WCAG’s 4.5:1 on the capsule (2.7:1 light,
+   3.7:1 dark), which a one-figure count had kept axe from reading. */
 .insp__count {
-  opacity: 0.65;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 .insp__row {
   display: flex;
@@ -192,4 +196,63 @@
   font-size: var(--t-small);
   line-height: 1.5;
   color: var(--ink-2);
+}
+
+/* The running time (layout/running-time.ts): this scene and the play, and the
+   account of how they were worked out, a press away. */
+.rtime__figures {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.rtime__figures dd {
+  margin: 0;
+}
+.rtime__figure {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rtime__how {
+  align-self: flex-start;
+  font-size: var(--t-mini);
+}
+.rtime__account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.rtime__lead,
+.rtime__note {
+  margin: 0;
+  font-size: var(--t-mini);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.rtime__parts {
+  border-collapse: collapse;
+  font-size: var(--t-mini);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.rtime__parts th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink);
+  padding: var(--s-1) var(--s-3) var(--s-1) 0;
+}
+.rtime__parts td {
+  padding: var(--s-1) var(--s-3) var(--s-1) 0;
+  white-space: nowrap;
+}
+.rtime__parts .rtime__time {
+  text-align: right;
+  padding-right: 0;
+  color: var(--ink);
+}
+/* Under No Scene Here, the play's running time still stands. */
+.insp--after-empty {
+  flex: none;
+  padding-top: 0;
 }

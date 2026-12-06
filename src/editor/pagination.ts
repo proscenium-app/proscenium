@@ -22,9 +22,9 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorView } from "@tiptap/pm/view";
 
 import type { BlockType, FrontMatter } from "../fountain/model";
-import { besidePairs, runInPairs } from "../layout/engine";
+import { besidePairs, printOffsetToSrc, runInEms, runInPairs } from "../layout/engine";
 import { elementColumnIn } from "../format/spec";
-import { inchesToCh, type FormatSpec } from "../format";
+import { PAGE_SLACK_EM, inToEm, inchesToCh, measuredFace, type FormatSpec } from "../format";
 import {
   backPageList,
   buildLayoutBlock,
@@ -33,6 +33,7 @@ import {
   paginate,
   paginateBackMatter,
   paginateFrontMatter,
+  boxRule,
   type FrontMatterPage,
   type FrontMatterLine,
   type LayoutBlock,
@@ -40,6 +41,7 @@ import {
   type LayoutPage,
   type LayoutResult,
   type RawPiece,
+  UNDER_LAST_LINE,
 } from "../layout";
 import { remainderHeight, textRowsOf } from "./line-shortfall";
 import { afterTap } from "../ui/finger";
@@ -180,7 +182,7 @@ function addPageWidget(side: "front" | "back", corner: boolean, onAdd: () => voi
 function opensOnPress(
   sheet: HTMLElement,
   name: string,
-  open: (target: EventTarget | null) => void,
+  open: (target: EventTarget | null, y: number | null) => void,
 ): void {
   sheet.classList.add(
     sheet.classList.contains("titlesheet") ? "titlesheet--editable" : "frontsheet--editable",
@@ -195,13 +197,13 @@ function opensOnPress(
   sheet.addEventListener("mousedown", (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
-    open(event.target);
+    open(event.target, event.clientY);
   });
   sheet.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
     event.stopPropagation();
-    open(null);
+    open(null, null);
   });
 }
 
@@ -333,6 +335,17 @@ export function blocksFromPmDoc(
     if (built) blocks.push(built);
   });
   return { blocks, blockPos };
+}
+
+/** A line break the page makes where the engine broke a line (docs/app/formatting/formats-and-layout.md#FMT-192). */
+function tightBreak(): HTMLElement {
+  const br = document.createElement("br");
+  br.className = "pm-tight-break";
+  return br;
+}
+
+function round4(value: number): number {
+  return Math.round(value * 1e4) / 1e4;
 }
 
 function el(className: string, parent?: HTMLElement): HTMLElement {
@@ -474,9 +487,10 @@ function frontMatterWidget(
   sheet.dataset.frontKind = page.kind;
   if (back) sheet.dataset.backPage = "";
   const source = page.source;
-  // The page that lists the cast, which the guide points at (lesson 4).
+  // The page that lists the cast (lesson 4) and the title page (lesson 7), which the guide points at.
   if (page.kind === "characters" || /character|cast/i.test(page.label ?? ""))
     sheet.dataset.tutorial = "characters-page";
+  else if (page.kind === "title") sheet.dataset.tutorial = "title-page";
   if (source !== undefined && onOpen) {
     sheet.dataset.frontSource = source;
     // One click, the title page's as every other's: the pages are part of
@@ -485,13 +499,23 @@ function frontMatterWidget(
     // Named as the page is everywhere else: its file's name, or the name its
     // file will have (frontPageList), not the old sheet's label.
     const name = names.get(source) ?? frontSheetLabel(page).label;
-    opensOnPress(sheet, name, (target) => {
+    opensOnPress(sheet, name, (target, y) => {
       const hit = target instanceof Element ? target : null;
       const line = hit?.closest<HTMLElement>("[data-front-paragraph]");
-      onOpen(source, line?.dataset.frontParagraph ?? null);
+      if (line) {
+        onOpen(source, line.dataset.frontParagraph ?? null);
+        return;
+      }
+      // Under the page's last line: a line of the writer's own after it, as
+      // the page's own editor answers the same press
+      // (docs/app/formatting/formats-and-layout.md#FMT-177).
+      const lines = [...sheet.querySelectorAll<HTMLElement>("[data-front-paragraph]")];
+      const bottom = Math.max(...lines.map((each) => each.getBoundingClientRect().bottom));
+      onOpen(source, y !== null && lines.length && y >= bottom ? UNDER_LAST_LINE : null);
     });
   }
   frontMatterLines(page.lines, sheet, spec, prompts);
+  frontMatterBoxes(page, sheet, spec);
   if (source !== undefined)
     pageChip(names.get(source) ?? frontSheetLabel(page).label, sheet, !!onOpen);
   if (!back) gapAfter(root);
@@ -499,6 +523,24 @@ function frontMatterWidget(
 }
 
 const NO_PROMPTS: ReadonlySet<string> = new Set();
+
+/**
+ * A sheet's bordered text boxes, each a ruled rectangle where the PDF draws
+ * one (docs/app/formatting/formats-and-layout.md#FMT-216); their words are
+ * their lines, so a screen reader is told nothing of the rule.
+ */
+function frontMatterBoxes(page: FrontMatterPage, sheet: HTMLElement, spec: FormatSpec): void {
+  for (const box of page.boxes ?? []) {
+    if (!box.border) continue;
+    const rule = boxRule(box, spec);
+    const drawn = el("frontsheet__box", sheet);
+    drawn.setAttribute("aria-hidden", "true");
+    drawn.style.top = `calc(${rule.top} * var(--fmt-line))`;
+    drawn.style.height = `calc(${rule.bottom - rule.top} * var(--fmt-line))`;
+    drawn.style.left = `${inchesToCh(spec, rule.xIn)}ch`;
+    drawn.style.width = `${inchesToCh(spec, rule.widthIn)}ch`;
+  }
+}
 
 function frontMatterLines(
   lines: FrontMatterLine[],
@@ -519,6 +561,7 @@ function frontMatterLines(
       span.textContent = segment.text;
       span.style.fontWeight = segment.bold ? "700" : "400";
       span.style.fontStyle = segment.italic ? "italic" : "normal";
+      if (segment.underline) span.style.textDecoration = "underline";
       text.appendChild(span);
     }
     text.style.top = `calc(${line.row} * var(--fmt-line))`;
@@ -701,10 +744,19 @@ function computeLayout(
         : null;
     const left = col.leftIn - (previousCol ? previousCol.leftIn + previousCol.widthIn : 0);
     const at = blockPos[source];
+    // A measured face's direction floats at its measured width and the slack,
+    // which the speech's column has too, so its first line keeps the engine's
+    // room (docs/app/formatting/formats-and-layout.md#FMT-192).
+    const table = measuredFace(config.spec);
+    const width = table
+      ? `${round4(runInEms(config.spec, table, block).text + PAGE_SLACK_EM)}em`
+      : `${block.text.length}ch`;
     dualDecos.push(
       Decoration.node(at, at + doc.child(source).nodeSize, {
         class: "pm-run-in",
-        style: `margin-left:${inchesToCh(config.spec, left)}ch;width:${block.text.length}ch;max-width:${block.text.length}ch;`,
+        style: table
+          ? `margin-left:${round4(inToEm(config.spec, left))}em;width:${width};max-width:${width};`
+          : `margin-left:${inchesToCh(config.spec, left)}ch;width:${width};max-width:${width};`,
       }),
     );
     dualDecos.push(
@@ -879,6 +931,19 @@ function computeLayout(
       }),
     );
   }
+  // A measured face's breaks a web view might not take: made here, as a line
+  // break of the page's own, never the document's
+  // (docs/app/formatting/formats-and-layout.md#FMT-192).
+  const sheetBreaks = new Set(pageStarts);
+  const blockAt = new Map(blocks.map((block) => [block.sourceIndex, block]));
+  for (const page of pages)
+    for (const line of page.lines) {
+      if (!line.tight) continue;
+      const block = blockAt.get(line.sourceIndex);
+      const pos = block ? printOffsetToSrc(block, line.end) : null;
+      if (pos === null || sheetBreaks.has(pos)) continue;
+      decorations.push(Decoration.widget(pos, tightBreak, { side: -1, key: `pg-tight-${pos}` }));
+    }
   const last = pages[pages.length - 1];
   if (last) {
     const footer = last.footer;

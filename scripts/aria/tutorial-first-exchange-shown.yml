@@ -24,8 +24,8 @@
       - button "Actions for “Practice Play”"
     - group "Scenes in Practice Play":
       - treeitem "SCENE 1 1" [level=2] [selected]
-    - treeitem "Characters" [expanded] [level=1]
-    - group "Characters": Empty
+    - treeitem "Character Notes" [expanded] [level=1]
+    - group "Character Notes": Empty
     - treeitem "Notes" [expanded] [level=1]
     - group "Notes": Empty
   - button "New"
@@ -51,7 +51,15 @@
   - button "Open as a pane"
   - text: Scene 1
   - heading "SCENE 1" [level=2]
-  - text: Page 1 · 1 page · 1 speech Summary · not printed
+  - text: Page 1 · 1 page · 1 speech
+  - region "Running time":
+    - text: Running time
+    - term: This scene
+    - definition: under a minute
+    - term: The play
+    - definition: under a minute
+    - button "How it’s worked out"
+  - text: Summary · not printed
   - textbox "Summary"
   - text: Color
   - radiogroup "Scene color":
@@ -70,6 +78,7 @@
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "/dev/app-data/tutorials/sessions/<id>/Practice Play"
+  - 'button "Running time: under a minute"': under a minute
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: Fit width · 84%"': Fit width · 84%

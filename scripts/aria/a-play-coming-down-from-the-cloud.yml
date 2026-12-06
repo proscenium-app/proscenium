@@ -1,0 +1,11 @@
+- banner:
+  - button "Help & Tutorials"
+  - button "Feedback"
+- main:
+  - paragraph: Downloading “The Lighthouse” from iCloud Drive…
+  - progressbar "Downloading from iCloud Drive"
+  - button "Cancel"
+- contentinfo:
+  - button "/dev/sample-vault/The Lighthouse"
+- status
+- alert

@@ -38,6 +38,7 @@
   - image "Scene navigation: 2 pages. On screen: <scene>"
 - contentinfo
   - button "<plays folder>/The Weight of Water"
+  - button "Running time: about 1 minute"
   - button "Zoom out"
   - button "Zoom: 100%" [haspopup]
   - button "Zoom in"

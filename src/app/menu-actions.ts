@@ -19,12 +19,13 @@ import { useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/core";
 import { isTauri } from "@tauri-apps/api/core";
 import { insertLineBreak, insertPageBreak, toggleEmphasis } from "../editor/breaks";
+import { chooseElement } from "../editor/parentheticals";
 import { listen } from "../storage/ipc";
 import { runChangeCase } from "../ui/change-case";
 import { formatOnce, formatterWithFocus, markFormat } from "../ui/format-input";
 import { keyStyle } from "../ui/keys";
 import { anyLayerOpen } from "../ui/layers";
-import { actsOnScript, fieldKeepingKeyboard, fieldKeyFor } from "./menu-in-field";
+import { actsOnScript, breakKeyFor, fieldKeepingKeyboard, fieldKeyFor } from "./menu-in-field";
 import { updateIsInstalling } from "./update-lock";
 
 const EVENT_MENU_ACTION = "menu://action";
@@ -41,6 +42,15 @@ export interface MenuHandlers {
  * a new element added to the Script menu needs no code here at all.
  */
 function handleEditorAction(editor: Editor | null, id: string): boolean {
+  // A document's editor, or a page's, has the keyboard: a break item is its
+  // own key there, as its chord was pressed in it (menu-in-field.ts).
+  const own = breakKeyFor(id, keyStyle() === "pc");
+  const typing =
+    own && typeof document !== "undefined" ? document.activeElement?.closest(".ProseMirror") : null;
+  if (own && typing && typing !== editor?.view.dom) {
+    typing.dispatchEvent(new KeyboardEvent("keydown", { ...own, bubbles: true, cancelable: true }));
+    return true;
+  }
   if (!editor) return false;
   // A comment being typed keeps the keyboard: an item for the script, its chord
   // pressed in the comment's field, is the field's or nothing (menu-in-field.ts).
@@ -58,7 +68,9 @@ function handleEditorAction(editor: Editor | null, id: string): boolean {
   }
   if (id.startsWith("el-")) {
     const name = id.slice(3);
-    editor.chain().focus().setNode(name).run();
+    // A parenthetical chosen on one line of several is that line's alone
+    // (docs/app/writing/editor-ux.md#EDIT-226).
+    editor.chain().focus().command(chooseElement(name)).run();
     return true;
   }
   if (id.startsWith("mark-")) {
