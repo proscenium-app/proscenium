@@ -1,8 +1,6 @@
 - dialog "Print"
   - heading "Print" [level=2]
   - none
-    - button "File type — what the export writes: PDF" [haspopup]
-  - none
     - button "Part — what to print: Whole Script" [haspopup]
   - none
     - textbox "Pages to print"
@@ -32,6 +30,8 @@
   - button "Previous page" [disabled]
   - group [live=polite]: Characters page · sheet 1 of 2
   - button "Next page"
+  - none
+    - checkbox "Anonymous copy"
   - group "Include"
     - none
       - checkbox "Title page"
@@ -39,10 +39,6 @@
       - checkbox "Characters page" [checked]
     - none
       - checkbox "Opening notes"
-  - none
-    - checkbox "Anonymous copy"
-  - none
-    - textbox "Play language"
   - button "Cancel"
   - button "Export PDF…"
   - button "Print…"

@@ -32,7 +32,11 @@ import { AutoCaps, autoCapsKey } from "./auto-caps";
 import { CastNames, namesInDirectionsOn } from "./names-in-directions";
 import { ScriptCase } from "./script-case";
 import { useOrdinaryWords } from "./use-ordinary-words";
+import { Parentheticals } from "./parentheticals";
+import { EndLines } from "./end-lines";
+import { OwnBrackets } from "./own-brackets";
 import { SpeechCues } from "./speech-cues";
+import { HeadingBackspace } from "./heading-backspace";
 import { SpeechParagraphs } from "./speech-paragraphs";
 import { CharacterAutocomplete } from "./character-autocomplete";
 import { LeaderKey } from "./leader-key";
@@ -46,6 +50,7 @@ import { RunningTimeStrip } from "./RunningTimeStrip";
 import { FirstRunCard } from "./FirstRunCard";
 import { useVisibleScene } from "./caret-scene";
 import type { ScenePageMap } from "../layout";
+import type { SceneStripStyle } from "../storage/settings-model";
 import type { SceneCard } from "../workspace";
 import { PageBreakHandle } from "./page-break";
 import { HorizontalRulePress } from "./horizontal-rule";
@@ -160,9 +165,11 @@ export interface PlayEditorProps {
   cards?: SceneCard[];
   scenePages?: ScenePageMap;
   onJumpToScene?: (ordinal: number) => void;
-  /** Settings ▸ Writing: whether the page map shows (docs/app/preferences-and-help/settings.md#SET-42). */
+  /** Settings ▸ Appearance: whether the page map shows, its Off (docs/app/preferences-and-help/settings.md#SET-49). */
   showRunningTime?: boolean;
-  /** Settings ▸ Writing: whether the strip marks the place in the scene (docs/app/preferences-and-help/settings.md#SET-45). */
+  /** Settings ▸ Appearance: how it colours a scene with no colour of its own (docs/app/preferences-and-help/settings.md#SET-49). */
+  sceneStripStyle?: SceneStripStyle;
+  /** Settings ▸ Appearance: whether the strip marks the place in the scene (docs/app/preferences-and-help/settings.md#SET-45). */
   showScenePlace?: boolean;
 }
 
@@ -255,6 +262,7 @@ export function PlayEditor({
   scenePages,
   onJumpToScene,
   showRunningTime = true,
+  sceneStripStyle = "progress",
   showScenePlace = true,
 }: PlayEditorProps) {
   const editor = useEditor({
@@ -263,12 +271,22 @@ export function PlayEditor({
       ElementEntry,
       AutoDetect,
       EllipsisFloor,
+      // A parenthetical typed with its own brackets (docs/app/writing/editor-ux.md#EDIT-223).
+      Parentheticals,
       AutoCaps,
       CastNames,
       // Script › Change Case and ⇧F3 (docs/app/writing/editor-ux.md#EDIT-221).
       ScriptCase,
       SpeechCues,
+      // Backspace on an empty act or scene line with nothing written above it
+      // (docs/app/writing/editor-ux.md#EDIT-225).
+      HeadingBackspace,
       SpeechParagraphs,
+      // END OF PLAY, centred once its line is finished (docs/app/writing/editor-ux.md#EDIT-224).
+      EndLines,
+      // A line with its own brackets gets no second pair from a bracketing
+      // format (docs/app/formatting/formats-and-layout.md#FMT-214).
+      OwnBrackets,
       CharacterAutocomplete,
       LeaderKey,
       Pagination,
@@ -655,6 +673,7 @@ export function PlayEditor({
           onJump={onJumpToScene}
           editor={editor}
           showPlace={showScenePlace}
+          stripStyle={sceneStripStyle}
         />
       )}
       {editor && <FindBar editor={editor} />}

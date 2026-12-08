@@ -439,3 +439,117 @@ A writer looking at the board asked what a scene's status and label were for, fo
 **SET-9 — Withdrawn 2026-10-19.** Replaced by [SET-42](../app/preferences-and-help/settings.md#SET-42). Original contract:
 
 > **Writing** — the scene navigation strip (formerly Page map); spell check on or off (the same setting the document menu toggles); dictionary words with Add Word and Forget; editable scene status labels.
+
+## Withdrawn 2026-12-03: a format chooses its face
+
+A writer who must send her plays in Times New Roman could set them only in Courier Prime, because the one paginator assumed a monospace grid. The paginator now measures the faces the app carries, and a format chooses one of them ([FMT-189](../app/formatting/formats-and-layout.md#FMT-189)).
+
+<a id="FMT-68"></a>
+
+**FMT-68 — Withdrawn 2026-12-03.** Replaced by [FMT-196](../app/formatting/formats-and-layout.md#FMT-196). Original contract:
+
+> **Type:** Courier Prime only — the engine assumes a monospace grid, and non-monospace formats stay parked until a measured-font design exists; size in points; line height.
+
+<a id="FMT-74"></a>
+
+**FMT-74 — Withdrawn 2026-12-04.** Replaced by [FMT-205](../app/formatting/formats-and-layout.md#FMT-205). Original contract:
+
+> Sample text is a built-in **format sampler**: a short play that exercises every element, a dialogue split across a page, dual dialogue, act and scene headings, and a title page. A **Preview with This Play** switch uses the open script instead.
+
+<a id="FMT-143"></a>
+
+**FMT-143 — Withdrawn 2026-12-04.** Replaced by [FMT-207](../app/formatting/formats-and-layout.md#FMT-207), with [FMT-208](../app/formatting/formats-and-layout.md#FMT-208): File › Export Anonymous Copy… opens the dialog with the box ticked, and the box stands first among the dialog's options. Original contract:
+
+> Export PDF and Print offer **Anonymous copy**. It is off whenever the dialog opens and is never saved with the play. When it is on, the title page leaves out the byline, authors and contact details, `{author}` prints nothing in a header or footer, and the file's properties name no author. A title page written as prose cannot be taken apart safely, so the copy prints the title alone in its place. The title, draft date, cast, opening notes and production notes remain. The preview shows the copy, and the suggested file name ends `(anonymous)`.
+
+<a id="FMT-115"></a>
+
+**FMT-115 — Withdrawn 2026-12-03.** Replaced by [FMT-190](#FMT-190), itself replaced by [FMT-201](../app/formatting/formats-and-layout.md#FMT-201). Original contract:
+
+> `type.family` must start with `Courier Prime`, the bundled face used by both the editor and PDF. Optional fallbacks are `Courier New`, `Courier`, and `monospace`; other faces are rejected until their metrics and PDF embedding are supported. Names may be quoted. Tracking contributes to the shared character advance, wrapping, alignment, preview, and PDF text placement.
+
+<a id="FMT-190"></a>
+
+**FMT-190 — Withdrawn 2026-12-03.** Replaced by [FMT-201](../app/formatting/formats-and-layout.md#FMT-201): a family may name a font installed on the computer before its carried face, which stands in for it where the font is not set ([FMT-203](../app/formatting/formats-and-layout.md#FMT-203)). Original contract:
+
+> `type.family` names a carried face ([FMT-189](../app/formatting/formats-and-layout.md#FMT-189)) first. After it, it may name that face's fallbacks, as [Carried faces](../app/formatting/formats-and-layout.md#FMT-D112) lists them, and nothing else. Names may be quoted. A family that starts with any other name is refused, and the refusal names the carried faces. Tracking ([FMT-123](../app/formatting/formats-and-layout.md#FMT-123)) adds to every character's width in wrapping, alignment, the preview and the PDF, whatever the face.
+
+<a id="EDIT-16"></a>
+
+**EDIT-16 — Withdrawn 2026-12-03.** Replaced by [EDIT-222](../app/writing/editor-ux.md#EDIT-222). Original contract:
+
+> **Page styling** uses a Courier face on a page-width frame at the correct margins, so line breaks and the look match print closely.
+
+## Withdrawn 2026-12-05: Import a Draft, one action
+
+The maintainer, 2026-12-05, on the opening screen of Import a Draft: it read as another odd modal, to be fixed up and made cleaner. A dashed box, a list of formats in small grey type, a note on bringing several drafts, a section headed with a question and a footer line stood around one button. The screen now has one action in one field, the formats and the several-drafts rule in one line under it, and another app's steps as a line and its help ([docs/app/importing/document-import.md#IMPT-114](../app/importing/document-import.md#IMPT-114)).
+
+<a id="IMPT-40"></a>
+
+**IMPT-40 — Withdrawn 2026-12-05.** Replaced by [IMPT-114](../app/importing/document-import.md#IMPT-114). Original contract:
+
+> The leading area says “Choose a draft to bring in,” offers **Choose Files…** and accepts drops. Under it, list the direct formats in everyday language and explain multiple selection: one file becomes one play, reviewed in sequence.
+
+<a id="IMPT-41"></a>
+
+**IMPT-41 — Withdrawn 2026-12-05.** Replaced by [IMPT-115](../app/importing/document-import.md#IMPT-115). Original contract:
+
+> Below, **Coming from another app?** has a Source App popup, the recommended export, and instructions for that app alone. Pages is initially shown. Choosing an app changes the help, never how a file is parsed. The writer never has to select an app before selecting a readable file. The opening sheet is 720px wide; the paragraph review expands to 1060px, both constrained by the window. Body copy uses the shared 13px UI scale. The drop area uses a neutral field surface.
+
+<a id="WORK-53"></a>
+
+**WORK-53 — Withdrawn 2026-12-05.** Replaced by [WORK-102](../app/organizing/workspace-model.md#WORK-102): a note keeps underline as `<u>`. Original contract:
+
+> **The bar offers only what round-trips.** No underline and no strikethrough: Markdown has no underline at all, and `~~strike~~` is not in the dialect doc.ts writes, so either would apply, look applied, and vanish on the next save. Both extensions are switched off in the editor so their keyboard shortcuts and input rules cannot smuggle them back in.
+
+## Withdrawn 2026-12-05: one export screen for every file
+
+File carried six exports, and a .fountain went out with no window to show what was in it. One export screen now offers every file type, and File and the script-name menu open it on the files a writer makes most ([FMT-221](../app/formatting/formats-and-layout.md#FMT-221)).
+
+<a id="FMT-62"></a>
+
+**FMT-62 — Withdrawn 2026-12-05.** Replaced by [FMT-226](../app/formatting/formats-and-layout.md#FMT-226): the export screen no longer asks for a language; a PDF is in the play's, set in Play Language…. Original contract:
+
+> The Export PDF sheet accepts a BCP 47 language code (for example `en-US`, `fr`, or `zh-Hant`). Export saves it for the play before writing the PDF. Cancel does not change it, and a refused save leaves the dialog open. Existing plays default to `en-US`. Document menu > Play Language offers the same setting and selects American or British script spelling. Other languages have no bundled checker. Script and document surfaces inherit the play's language for screen readers. See [script-formats.md](../app/formatting/formats-and-layout.md). The structure and parent-tree links are tested against generated bytes; assistive-reader verification remains a separate check. No PDF/UA conformance is claimed.
+
+<a id="FMT-145"></a>
+
+**FMT-145 — Withdrawn 2026-12-05.** Replaced by [FMT-224](../app/formatting/formats-and-layout.md#FMT-224): there is no **Export .odt…** item; an .odt is chosen on the export screen. Original contract:
+
+> File menu › **Export .docx…** and **Export .odt…**, and the same items in the document menu, open the export dialog with that file type chosen. The dialog's **File type** choice (PDF, .docx, .odt, .rtf) switches between them; an .rtf is chosen there, with no menu item of its own. The dialog's title and export button name the type, and a hint beside the buttons says that a word processor sets its own page breaks. Part, Pages, Include, Anonymous copy and Language apply to every type, and the language is saved for the play before the file is written, as for a PDF ([FMT-62](#FMT-62)). Print always prints the PDF. The suggested name follows the PDF's rule with the type's extension. The file goes where the writer chooses in the save panel, through the same atomic write as a PDF; nothing is written until they choose.
+
+<a id="FMT-171"></a>
+
+**FMT-171 — Withdrawn 2026-12-05.** Replaced by [FMT-225](../app/formatting/formats-and-layout.md#FMT-225): a .fountain is chosen on the export screen, which shows the file's text before it is saved, and there is no **Export Fountain…** item. Its second paragraph, on what the file holds, continues unchanged under FMT-225. Original contract:
+
+> **A script leaves its folder whole, as one Fountain file.** File menu › **Export Fountain…**, and the same item in the document menu after **Export .odt…**, save the open script as one `.fountain` file with its pages before the script in it, for any Fountain app: pages kept as files in a Front Matter folder ([FMT-169](../app/formatting/formats-and-layout.md#FMT-169)) are the play's, and a script that went out without them would not be the play. There is no dialog. The file goes where the writer chooses in the save panel (on an iPad, the share sheet: [docs/engineering/cross-platform.md#PLAT-36](cross-platform.md#PLAT-36)), named for the script, through the same atomic write as a PDF ([FMT-145](#FMT-145)); nothing is written until they choose.
+
+## Withdrawn 2026-12-05: Version History
+
+The script-name menu carried **Play Version…** and **Versions…** three rows apart, and a writer took them for one thing. The draft's label is now **Draft Label…**, and the saved history **Version History**.
+
+<a id="STOR-15"></a>
+
+**STOR-15 — Withdrawn 2026-12-05.** Replaced by [STOR-214](../app/keeping-work/storage-and-file-format.md#STOR-214): the writer's word for the saved history is **Version History**, opened with **Version History…**, so it no longer reads like the play's draft label, once **Play Version…**. Original row of the vocabulary table:
+
+> | history ring, snapshot | **Versions** (a version) |
+
+## Withdrawn 2026-12-06: the running time in the Scene tab
+
+The Scene tab's running time stood above the scene's summary and notes, gave the play's figure beside the scene's, and opened its account in place, where it stayed until it was closed. A writer took the two figures as noise while writing and had to close an account they had not meant to leave open. The tab now gives the scene's figure in one row under the scene's own fields, the play's is the status bar's, and the account is a sheet ([docs/app/organizing/workspace-model.md#WORK-110](../app/organizing/workspace-model.md#WORK-110)).
+
+<a id="WORK-104"></a>
+
+**WORK-104 — Withdrawn 2026-12-06.** Replaced by [WORK-110](../app/organizing/workspace-model.md#WORK-110). Original contract:
+
+> **The running time is said where a writer checks length.** In the inspector's Scene tab a Running Time group, under the heading, gives This Scene and The Play, or The Play alone for a play that is one scene ([WORK-93](../app/organizing/workspace-model.md#WORK-93)), each heard by a screen reader in words, "about 6 to 9 minutes". With the caret above every scene, The Play stands under No Scene Here. Below them, How It's Worked Out opens an account of the play's figure: that it comes from the words and not the pages, so every format gives the same time; a row for each part it counted, with how many and how long (speech in words, the gaps between speeches, songs, stage directions, pauses, times the script states, scene changes; a part with none has no row); and a line giving the pace and saying to read the play aloud with a timer before sending it. The account stays open or closed as the caret moves between scenes. The status bar gives the play's figure, "About 6–9 min", beside the save state; pressing it brings the script to the front if a sheet is there, opens the inspector on the Scene tab with the account open, and puts the keyboard on How It's Worked Out; a screen reader hears "Running time: about 6 to 9 minutes". Export's summary gives it beside the whole script's pages, "The whole script — 8 pages, about 6–9 min", and not for a part's sides or a range of pages. Every other length stays in pages: the board, the outline, Go to Scene, the element bar and the page map, which once gave a minute for each page and stopped, since a page is not a minute. With Settings › Writing › Show Running Time off ([docs/app/preferences-and-help/settings.md#SET-47](../app/preferences-and-help/settings.md#SET-47)), none of these says it.
+
+## Withdrawn 2026-12-06: a length a direction names, in the running time
+
+A direction that named a length counted as that length in place of the time it took to read it. A turn of phrase read as one ("she waits a second" made a whole direction last a second), and the account's row for it, Timed in the Script, told a writer nothing they could check. Every direction is now timed by how long it takes to read.
+
+<a id="WORK-103"></a>
+
+**WORK-103 — Withdrawn 2026-12-06.** Replaced by [WORK-111](../app/organizing/workspace-model.md#WORK-111). Original contract:
+
+> **A play's running time is worked out from its words, never its pages.** A page is not a minute: the same speech takes more lines with the name above it than beside it, so the same script is 8 pages in one format and 6 in another. The estimate reads the script itself, on this computer, the same way every time, and changing the format changes the pages and never the time. It counts the words of every speech at 150 a minute; 0.3 s between one speech and the next; each stage direction for as long as it takes to read aloud at that pace, at least a second and at most fifteen; a beat, a pause and a long pause or silence, in a direction or a parenthetical, at 1, 2 and 4 s; sung lines at 100 words a minute; and 10 s for each change of scene, a scene line or a transition (a blackout) with something played after it, so a last blackout is none. A direction that says how long it takes ("The dance lasts two minutes.", "Thirty seconds of silence.") counts as that long, and story time ("ten minutes later", "an hour ago") does not. Two speeches side by side are spoken at once, so only the longer counts. Cues, parentheticals other than a pause, notes, the boneyard, summaries and headings take no time, and nothing counts an intermission. The result is always a range, a brisk run to a measured one: speech at 165 to 135 words a minute, gaps 0.2 to 0.4 s, directions and pauses three quarters to five quarters of their time, changes 5 to 15 s. It is written "about 6–9 min", "about 3 min" when both ends round to one minute, "under a minute" when the measured end is under 45 s, and in hours and minutes, to five minutes, from half an hour ("about 1 hr 35 min – 1 hr 50 min"). A script with no words has no running time. Like the page map, it is derived and never stored.

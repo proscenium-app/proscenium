@@ -149,7 +149,8 @@ pub struct TokenRequest {
 pub struct MenuSpec {
     pub title: String,
     /// The system's own menu the items go into (`application`, `file`,
-    /// `edit`, `view`, `window`, `help`), or none for a menu of the app's own.
+    /// `edit`, `view`, `window`, `help`), `find` for a menu of the app's
+    /// own inside Edit, after Select All, or none for a menu of the app's own.
     pub system: Option<String>,
     pub items: Vec<MenuItemSpec>,
 }

@@ -10,24 +10,34 @@
  * A field's problem is spoken from a region that exists before there is a
  * problem: a live region that mounts already full is not read by WebKit.
  *
- * On a built-in format every field is read-only, and trying to change one asks
- * to duplicate the format instead (`onLockedEdit`).
+ * On a built-in format a field takes what is typed, and leaving it, or ⏎,
+ * offers a copy with the change (`onLockedCommit`,
+ * docs/app/formatting/formats-and-layout.md#FMT-213): a value is whole only
+ * once the writer stops typing it, so a copy named for "1" on the way to 11
+ * would be named for the wrong thing.
  */
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { HEADER_TOKENS, type HeaderToken } from "../../format";
 import { Menu, useMenu } from "../../ui";
 
-/** A key that would change a text field's value. */
-function isEditKey(e: KeyboardEvent): boolean {
-  if (e.metaKey || e.ctrlKey || e.altKey) return false;
-  return e.key.length === 1 || e.key === "Backspace" || e.key === "Delete" || e.key === "Enter";
+export interface Locked {
+  /** A built-in format: a change to it makes a copy. */
+  locked: boolean;
+  /** A field left, or ⏎ pressed in it, while locked: the change is whole. */
+  onLockedCommit: () => void;
 }
 
-export interface Locked {
-  /** Read-only: a built-in format. */
-  locked: boolean;
-  /** Called instead of an edit while locked. */
-  onLockedEdit: () => void;
+/** Leaving a field on a built-in, or ⏎ in it, offers the copy. */
+function commitProps(props: Locked) {
+  return {
+    onBlur: () => {
+      // Not when the window itself is left: the writer is still typing.
+      if (props.locked && document.hasFocus()) props.onLockedCommit();
+    },
+    onKeyDown: (e: KeyboardEvent) => {
+      if (props.locked && e.key === "Enter" && !e.nativeEvent.isComposing) props.onLockedCommit();
+    },
+  };
 }
 
 function Problem({ id, error }: { id: string; error: string | undefined }) {
@@ -62,17 +72,11 @@ export function TextField(
         ref={props.inputRef}
         className={`field dfield__input${props.error ? " is-invalid" : ""}`}
         value={props.value}
-        readOnly={props.locked}
         autoFocus={props.autoFocus}
         spellCheck={false}
         aria-invalid={props.error ? true : undefined}
         aria-describedby={errId}
-        onKeyDown={(e) => {
-          if (props.locked && isEditKey(e)) {
-            e.preventDefault();
-            props.onLockedEdit();
-          }
-        }}
+        {...commitProps(props)}
         onChange={(e) => props.onChange(e.target.value)}
       />
       {props.hint && <p className="dfield__hint">{props.hint}</p>}
@@ -99,6 +103,8 @@ export function NumberField(
     disabled?: boolean;
     /** Said in the field while it is empty — "Full" for a width that has no cap. */
     placeholder?: string;
+    /** The field's `data-tutorial` id, for the guide to point at. */
+    tutorial?: string;
   } & Locked,
 ) {
   const errId = `${props.id}-error`;
@@ -114,18 +120,13 @@ export function NumberField(
           className={`field dfield__input dfield__input--number${props.error ? " is-invalid" : ""}`}
           value={props.value}
           placeholder={props.placeholder}
+          data-tutorial={props.tutorial}
           inputMode="decimal"
-          readOnly={props.locked}
           disabled={props.disabled}
           spellCheck={false}
           aria-invalid={props.error ? true : undefined}
           aria-describedby={errId}
-          onKeyDown={(e) => {
-            if (props.locked && isEditKey(e)) {
-              e.preventDefault();
-              props.onLockedEdit();
-            }
-          }}
+          {...commitProps(props)}
           onChange={(e) => props.onChange(e.target.value)}
         />
         <span className="dfield__unit" aria-hidden="true">
@@ -145,7 +146,7 @@ const TOKEN_LABELS: Record<HeaderToken, string> = {
   title: "Title",
   author: "Author",
   draftDate: "Draft Date",
-  version: "Version",
+  version: "Draft Label",
   act: "Act as Written",
   scene: "Scene as Written",
 };
@@ -180,11 +181,12 @@ export function SlotField(
   const errId = `${props.id}-error`;
 
   const insert = (text: string) => {
-    if (props.locked) return props.onLockedEdit();
     const el = input.current;
     const at = el?.selectionStart ?? props.value.length;
     const end = el?.selectionEnd ?? at;
     props.onChange(props.value.slice(0, at) + text + props.value.slice(end));
+    // A token from the menu is a whole change.
+    if (props.locked) props.onLockedCommit();
     // After the menu has handed focus back to Insert: a task, not a frame —
     // a frame never comes in a window that is not being painted.
     setTimeout(() => {
@@ -204,16 +206,10 @@ export function SlotField(
           ref={input}
           className={`field dfield__input${props.error ? " is-invalid" : ""}`}
           value={props.value}
-          readOnly={props.locked}
           spellCheck={false}
           aria-invalid={props.error ? true : undefined}
           aria-describedby={errId}
-          onKeyDown={(e) => {
-            if (props.locked && isEditKey(e)) {
-              e.preventDefault();
-              props.onLockedEdit();
-            }
-          }}
+          {...commitProps(props)}
           onChange={(e) => props.onChange(e.target.value)}
         />
         <button
@@ -223,9 +219,7 @@ export function SlotField(
           aria-haspopup="menu"
           aria-expanded={menu.open}
           aria-label={`Insert into ${props.label}`}
-          onClick={() =>
-            props.locked ? props.onLockedEdit() : menu.openFrom(trigger.current, "end")
-          }
+          onClick={() => menu.openFrom(trigger.current, "end")}
         >
           Insert
         </button>

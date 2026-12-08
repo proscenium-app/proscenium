@@ -83,6 +83,8 @@ export interface SegmentedOption<T extends string> {
   /** A count badge, as Changes carries when something is pending. */
   badge?: number;
   title?: string;
+  /** Where a lesson points at this segment (src/tutorial/), as `data-tutorial`. */
+  tutorial?: string;
 }
 
 export function Segmented<T extends string>({
@@ -92,6 +94,7 @@ export function Segmented<T extends string>({
   size = "regular",
   tight,
   label,
+  tutorial,
 }: {
   options: SegmentedOption<T>[];
   /** `null` when nothing in the set is showing — every segment reads as off. */
@@ -100,6 +103,8 @@ export function Segmented<T extends string>({
   size?: "regular" | "small";
   tight?: boolean;
   label?: string;
+  /** A lesson's anchor for the set (`data-tutorial`), when one points at it. */
+  tutorial?: string;
 }) {
   /* One Tab stop for the set, arrows within it — the tab-list pattern every
      screen reader expects of a `tablist`. Five separate Tab stops made the
@@ -131,6 +136,7 @@ export function Segmented<T extends string>({
       className={`seg${size === "small" ? " seg--small" : ""}${tight ? " seg--tight" : ""}`}
       role="tablist"
       aria-label={label}
+      data-tutorial={tutorial}
       onKeyDown={onKeyDown}
     >
       {options.map((o, i) => (
@@ -146,6 +152,7 @@ export function Segmented<T extends string>({
           }
           className={`seg__btn${o.id === value ? " is-on" : ""}`}
           data-seg={o.id}
+          data-tutorial={o.tutorial}
           onClick={() => onChange(o.id)}
         >
           {o.label}
@@ -270,7 +277,9 @@ export function PopupButton<T extends string>({
   className,
   title,
   menuId,
+  tutorial,
   keepsCaret,
+  after,
 }: {
   options: PopupOption<T>[];
   value: T;
@@ -285,6 +294,8 @@ export function PopupButton<T extends string>({
   keepsCaret?: boolean;
   /** Names each row `<menuId>:<value>`, for the guide to point at (docs/app/preferences-and-help/tutorials.md#TUT-D9). */
   menuId?: string;
+  /** The button's `data-tutorial` id, for the guide to point at. */
+  tutorial?: string;
   size?: "small" | "mini";
   /** Borderless: text plus a chevron, for harness rows and inspector headers. */
   flat?: boolean;
@@ -293,6 +304,11 @@ export function PopupButton<T extends string>({
   disabled?: boolean;
   className?: string;
   title?: string;
+  /**
+   * Rows under the choices, after a separator: what changes the choices
+   * themselves (the Plays screen's Edit Statuses…), never another choice.
+   */
+  after?: MenuEntry[];
 }) {
   const ref = useRef<HTMLButtonElement | null>(null);
   const menu = useMenu();
@@ -316,6 +332,7 @@ export function PopupButton<T extends string>({
       onSelect: () => onChange(o.value),
     });
   }
+  if (after?.length) entries.push({ kind: "sep" }, ...after);
   const currentText =
     current?.text ?? (typeof current?.label === "string" ? current.label : undefined);
 
@@ -332,6 +349,7 @@ export function PopupButton<T extends string>({
         aria-haspopup="menu"
         aria-expanded={menu.open}
         title={title}
+        data-tutorial={tutorial}
         style={width ? { width } : undefined}
         className={`popupbtn${size === "mini" ? " popupbtn--mini" : ""}${
           flat ? " popupbtn--flat" : ""

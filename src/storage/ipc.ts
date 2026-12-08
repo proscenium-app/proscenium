@@ -14,13 +14,26 @@ import type { KeyStyle } from "../ui/keys";
 import type { SystemWords } from "../ui/system-words";
 import { setOwnTrashDays } from "./own-trash";
 import type { FeedbackDraft } from "./feedback-draft";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke as tauriInvoke, type InvokeArgs, type InvokeOptions } from "@tauri-apps/api/core";
+import { noteRefusal } from "./refusals";
 import { listen as tauriListen, type EventCallback, type UnlistenFn } from "@tauri-apps/api/event";
 import type { ErrorCode } from "../diagnostics/error-codes";
 import { VaultWriteError } from "./save-failure";
 import { decodeBytes } from "./import-bytes";
 import { sendingWrite, vaultOpenedAt } from "./own-writes";
 import type { Settings, SettingsPatch, UpdateTrack } from "./settings-model";
+
+/**
+ * Every command the page calls, as Tauri's own: a refusal is noted with its
+ * command's name before it reaches whoever asked, so a report of the error
+ * shown for it can name the command (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8).
+ */
+function invoke<T>(cmd: string, args?: InvokeArgs, options?: InvokeOptions): Promise<T> {
+  return tauriInvoke<T>(cmd, args, options).catch((e: unknown) => {
+    noteRefusal(cmd, e);
+    throw e;
+  });
+}
 
 /** How often, and how long, letting go of a listener is tried again. */
 const UNLISTEN_RETRY_MS = 20;
@@ -70,6 +83,12 @@ export interface VaultEntry {
    * something OTHER than the app writes a file.
    */
   modifiedMs?: number;
+  /**
+   * Its bytes are with its sync service, not on this device: sent to the
+   * cloud to save space, or not brought down yet
+   * (docs/app/keeping-work/storage-and-file-format.md#STOR-211).
+   */
+  onlineOnly?: boolean;
 }
 
 export interface OpenResult {
@@ -109,10 +128,15 @@ export interface ReadResult {
  * a folder on the iPad itself), and then nothing is ever waited for.
  * `waiting` is how many of its files and folders were not yet on this device
  * when the pass looked: each was asked for, and 0 means everything is here.
+ * `pending` names those files, folder-relative, on a Mac and a PC, where
+ * iCloud Drive and OneDrive keep a folder's names and send the files nobody
+ * has opened for a while back to the cloud (docs/engineering/cross-platform.md#PLAT-83);
+ * an iPad's passes count folders not looked into yet, and name none.
  */
 export interface CloudDownload {
   ubiquitous: boolean;
   waiting: number;
+  pending?: string[];
 }
 
 export type WriteOutcome =
@@ -799,6 +823,13 @@ export interface FolderFacts {
    * it can be opened.
    */
   listable: boolean;
+  /**
+   * Where the writer can keep the folder's files on this computer
+   * (docs/app/keeping-work/storage-and-file-format.md#STOR-212): `finder`,
+   * Keep Downloaded for iCloud Drive from macOS 15; `explorer`, Always keep
+   * on this device for OneDrive; null where neither applies.
+   */
+  keepDownloaded?: "finder" | "explorer" | null;
 }
 
 /** What Rust saw around a path opened from Finder (opens.rs `OpenedFacts`). */
@@ -877,6 +908,55 @@ export const formats = {
       : invoke("export_format_file", { suggestedName, content }),
 };
 
+/**
+ * A family installed on the computer, as the designer's Face menu lists it
+ * (src-tauri/src/fonts.rs): each style's OpenType embedding flags (the OS/2
+ * table's fsType), or null where the family has no face of that style.
+ */
+export interface InstalledFamily {
+  name: string;
+  regular: number | null;
+  bold: number | null;
+  italic: number | null;
+  boldItalic: number | null;
+  /** The regular face's, or the first face's where it has none. */
+  monospace: boolean;
+  /** False for a family of bitmaps alone. */
+  outlines: boolean;
+  /** A variable font: one file of many weights. */
+  variable: boolean;
+}
+
+export type FontStyleKey = "regular" | "bold" | "italic" | "boldItalic";
+
+/**
+ * base64 → bytes, with no ceiling: a font's file is no document, and a large
+ * family's runs to tens of megabytes.
+ */
+function fontBytes(text: string): Uint8Array {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+/**
+ * The fonts installed on the computer (docs/app/formatting/formats-and-layout.md#FMT-199).
+ * Nothing here names a font to anything but the page: no telemetry, no error,
+ * no diagnostic carries a family's name.
+ */
+export const fonts = {
+  /** Every family installed, sorted; empty where the system lists none (the iPad). */
+  installed: (): Promise<InstalledFamily[]> =>
+    USE_MOCK ? mock().then((m) => m.installedFonts()) : invoke("fonts_installed"),
+  /** One style's file of a family, or null where it has none or is gone. */
+  faceFile: async (family: string, style: FontStyleKey): Promise<Uint8Array | null> => {
+    if (USE_MOCK) return mock().then((m) => m.fontFaceFile(family, style));
+    const text = await invoke<string | null>("font_face_file", { family, style });
+    return text == null ? null : fontBytes(text);
+  },
+};
+
 /** Uint8Array → base64 without blowing the arg-spread stack on big files. */
 function toBase64(bytes: Uint8Array): string {
   let binary = "";
@@ -888,13 +968,13 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 /** What an export writes: a PDF, or a document for a word processor
- * (docs/app/formatting/formats-and-layout.md#FMT-145). */
+ * (docs/app/formatting/formats-and-layout.md#FMT-224). */
 export type ExportFileType = "pdf" | "docx" | "odt" | "rtf";
 
 /**
- * What `save_export` writes: one of the export dialog's files, or the script
- * as one .fountain with its pages before the script in it, which has no
- * dialog (docs/app/formatting/formats-and-layout.md#FMT-171), or the whole
+ * What `save_export` writes: a file made of the script's pages, or the
+ * script as one .fountain with its pages in it
+ * (docs/app/formatting/formats-and-layout.md#FMT-225), or the whole
  * play as one .zip (docs/app/keeping-work/storage-and-file-format.md#STOR-199).
  */
 export type ExportKind = ExportFileType | "fountain" | "zip";
@@ -941,6 +1021,12 @@ export interface AppInfo {
   tracks: UpdateTrack[];
   /** TestFlight installed this copy, and updates it (an iPad's test version); false everywhere else. */
   testflight: boolean;
+  /**
+   * The version that ran before this launch, or null on a first launch
+   * (telemetry/mod.rs `ran_before`): what tells What's New an update from a
+   * first install (docs/app/preferences-and-help/tutorials.md#TUT-13).
+   */
+  previousVersion: string | null;
 }
 
 /**
@@ -974,6 +1060,14 @@ export const settings = {
   openLicense: (): Promise<void> => (USE_MOCK ? Promise.resolve() : invoke("open_license")),
   /** What a sponsorship pays for, in the writer's browser (Settings › About › The Program). */
   openSupport: (): Promise<void> => (USE_MOCK ? Promise.resolve() : invoke("open_support")),
+  /**
+   * The Guide, docs.proscenium.ink, in the writer's browser (Help › Proscenium
+   * Guide, and Help & Tutorials; docs/app/preferences-and-help/tutorials.md#TUT-D102).
+   * The address is Rust's. Browser dev opens nothing, and says so to a check
+   * (`__prosceniumPagesOpened`).
+   */
+  openGuide: (): Promise<void> =>
+    USE_MOCK ? mock().then((m) => m.openPage("guide")) : invoke("open_guide"),
   appInfo: (): Promise<AppInfo> =>
     USE_MOCK ? mock().then((m) => m.appInfo()) : invoke("app_info"),
   /**
@@ -1123,6 +1217,38 @@ export type TelemetryEvent =
       step: import("../tutorial/lessons").Task;
     };
 
+/**
+ * An error the page showed or logged, as Rust takes it (telemetry/report.rs
+ * `PageReport`): a code, how it was met, a kind and a command from the closed
+ * lists, the stack as numbers in the app's own bundle, and whether it is a
+ * fault (src/diagnostics/error-codes.ts `ERROR_SIDE`). Never its words. A
+ * refusal is told only so that Rust takes the failure behind it as shown.
+ */
+export interface PageErrorReport {
+  code: ErrorCode | null;
+  how: "shown" | "logged";
+  kind: string;
+  frames: import("../diagnostics/page-error").PageFrame[];
+  command: string | null;
+  fault: boolean;
+}
+
+/** What the page shows, as a report says it (telemetry/report.rs `PageState`). */
+export interface PageReportState {
+  surface:
+    | "starting"
+    | "welcome"
+    | "plays"
+    | "script"
+    | "board"
+    | "outline"
+    | "cast"
+    | "changes"
+    | "format-designer"
+    | "page";
+  play: "none" | "open" | "practice";
+}
+
 /** The tutorial invitation shown, or the button chosen on it (telemetry/events.rs). */
 export type TutorialChoice = "shown" | "try" | "see-all" | "skip";
 /** Where a lesson got to (telemetry/events.rs). */
@@ -1148,6 +1274,20 @@ export const telemetry = {
     const done = USE_MOCK
       ? mock().then((m) => m.pageError(name, frames))
       : invoke("telemetry_page_error", { name, frames });
+    void done.catch(() => {});
+  },
+  /** An error the page showed or logged (src/diagnostics/report.ts). */
+  reportError: (report: PageErrorReport): void => {
+    const done = USE_MOCK
+      ? mock().then((m) => m.reportError(report))
+      : tauriInvoke("telemetry_error", { report });
+    void done.catch(() => {});
+  },
+  /** What the page shows now, for the state a report says it was in. */
+  state: (state: PageReportState): void => {
+    const done = USE_MOCK
+      ? mock().then((m) => m.reportState(state))
+      : tauriInvoke("telemetry_state", { state });
     void done.catch(() => {});
   },
 };

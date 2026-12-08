@@ -94,7 +94,7 @@
   font-size: var(--t-mini);
   line-height: 1.55;
   white-space: pre-wrap;
-  background: #f8f2e4;
+  background: color-mix(in srgb, var(--paper), var(--cream));
   color: var(--ink);
 }
 @media all {

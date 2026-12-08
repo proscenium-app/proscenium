@@ -19,6 +19,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "Front Matter" [expanded] [level=1]
     - group "Front Matter":
@@ -89,11 +97,14 @@
     - text: no color
   - text: Notes · never prints
   - textbox "Notes"
-  - text: On stage MARA 1 Comments here 0 in this scene
+  - text: On stage MARA 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
   - button "Show"
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%
@@ -133,6 +144,33 @@
       - radio "Follow Windows"
     - text: Gilt Default
     - paragraph: Used for selections, switches, links and the text cursor.
+    - heading "Backdrop" [level=4]
+    - radiogroup "Backdrop":
+      - radio "Muslin" [checked]
+      - radio "Linen"
+      - radio "Bronze"
+      - radio "Graphite"
+      - radio "Baize"
+      - radio "Slate"
+    - text: Muslin Default
+    - paragraph: The desk around the page, the sidebars and the toolbar.
+    - heading "Page" [level=4]
+    - text: Page color
+    - 'button "Page color: Cream"': Cream
+    - paragraph: On screen only. An exported PDF has no page color, so it prints on the paper.
+    - heading "Scene navigation strip" [level=4]
+    - radiogroup "Scene navigation strip":
+      - radio "Off"
+      - radio "Accent"
+      - radio "Soft accent"
+      - radio "Progress" [checked]
+      - radio "Quiet"
+      - radio "Scene colors"
+    - text: Progress Default
+    - paragraph: "Scenes you’ve passed in the accent color, the one on screen filling with it as you read, the rest in gray. To see the colors you’ve given scenes, choose Scene colors. Each scene appears at the bottom of the script, sized by its length in pages: click one to go to that scene."
+    - text: Show your place in the scene
+    - switch "Show your place in the scene" [checked]
+    - paragraph: A line on the strip shows how far through the scene on screen you are.
     - heading "Light and dark" [level=4]
     - text: Appearance
     - 'button "Appearance: Follow Windows"': Follow Windows

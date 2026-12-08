@@ -124,6 +124,186 @@ describe("inline marks survive the trip", () => {
   });
 });
 
+// docs/app/organizing/workspace-model.md#WORK-102: Markdown's own way to hold
+// an underline is its HTML, which every Markdown reader shows.
+describe("underline is `<u>…</u>`", () => {
+  const underlined = (text: string, more: Node["marks"] = []): Node => ({
+    type: "text",
+    text,
+    marks: [...more, { type: "underline" }],
+  });
+
+  test("an underlined word is read as the mark and written back as the tag", () => {
+    expect(toDoc("a <u>red</u> door").content?.[0]?.content).toEqual([
+      { type: "text", text: "a " },
+      underlined("red"),
+      { type: "text", text: " door" },
+    ]);
+    expect(round("a <u>red</u> door")).toBe("a <u>red</u> door\n");
+  });
+
+  test("it nests inside bold, italic and a link, and keeps them open across it", () => {
+    const doc: Node = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "the ", marks: [{ type: "bold" }] },
+            underlined("red", [{ type: "bold" }, { type: "italic" }]),
+            { type: "text", text: " door", marks: [{ type: "bold" }] },
+          ],
+        },
+      ],
+    };
+    expect(toMarkdown(doc)).toBe("**the _<u>red</u>_ door**\n");
+    expect(toDoc(toMarkdown(doc))).toEqual(doc);
+    assertStable("[a <u>link</u>](https://h.i) and *<u>both</u>*");
+  });
+
+  test("a line break inside it closes it and opens it again below", () => {
+    const doc: Node = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [underlined("one"), { type: "hardBreak" }, underlined("two")],
+        },
+      ],
+    };
+    expect(toMarkdown(doc)).toBe("<u>one</u>\n<u>two</u>\n");
+    expect(toDoc(toMarkdown(doc))).toEqual(doc);
+  });
+
+  test("the tag typed as words stays words", () => {
+    const doc: Node = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "type <u>x</u> to" }] }],
+    };
+    expect(toMarkdown(doc)).toBe("type \\<u>x\\</u> to\n");
+    expect(toDoc(toMarkdown(doc))).toEqual(doc);
+  });
+
+  test("an unclosed or upper-case tag is the text it is", () => {
+    assertStable("a <u>never closed");
+    expect(toDoc("a <U>loud</U>").content?.[0]?.content).toEqual([
+      { type: "text", text: "a <U>loud</U>" },
+    ]);
+    expect(toDoc("a <u>never closed").content?.[0]?.content).toEqual([
+      { type: "text", text: "a <u>never closed" },
+    ]);
+  });
+
+  test("in a list item, a heading and a table cell", () => {
+    assertStable("- an <u>item</u>\n\n## A <u>heading</u>\n\n| <u>cell</u> |\n| --- |\n| b |\n");
+  });
+
+  test("on a page, a field inside it is still a field", () => {
+    const doc = toDoc("<u>{title}</u>", { pageFile: true });
+    expect(doc.content?.[0]?.content).toEqual([
+      { type: "field", attrs: { name: "title" }, marks: [{ type: "underline" }] },
+    ]);
+    expect(toMarkdown(doc)).toBe("<u>{title}</u>\n");
+  });
+});
+
+// docs/app/organizing/workspace-model.md#WORK-101
+describe("a checklist is `- [ ]` and `- [x]`", () => {
+  const items = (node: Node | undefined) =>
+    (node?.content ?? []).map((item) => ({
+      type: item.type,
+      checked: item.attrs?.checked,
+      words: item.content?.[0]?.content?.map((n) => n.text).join(""),
+    }));
+
+  test("reads as a checklist, ticked as its boxes are, and writes back as it was", () => {
+    const src = "- [ ] Call the theatre\n- [x] Book the reading\n";
+    const doc = toDoc(src);
+    expect(doc.content?.map((n) => n.type)).toEqual(["taskList"]);
+    expect(items(doc.content?.[0])).toEqual([
+      { type: "taskItem", checked: false, words: "Call the theatre" },
+      { type: "taskItem", checked: true, words: "Book the reading" },
+    ]);
+    expect(round(src)).toBe(src);
+    assertStable(src);
+  });
+
+  test("a capital X ticks too, and comes back as the x every reader writes", () => {
+    expect(round("- [X] Done\n")).toBe("- [x] Done\n");
+  });
+
+  test("boxed and plain items in one list stay one list in the file", () => {
+    const src = "- Props\n- [ ] Find a kettle\n- [x] Borrow the chair\n- Costumes\n";
+    expect(toDoc(src).content?.map((n) => n.type)).toEqual([
+      "bulletList",
+      "taskList",
+      "bulletList",
+    ]);
+    expect(round(src)).toBe(src);
+    assertStable(src);
+  });
+
+  test("an item under a box, and a box under an item", () => {
+    const src = "- [ ] Act One\n  - [x] Scene 1\n  - [ ] Scene 2\n- Act Two\n  - [ ] Scene 3\n";
+    expect(round(src)).toBe(src);
+    assertStable(src);
+  });
+
+  test("its words keep their marks and a line the writer broke", () => {
+    const src = "- [ ] Ask **Mara** about <u>the stair</u>\\\n  before Friday\n";
+    expect(round(src)).toBe(src);
+    assertStable(src);
+  });
+
+  test("an empty item keeps its box", () => {
+    expect(items(toDoc("- [ ]\n").content?.[0])).toEqual([
+      { type: "taskItem", checked: false, words: "" },
+    ]);
+    assertStable("- [ ]\n- [x] two\n");
+  });
+
+  test("a numbered item's brackets are its words", () => {
+    const doc = toDoc("1. [ ] one\n");
+    expect(doc.content?.[0]?.type).toBe("orderedList");
+    expect(round("1. [ ] one\n")).toBe("1. [ ] one\n");
+  });
+
+  test("words typed as a box in a plain item stay words", () => {
+    const doc: Node = {
+      type: "doc",
+      content: [
+        {
+          type: "bulletList",
+          content: [
+            {
+              type: "listItem",
+              content: [{ type: "paragraph", content: [{ type: "text", text: "[ ] is a box" }] }],
+            },
+          ],
+        },
+      ],
+    };
+    const file = toMarkdown(doc);
+    expect(file).toBe("- \\[ ] is a box\n");
+    expect(toDoc(file)).toEqual(doc);
+  });
+
+  test("a page reads its box as words, as it prints them", () => {
+    const page = toDoc("- [ ] Item\n", { pageFile: true });
+    expect(page.content?.[0]?.type).toBe("bulletList");
+    expect(items(page.content?.[0])[0]?.words).toBe("[ ] Item");
+    expect(toDoc("- [x] Item\n", { checklists: false }).content?.[0]?.type).toBe("bulletList");
+    // Its file says the same words, and every reader shows them so.
+    expect(toMarkdown(page)).toBe("- \\[ ] Item\n");
+    expect(toDoc(toMarkdown(page), { pageFile: true })).toEqual(page);
+  });
+
+  test("the parser hands the box over as the item's tick, not its words", () => {
+    const [list] = parseBlocks("- [x] a\n- b\n");
+    expect(list?.kind === "list" && list.items.map((i) => i.checked)).toEqual([true, undefined]);
+  });
+});
+
 describe("escaping — what a writer types stays what they typed", () => {
   test("a literal asterisk does not become emphasis on the next open", () => {
     const doc: Node = {

@@ -56,13 +56,13 @@ describe("the note a quit leaves for the play's next open", () => {
   it("says where the words went, and why, in the refusal's own words", () => {
     expect(keptAtQuitMessage([mara, notes])).toEqual({
       title:
-        "What was typed in “Mara”, “Outline notes” before Proscenium quit is kept in Versions, because it couldn't be saved.",
+        "What was typed in “Mara”, “Outline notes” before Proscenium quit is kept in Version History, because it couldn't be saved.",
       detail: "“Mara” is locked in Finder.",
       code: "E-SAVE-LOCKED",
     });
     // Behind the "changed somewhere else" choice there is no refusal to name.
     expect(keptAtQuitMessage([notes])).toBe(
-      "What was typed in “Outline notes” before Proscenium quit is kept in Versions, because it couldn't be saved.",
+      "What was typed in “Outline notes” before Proscenium quit is kept in Version History, because it couldn't be saved.",
     );
     expect(keptAtQuitMessage([])).toBeNull();
   });

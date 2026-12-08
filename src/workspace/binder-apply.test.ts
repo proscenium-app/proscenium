@@ -488,7 +488,7 @@ describe("binder-apply disk mapping", () => {
     expect(res.play.binder.some((b) => b.id === res.createdId)).toBe(false);
   });
 
-  it("makes the Characters folder's row for a sheet when the play has none", async () => {
+  it("makes a Character Notes row for a sheet when the play has no folder of sheets (docs/app/keeping-work/storage-and-file-format.md#STOR-213)", async () => {
     seedRef.play = {
       ...seedRef.play,
       binder: seedRef.play.binder.filter((b) => b.id !== "chars"),
@@ -496,9 +496,32 @@ describe("binder-apply disk mapping", () => {
     const res = await newMaterial(ctx(), null, "character", "Jonah", Infinity, { home: true });
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    const chars = res.play.binder.find((b) => b.type === "folder" && b.path === "Characters")!;
+    const chars = res.play.binder.find((b) => b.type === "folder" && b.path === "Character Notes")!;
     expect(chars.children!.map((c) => c.id)).toEqual([res.createdId!]);
-    expect(store.has("Characters/Jonah.md")).toBe(true);
+    expect(store.has("Character Notes/Jonah.md")).toBe(true);
+    expect(res.play.binder.some((b) => b.path === "Characters")).toBe(false);
+  });
+
+  it("files a sheet in a new play's Character Notes folder, its file there too (docs/app/keeping-work/storage-and-file-format.md#STOR-213)", async () => {
+    seedRef.play = {
+      ...seedRef.play,
+      binder: [
+        ...seedRef.play.binder.filter((b) => b.id !== "chars"),
+        { id: "sheets", type: "folder", path: "Character Notes", children: [] },
+      ],
+    };
+    // From Cast's Add Notes, and from the binder's New at the top level.
+    const cast = await newMaterial(ctx(), null, "character", "Jonah", Infinity, { home: true });
+    expect(cast.ok).toBe(true);
+    if (!cast.ok) return;
+    const sheets = cast.play.binder.find((b) => b.id === "sheets")!;
+    expect(sheets.children!.map((c) => c.path)).toEqual(["Character Notes/Jonah.md"]);
+    expect(store.has("Character Notes/Jonah.md")).toBe(true);
+    expect(store.has("Characters/Jonah.md")).toBe(false);
+    seedRef = { play: cast.play, hash: cast.hash };
+    const top = await newMaterial(ctx(), null, "character", "Nell");
+    expect(top.ok).toBe(true);
+    expect(store.has("Character Notes/Nell.md")).toBe(true);
   });
 
   it("keeps a character the binder's New makes at the top level there", async () => {

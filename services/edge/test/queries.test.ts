@@ -33,6 +33,8 @@ for (const name of [
   "launches-by-day",
   "active-by-day",
   "crash-answers",
+  "errors-by-kind",
+  "copies-by-kind",
 ])
   queries.set(name, await Bun.file(new URL(`../queries/${name}.sql`, import.meta.url)).text());
 function query(name: string, ...params: string[]): Record<string, unknown>[] {
@@ -366,6 +368,22 @@ test("active copies by day: a period's rows summed over its days are its distinc
   // Launches and other events are never read as copies.
   usage("2026-11-02", "1.1.0", "developer-id", "app_launched", "{}", 40);
 
+  // The causes' week: its distinct copies by version and kind, the next week's apart.
+  expect(query("copies-by-kind", "2026-11-02", "2026-11-09")).toEqual([
+    {
+      version: "1.1.1-beta.1",
+      track: "beta",
+      platform: "darwin",
+      channel: "developer-id",
+      copies: 1,
+    },
+    { version: "1.1.0", track: "stable", platform: "darwin", channel: "developer-id", copies: 3 },
+    { version: "1.1.0", track: "stable", platform: "windows", channel: "download", copies: 2 },
+  ]);
+  expect(query("copies-by-kind", "2026-11-09", "2026-11-16")).toEqual([
+    { version: "1.1.0", track: "stable", platform: "darwin", channel: "developer-id", copies: 1 },
+  ]);
+
   const rows = query("active-by-day", "2026-11-02", "2026-11-10");
   const total = (
     period: string,
@@ -548,5 +566,60 @@ test("crash-answers reads each day's answers in order, from the start day to bef
     { day: "2026-09-17", answer: 204, reason: "forwarded", count: 5 },
     { day: "2026-09-17", answer: 400, reason: "envelope", count: 2 },
   ]);
+  db.exec("PRAGMA query_only = ON");
+});
+test("errors-by-kind keeps each kind of computer apart and reads only errors shown", () => {
+  db.exec("PRAGMA query_only = OFF");
+  const shown = (platform: string, os: string, channel: string, code: string, count: number) =>
+    db
+      .query(
+        `INSERT INTO usage_counts (day, version, platform, arch, os, channel, track, event, props, count)
+         VALUES ('2026-09-20', '1.1.0', ?, 'aarch64', ?, ?, 'stable', 'error_shown', ?, ?)`,
+      )
+      .run(platform, os, channel, JSON.stringify({ code }), count);
+  shown("darwin", "26.6", "app-store", "E-PLAY-OPEN", 2);
+  shown("darwin", "15.7", "developer-id", "E-PLAY-OPEN", 1);
+  shown("darwin", "26.6", "app-store", "E-SAVE", 1);
+  db.query(
+    `INSERT INTO usage_counts (day, version, platform, arch, os, channel, track, event, props, count)
+     VALUES ('2026-09-20', '1.1.0', 'darwin', 'aarch64', '26.6', 'app-store', 'stable', 'app_launched', '{}', 9)`,
+  ).run();
+  const rows = query("errors-by-kind", "2026-09-20", "2026-09-21");
+  expect(rows).toEqual([
+    {
+      day: "2026-09-20",
+      version: "1.1.0",
+      track: "stable",
+      platform: "darwin",
+      channel: "app-store",
+      arch: "aarch64",
+      os: "26.6",
+      code: "E-PLAY-OPEN",
+      shown: 2,
+    },
+    {
+      day: "2026-09-20",
+      version: "1.1.0",
+      track: "stable",
+      platform: "darwin",
+      channel: "developer-id",
+      arch: "aarch64",
+      os: "15.7",
+      code: "E-PLAY-OPEN",
+      shown: 1,
+    },
+    {
+      day: "2026-09-20",
+      version: "1.1.0",
+      track: "stable",
+      platform: "darwin",
+      channel: "app-store",
+      arch: "aarch64",
+      os: "26.6",
+      code: "E-SAVE",
+      shown: 1,
+    },
+  ]);
+  expect(query("errors-by-kind", "2026-09-21", "2026-09-22")).toEqual([]);
   db.exec("PRAGMA query_only = ON");
 });

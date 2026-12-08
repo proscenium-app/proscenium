@@ -89,6 +89,7 @@ export {
   updatePlayMeta,
 } from "./vault-plays";
 export type { VaultPlay } from "./vault-plays";
+export type { PlayShape } from "./play-shape";
 export {
   addZippedPlay,
   duplicatePlay,

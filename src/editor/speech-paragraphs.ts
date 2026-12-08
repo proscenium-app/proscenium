@@ -178,6 +178,29 @@ export function paragraphBreakTr(state: EditorState): Transaction | null {
   return tr.scrollIntoView();
 }
 
+const isBreak = (node: PMNode | null | undefined): boolean => node?.type.name === LINE_BREAK;
+
+/**
+ * Enter on a speech's empty paragraph line, the second Enter of a pair
+ * (docs/app/writing/editor-ux.md#EDIT-218): where the caret should stand for
+ * the element menu, on that empty line, or null where Enter keeps its other
+ * meanings. The caret is on the empty line between two paragraphs, or at the
+ * start of the words right after one, which is where the first Enter leaves
+ * it. A second empty line would part nothing the first does not, and the
+ * writer pressing Enter twice wants the next element: the menu opens on
+ * Parenthetical, and what is chosen there is that line's alone
+ * (docs/app/writing/editor-ux.md#EDIT-226).
+ */
+export function emptyParagraphLine(state: EditorState): number | null {
+  const { selection } = state;
+  const $at = selection.$from;
+  if (!selection.empty || $at.depth !== 1 || $at.parent.type.name !== "dialogue") return null;
+  if (!isBreak($at.nodeBefore)) return null;
+  if (isBreak($at.nodeAfter)) return $at.pos;
+  if ($at.parentOffset === $at.parent.content.size) return null;
+  return isBreak(state.doc.resolve($at.pos - 1).nodeBefore) ? $at.pos - 1 : null;
+}
+
 /**
  * A paste of lines into a speech: each line a line of the speech, a blank one
  * (or one of white space alone) the empty line that parts two paragraphs. Null

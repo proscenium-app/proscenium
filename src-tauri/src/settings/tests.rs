@@ -66,11 +66,15 @@ fn a_missing_file_is_every_default() {
         s,
         Settings {
             accent: "gilt".into(),
+            backdrop: "muslin".into(),
+            page_color: "cream".into(),
             appearance: "system".into(),
             format_order: vec![],
             interface_text_size: 100,
             running_time_strip: true,
+            scene_strip_style: "progress".into(),
             scene_place_marker: true,
+            running_time: true,
             spellcheck: true,
             auto_caps: true,
             learned_words: vec![],
@@ -88,6 +92,7 @@ fn a_missing_file_is_every_default() {
             default_format: None,
             share_analytics: true,
             privacy_notice_seen: false,
+            whats_new_seen: None,
             comment_name: String::new(),
         }
     );
@@ -129,6 +134,82 @@ fn the_place_marker_is_its_own_switch() {
     assert!(s.running_time_strip);
     assert_eq!(read_json(&path)["scenePlaceMarker"], json!(false));
     assert!(serde_json::from_value::<SettingsPatch>(json!({ "scenePlaceMarker": "off" })).is_err());
+}
+
+#[test]
+fn the_strip_style_is_one_of_five_and_off_is_still_the_strip_switch() {
+    // docs/app/preferences-and-help/settings.md#SET-49: Progress unless chosen,
+    // each style stored as it is picked, anything else refused, and a file
+    // that turned the strip off before the styles keeps it off.
+    let (_dir, path) = temp_settings();
+    assert_eq!(
+        from_object(&read_object(&path)).scene_strip_style,
+        "progress"
+    );
+    for style in SCENE_STRIP_STYLES {
+        let s = update_at(&path, patch(json!({ "sceneStripStyle": style }))).unwrap();
+        assert_eq!(s.scene_strip_style, style);
+        assert_eq!(read_json(&path)["sceneStripStyle"], json!(style));
+    }
+    for bad in [json!("off"), json!(""), json!("Accent"), json!(3)] {
+        let refused = serde_json::from_value::<SettingsPatch>(json!({ "sceneStripStyle": bad }))
+            .map_err(|e| e.to_string())
+            .and_then(|p| update_at(&path, p).map(|_| ()));
+        assert!(refused.is_err(), "{bad} was taken");
+    }
+    write_json(
+        &path,
+        json!({ "runningTimeStrip": false, "sceneStripStyle": "plaid" }),
+    );
+    let s = from_object(&read_object(&path));
+    assert!(!s.running_time_strip);
+    assert_eq!(s.scene_strip_style, "progress");
+}
+
+#[test]
+fn the_backdrop_and_the_page_are_two_choices_of_their_own() {
+    // docs/engineering/design-system.md#UI-D113: each one of its list, each
+    // refused outside it, and a mangled one costs only itself.
+    let (_dir, path) = temp_settings();
+    let s = update_at(
+        &path,
+        patch(json!({ "backdrop": "slate", "pageColor": "white" })),
+    )
+    .unwrap();
+    assert_eq!(
+        (s.backdrop.as_str(), s.page_color.as_str()),
+        ("slate", "white")
+    );
+    assert_eq!(s.accent, "gilt");
+    let after = read_json(&path);
+    assert_eq!(after["backdrop"], json!("slate"));
+    assert_eq!(after["pageColor"], json!("white"));
+    for bad in [
+        json!({ "backdrop": "eggshell" }),
+        json!({ "pageColor": "eggshell" }),
+        json!({ "backdrop": "" }),
+    ] {
+        assert!(update_at(&path, patch(bad)).is_err());
+    }
+    assert!(serde_json::from_value::<SettingsPatch>(json!({ "pageColor": 1 })).is_err());
+    write_json(
+        &path,
+        json!({ "backdrop": "eggshell", "pageColor": 7, "accent": "iris" }),
+    );
+    let s = from_object(&read_object(&path));
+    assert_eq!(
+        (s.backdrop.as_str(), s.page_color.as_str()),
+        ("muslin", "cream")
+    );
+    assert_eq!(s.accent, "iris");
+    for id in BACKDROPS {
+        assert_eq!(
+            update_at(&path, patch(json!({ "backdrop": id })))
+                .unwrap()
+                .backdrop,
+            id
+        );
+    }
 }
 
 #[test]
@@ -509,6 +590,7 @@ fn the_model_serializes_under_the_names_the_frontend_reads() {
             "accent",
             "appearance",
             "autoCaps",
+            "backdrop",
             "checkForUpdates",
             "commentName",
             "defaultFormat",
@@ -519,14 +601,18 @@ fn the_model_serializes_under_the_names_the_frontend_reads() {
             "lastPlay",
             "learnedWords",
             "openAtLaunch",
+            "pageColor",
             "playStatuses",
             "privacyNoticeSeen",
+            "runningTime",
             "runningTimeStrip",
             "scenePlaceMarker",
+            "sceneStripStyle",
             "shareAnalytics",
             "showProgress",
             "spellcheck",
-            "updateTrack"
+            "updateTrack",
+            "whatsNewSeen"
         ]
     );
     assert_eq!(v["openAtLaunch"], json!("lastPlay"));
@@ -961,4 +1047,32 @@ fn release_notes_take_only_a_version() {
     ] {
         assert!(!is_version(bad), "{bad:?} passed");
     }
+}
+
+/// What's New's state (docs/app/preferences-and-help/tutorials.md#TUT-13):
+/// a minor version, kept as written, and nothing else reaches the file.
+#[test]
+fn whats_new_seen_is_a_minor_version_or_nothing() {
+    let (_dir, path) = temp_settings();
+    assert_eq!(from_object(&read_object(&path)).whats_new_seen, None);
+
+    let s = update_at(&path, patch(json!({ "whatsNewSeen": "1.2" }))).unwrap();
+    assert_eq!(s.whats_new_seen.as_deref(), Some("1.2"));
+    assert_eq!(read_json(&path)["whatsNewSeen"], json!("1.2"));
+
+    for bad in ["1.2.0", "1", "1.", ".2", "1.2-beta", "12345.1", "a.b"] {
+        assert!(
+            update_at(&path, patch(json!({ "whatsNewSeen": bad }))).is_err(),
+            "{bad} is not a minor version"
+        );
+    }
+    assert_eq!(
+        read_json(&path)["whatsNewSeen"],
+        json!("1.2"),
+        "a refused patch writes nothing"
+    );
+
+    // A hand-mangled value reads as none.
+    write_json(&path, json!({ "whatsNewSeen": "one point two" }));
+    assert_eq!(from_object(&read_object(&path)).whats_new_seen, None);
 }

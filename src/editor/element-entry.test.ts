@@ -41,15 +41,16 @@ describe("Enter-time confirmers on an action block", () => {
    * nothing, so Enter made a character called BLACKOUT.
    */
   it("promotes the stage transitions, not just the screen ones", () => {
-    for (const line of [
-      "BLACKOUT",
-      "BLACKOUT.",
-      "CURTAIN",
-      "END OF ACT ONE",
-      "END OF PLAY",
-      "END OF SCENE 2",
-    ]) {
+    for (const line of ["BLACKOUT", "BLACKOUT.", "CURTAIN", "END OF ACT ONE, SCENE TWO"]) {
       expect(confirmActionAs(action(line))).toBe("transition");
+    }
+  });
+
+  /** The end of a play, an act or a scene is centred, not a transition (docs/app/writing/editor-ux.md#EDIT-224). */
+  it("lets Enter go on from END OF PLAY and its kind, which are centred as a step of their own", () => {
+    for (const line of ["END OF ACT ONE", "END OF PLAY", "END OF SCENE 2", "THE END"]) {
+      expect(confirmActionAs(action(line))).toBeNull();
+      expect(enterDecision(action(line))).toEqual({ kind: "advance", to: "action" });
     }
   });
 

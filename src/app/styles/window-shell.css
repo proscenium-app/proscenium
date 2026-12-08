@@ -221,3 +221,26 @@ span.statusbar__path:hover {
   background: var(--rule);
   flex: none;
 }
+/* The play's running time (layout/running-time.ts): a fact, as quiet as the
+   save state beside it, and a press opens the account in the Scene tab. */
+.statusbar__runtime {
+  font: inherit;
+  font-size: var(--t-mini);
+  color: var(--ink-2);
+  background: none;
+  border: none;
+  border-radius: var(--r-chip);
+  padding: 0 var(--s-2);
+  height: 24px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.statusbar__runtime:hover {
+  background: var(--hover-strong);
+  color: var(--ink);
+}
+.statusbar__runtime:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

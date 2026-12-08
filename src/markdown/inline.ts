@@ -3,7 +3,14 @@
 
 import type { Span } from "./parse";
 
-const ESCAPABLE = /[\\`*_{}[\]()#+\-.!>|~]/;
+const ESCAPABLE = /[\\`*_{}[\]()#+\-.!<>|~]/;
+/**
+ * Underline, which Markdown has no mark for, is the HTML any Markdown reader
+ * knows: `<u>…</u>` (docs/app/organizing/workspace-model.md#WORK-102). Only
+ * that tag, in lower case; any other stays the text it is.
+ */
+const UNDERLINE_OPEN = "<u>";
+const UNDERLINE_CLOSE = "</u>";
 const WORDCHAR = /[\p{L}\p{N}]/u;
 export const MAX_MARKDOWN_DEPTH = 32;
 export const MAX_MARKDOWN_NODES = 50_000;
@@ -37,6 +44,9 @@ export function scanSpans(source: string, budget: Budget, depth = 0): Span[] {
   const runs: Run[] = [];
   const at = new Map<number, Run>();
   const links = new Map<number, Link>();
+  /** Each `<u>` that has its `</u>`, to where that close starts: paired innermost first. */
+  const underlines = new Map<number, number>();
+  const opened: number[] = [];
   let brackets: number[] = [];
   let hrefStop = -1;
   const destinationTails = new Map<number, number>();
@@ -85,6 +95,14 @@ export function scanSpans(source: string, budget: Budget, depth = 0): Span[] {
       }
       brackets = [];
       i++;
+    } else if (ch === "<" && source[i - 1] !== "\\" && source.startsWith(UNDERLINE_OPEN, i)) {
+      spend(budget);
+      opened.push(i);
+      i += UNDERLINE_OPEN.length;
+    } else if (ch === "<" && source[i - 1] !== "\\" && source.startsWith(UNDERLINE_CLOSE, i)) {
+      const open = opened.pop();
+      if (open !== undefined) underlines.set(open, i);
+      i += UNDERLINE_CLOSE.length;
     } else i++;
   }
   const codes = new Map<number, Run>();
@@ -134,6 +152,16 @@ export function scanSpans(source: string, budget: Budget, depth = 0): Span[] {
       flush();
       push({ kind: "break" });
       i++;
+      continue;
+    }
+    const close = underlines.get(i);
+    if (close !== undefined) {
+      flush();
+      push({
+        kind: "underline",
+        spans: scanSpans(source.slice(i + UNDERLINE_OPEN.length, close), budget, depth + 1),
+      });
+      i = close + UNDERLINE_CLOSE.length;
       continue;
     }
     const link = links.get(i);

@@ -17,6 +17,14 @@
   - sectionheader
     - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags"
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items"
     - treeitem "Front Matter" [level=1] [expanded]
     - treeitem "Title Page Rename “Title Page” Actions for “Title Page”" [level=2] [selected]
@@ -55,9 +63,13 @@
     - button "Paragraph style: Heading 1" [haspopup]
     - button "Bold"
     - button "Italic"
-    - button "Text alignment: Center" [haspopup]
+    - button "Underline"
+    - button "Align Left"
+    - button "Center" [pressed]
+    - button "Align Right"
     - button "Bulleted list"
     - button "Numbered list"
+    - button "Insert text box"
     - button "Insert Field" [haspopup]
   - button "Move" [haspopup]
   - button "Move to Trash: Title Page"
@@ -89,10 +101,13 @@
   - textbox "Notes"
   - generic
   - generic
+  - button "Running time details"
+  - generic
   - button "Show"
   - paragraph
 - contentinfo
   - button "<plays folder>/The Weight of Water"
+  - button "Running time: about 1 minute"
   - button "Zoom out"
   - button "Zoom: 100%" [haspopup]
   - button "Zoom in"

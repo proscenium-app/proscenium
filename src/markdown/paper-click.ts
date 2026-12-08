@@ -18,6 +18,25 @@
  */
 import { Selection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { startLine } from "./page-opening";
+
+/**
+ * On a page before or after the script, under the last block is a line of the
+ * writer's own after what the page holds, never the end of its last line
+ * (docs/app/formatting/formats-and-layout.md#FMT-177): the end of a page's
+ * last line is often a heading's or the cast's, and a name typed there joined
+ * it. The line writes nothing until something is typed on it
+ * (page-opening.ts). Anywhere else on the paper is the document's way.
+ */
+export function pagePaperClick(view: EditorView, pos: number, event: MouseEvent): boolean {
+  const root = view.dom;
+  const last = root.lastElementChild;
+  if (event.target !== root || !last || event.button !== 0) return false;
+  if (event.clientY < last.getBoundingClientRect().bottom) return paperClick(view, pos, event);
+  startLine(view, "after");
+  view.focus();
+  return true;
+}
 
 export function paperClick(view: EditorView, _pos: number, event: MouseEvent): boolean {
   const root = view.dom;

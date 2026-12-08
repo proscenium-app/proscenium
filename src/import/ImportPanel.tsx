@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BlockType, InlineNode } from "../fountain/model";
-import { Button, Checkbox, PopupButton, Sheet, announce } from "../ui";
+import { Button, Checkbox, PopupButton, Sheet, announce, type PopupOption } from "../ui";
 import { opened } from "../storage";
 import { assertDocumentSize } from "../storage/read-limit";
 import { encodeBytes, type KeptFile } from "../storage/import-bytes";
@@ -11,16 +11,20 @@ import { analyze } from "./analyze";
 import { guidance, IMPORT_ACCEPT, isPagesName, SOURCE_GUIDES } from "./formats";
 import { zipPackage } from "./package";
 import { documentMarkdown, hasUnderline, headingLevel, looksLikeScript } from "./document";
+import { FRONT_ELEMENTS, frontLabel } from "./front";
 import {
   documentTitle,
   ELEMENTS,
   EMPTY_CORRECTIONS,
   makeScript,
   paragraphText,
+  readingsAlign,
   reviewLines,
+  type Choice,
   type Corrections,
   type ImportDocument,
   type Reading,
+  type ReviewLine,
 } from "./model";
 
 export type ImportSource = { file: File } | { path: string };
@@ -45,6 +49,17 @@ const documentLabel = (p: { style: string; kind?: BlockType; content: InlineNode
   const level = headingLevel(p);
   return level ? `Heading ${level}` : "Paragraph";
 };
+/** What a line becomes in the play: an element of the script, or a place on
+ * its title page or Characters page (docs/app/importing/document-import.md#IMPT-107). */
+const elementLabel = (line: ReviewLine) =>
+  line.front
+    ? frontLabel(line.front)
+    : (ELEMENTS.find((e) => e.value === line.kind)?.label ?? line.kind);
+const choiceOf = (line: ReviewLine): Choice => (line.front ? `front:${line.front}` : line.kind);
+const CHOICES: PopupOption<Choice>[] = [
+  ...ELEMENTS.map((e) => ({ ...e, section: "Script" })),
+  ...FRONT_ELEMENTS.map((e) => ({ ...e, section: "Title and Characters Pages" })),
+];
 
 function Text({ content }: { content: InlineNode[] }) {
   return (
@@ -107,6 +122,8 @@ export function ImportPanel({
   const [made, setMade] = useState(0);
   const [sourceApp, setSourceApp] = useState("Pages");
   const [addAs, setAddAs] = useState<AddAs>("script");
+  /** The other reading's line corrections, where the two number paragraphs differently. */
+  const parked = useRef<Corrections["lines"]>({});
   const busy = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const titleInput = useRef<HTMLInputElement>(null);
@@ -119,6 +136,7 @@ export function ImportPanel({
     setOriginal(null);
     setError("");
     setCorrections(EMPTY_CORRECTIONS);
+    parked.current = {};
     setReading("detect");
     setSelected(0);
     setPage(0);
@@ -149,14 +167,11 @@ export function ImportPanel({
       setDoc(document);
       setOriginal(bytes);
       setTitle(documentTitle(document));
-      if (play)
-        setAddAs(
-          looksLikeScript(document, reviewLines(document, "detect", EMPTY_CORRECTIONS))
-            ? "script"
-            : "document",
-        );
+      const detected = reviewLines(document, "detect", EMPTY_CORRECTIONS);
+      const script = !play || looksLikeScript(document, detected);
+      if (play) setAddAs(script ? "script" : "document");
       announce(
-        `${name} is ready to review. ${document.paragraphs.length} paragraphs. Nothing has been imported yet.`,
+        `${name} is ready to review. ${script ? detected.length : document.paragraphs.length} paragraphs. Nothing has been imported yet.`,
       );
     };
     void load()
@@ -171,9 +186,16 @@ export function ImportPanel({
   useEffect(() => {
     if (doc) titleInput.current?.focus();
   }, [doc]);
+  const asDocument = !!play && addAs === "document";
+  // A binder document keeps the source's paragraphs as they are.
   const lines = useMemo(
-    () => (doc ? reviewLines(doc, reading, corrections) : []),
-    [doc, reading, corrections],
+    () =>
+      !doc
+        ? []
+        : asDocument
+          ? reviewLines(doc, "directions", EMPTY_CORRECTIONS)
+          : reviewLines(doc, reading, corrections),
+    [doc, reading, corrections, asDocument],
   );
   const toReview = lines.filter((p) => p.review).length;
   const filtered = useMemo(
@@ -194,7 +216,6 @@ export function ImportPanel({
   const sourceStyleCount = active ? lines.filter((line) => line.style === active.style).length : 0;
   const scenes = lines.filter((p) => p.kind === "scene" || p.kind === "sceneHeading").length;
   const headings = doc ? doc.paragraphs.filter((p) => headingLevel(p)).length : 0;
-  const asDocument = !!play && addAs === "document";
   const characters = new Set(
     lines.filter((p) => p.kind === "character").map((p) => paragraphText(p).toUpperCase()),
   ).size;
@@ -251,8 +272,19 @@ export function ImportPanel({
       setSaving(false);
     }
   };
-  const correct = (kind: BlockType) =>
-    setCorrections((c) => ({ ...c, lines: { ...c.lines, [selected]: kind } }));
+  const correct = (choice: Choice) =>
+    setCorrections((c) => ({ ...c, lines: { ...c.lines, [selected]: choice } }));
+  const changeReading = (next: Reading) => {
+    if (next === reading) return;
+    // Recognizing script elements can make two lines of one paragraph; where
+    // it does, each reading keeps its own line corrections.
+    if (doc && !readingsAlign(doc)) {
+      const other = parked.current;
+      parked.current = corrections.lines;
+      setCorrections((c) => ({ ...c, lines: other }));
+    }
+    setReading(next);
+  };
   return (
     <Sheet
       title={doc ? "Review Your Draft" : "Import a Draft"}
@@ -270,7 +302,7 @@ export function ImportPanel({
           <span className="import-desk__footnote">
             {made ? `${made} imported. ` : ""}
             {!doc
-              ? "Files are read on your device."
+              ? "Read on your device. The original stays as it is."
               : play
                 ? `Adds ${asDocument ? "a document" : "a script"} to ${play}. Keeps a copy of the original.`
                 : "Creates a new play. Keeps a copy of the original."}
@@ -336,25 +368,23 @@ export function ImportPanel({
             <p>Preparing the text and checking its structure. You can cancel at any time.</p>
           </div>
         ) : !doc ? (
+          /* One action, and what it takes: the drop area holds the button and
+             the formats, and another app's export is a line under it, its
+             steps for the app chosen (docs/app/importing/document-import.md#IMPT-114). */
           <>
             <div className="import-desk__choose">
-              <h3>Choose a draft to bring in</h3>
-              <p>Drop your file here, or choose it below. The original stays untouched.</p>
+              <p className="import-desk__drop">Drop drafts here, or</p>
               <Button treatment="primary" onClick={() => fileInput.current?.click()}>
                 Choose Files…
               </Button>
               <p className="import-desk__hint">
-                Word (.docx), Pages, OpenDocument (.odt), RTF, text, Markdown, Fountain and Final
-                Draft.
+                Word, Pages, OpenDocument, RTF, Fountain, Final Draft, Markdown or plain text. Each
+                file becomes its own play.
               </p>
             </div>
-            <p className="import-desk__batchhint">
-              Bringing several drafts? Choose them together and review each before it becomes a
-              separate play.
-            </p>
             <div className="import-desk__guides">
-              <h3>Coming from another app?</h3>
               <div className="import-desk__guidechoice">
+                <span>From another app</span>
                 <PopupButton
                   label="Source App"
                   value={sourceApp}
@@ -364,9 +394,6 @@ export function ImportPanel({
                   }))}
                   onChange={setSourceApp}
                 />
-                <span className="import-desk__hint">
-                  {SOURCE_GUIDES.find((g) => g.name === sourceApp)?.file}
-                </span>
               </div>
               <p className="import-desk__guidance" aria-live="polite">
                 {SOURCE_GUIDES.find((g) => g.name === sourceApp)?.text}
@@ -493,7 +520,7 @@ export function ImportPanel({
                     { value: "detect", label: "Recognize Script Elements" },
                     { value: "directions", label: "Keep as Stage Directions" },
                   ]}
-                  onChange={setReading}
+                  onChange={changeReading}
                 />
               )}
             </div>
@@ -515,7 +542,7 @@ export function ImportPanel({
                         key={index}
                         className={`import-desk__line${selected === index ? " is-selected" : ""}`}
                         aria-pressed={selected === index}
-                        aria-label={`Paragraph ${index + 1}, ${asDocument ? documentLabel(line) : `${ELEMENTS.find((e) => e.value === line.kind)?.label ?? line.kind}${line.review ? ", inferred or unrecognized" : ""}`}: ${paragraphText(line)}`}
+                        aria-label={`Paragraph ${index + 1}, ${asDocument ? documentLabel(line) : `${elementLabel(line)}${line.review ? ", inferred or unrecognized" : ""}`}: ${paragraphText(line)}`}
                         onClick={() => setSelected(index)}
                       >
                         <span className="import-desk__number">{index + 1}</span>
@@ -529,7 +556,7 @@ export function ImportPanel({
                         <span className="import-desk__kind">
                           {asDocument
                             ? documentLabel(line)
-                            : `${line.review ? "? " : ""}${ELEMENTS.find((e) => e.value === line.kind)?.label ?? line.kind}`}
+                            : `${line.review ? "? " : ""}${elementLabel(line)}`}
                         </span>
                       </button>
                     ))
@@ -582,8 +609,8 @@ export function ImportPanel({
                     </p>
                     <PopupButton
                       label="Element"
-                      value={active.kind}
-                      options={ELEMENTS}
+                      value={choiceOf(active)}
+                      options={CHOICES}
                       onChange={correct}
                       disabled={saving}
                     />
@@ -593,10 +620,10 @@ export function ImportPanel({
                       onClick={() => {
                         setCorrections((c) => ({
                           ...c,
-                          styles: { ...c.styles, [active.style]: active.kind },
+                          styles: { ...c.styles, [active.style]: choiceOf(active) },
                         }));
                         announce(
-                          `The ${active.style} style now imports as ${active.kind}. Individual corrections take priority.`,
+                          `The ${active.style} style now imports as ${elementLabel(active)}. Individual corrections take priority.`,
                         );
                       }}
                     >
@@ -616,6 +643,7 @@ export function ImportPanel({
                       treatment="borderless"
                       onClick={() => {
                         setCorrections(EMPTY_CORRECTIONS);
+                        parked.current = {};
                         announce("Import corrections reset.");
                       }}
                     >

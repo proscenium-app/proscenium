@@ -1,0 +1,151 @@
+- banner:
+  - button "Hide the binder" [pressed]
+  - button "All Plays"
+  - button "Practice Play"
+  - tablist "What this pane shows":
+    - tab "Script" [selected]
+    - tab "Board"
+    - tab "Outline"
+    - tab "Cast"
+    - tab "Changes"
+  - button "Open another surface in this pane"
+  - button "Help & Tutorials"
+  - button "Feedback"
+  - button "Split side by side"
+  - button "Hide the inspector" [pressed]
+- navigation "Binder":
+  - text: Practice Play
+  - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "rehearsal"
+  - tree "Binder items":
+    - treeitem "Front Matter" [expanded] [level=1]
+    - group "Front Matter":
+      - treeitem "Title Page" [level=2]
+      - treeitem "Characters" [level=2]
+      - treeitem "Setting" [level=2]
+    - treeitem "Practice Play" [level=1]
+    - treeitem "Character Notes" [expanded] [level=1]
+    - group "Character Notes": Empty
+    - treeitem "Notes" [expanded] [level=1]
+    - group "Notes": Empty
+    - treeitem "Rehearsal Notes Rename “Rehearsal Notes” Actions for “Rehearsal Notes”" [level=1] [selected]:
+      - text: Rehearsal Notes
+      - button "Rename “Rehearsal Notes”"
+      - button "Actions for “Rehearsal Notes”"
+  - button "New"
+  - text: at the top level
+- separator "Resize the binder"
+- main "Play":
+  - list "Open in this pane":
+  - button "Add a surface to this pane"
+  - 'button "What this line is: Action"': Action
+  - button "Bold": Ctrl+B
+  - button "Italic": Ctrl+I
+  - button "Underline": Ctrl+U
+  - button "Line Break Shift+Enter"
+  - button "Page Break Ctrl+Enter"
+  - button "+ Comment Ctrl+M"
+  - button "Comments Ctrl+Shift+M"
+  - text: Page 2 of 2
+  - textbox "Script"
+  - 'img "Scene navigation: 2 pages. On screen: <scene>"'
+- separator "Resize the inspector"
+- complementary "Inspector":
+  - tablist "Inspector":
+    - tab "Scene" [selected]
+    - tab "Comments"
+  - button "Open as a pane"
+  - text: Scene 2
+  - heading "SCENE 1" [level=2]
+  - text: Pages 1–2 · 2 pages · 2 speeches Summary · not printed
+  - textbox "Summary"
+  - text: Color
+  - radiogroup "Scene color":
+    - radio "No Color" [checked]
+    - radio "Setup"
+    - radio "Turns"
+    - radio "Interior"
+    - radio "Subplot"
+    - radio "Revise"
+    - radio "Parked"
+    - text: no color
+  - text: Notes · never prints
+  - textbox "Notes"
+  - text: On stage JUNIPER 1 SIMON 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
+  - button "Show"
+  - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
+- contentinfo:
+  - button "<app data>\\tutorials\\sessions\\<id>\\Practice Play"
+  - 'button "Running time: under a minute"': under a minute
+  - text: <save status>
+  - button "Zoom out"
+  - 'button "Zoom: Fit width · 82%"': Fit width · 82%
+  - button "Zoom in"
+- status
+- alert
+- dialog "Export PDF":
+  - heading "Export PDF" [level=2]
+  - text: Practice Play Part
+  - 'button "Part — what to export: Whole Script"': Whole Script
+  - text: Pages
+  - textbox "Pages to export"
+  - text: The whole script — 2 pages, under a minute
+  - tablist "File type":
+    - tab "PDF" [selected]
+    - tab ".docx"
+    - tab ".odt"
+    - tab ".rtf"
+    - tab ".fountain"
+    - tab "Play (.zip)"
+  - list "Pages":
+    - listitem:
+      - button "Title Page": PRACTICE PLAY
+      - checkbox "Include Title Page" [checked]
+      - text: Title Page
+    - listitem:
+      - button "Characters": CHARACTERS JUNIPER JUDITH
+      - checkbox "Include Characters" [checked]
+      - text: Characters
+    - listitem:
+      - button "Setting": SETTING The hall of the Blisses' house at Cookham, in June.
+      - checkbox "Include Setting" [checked]
+      - text: Setting
+    - listitem:
+      - button "Page 1": SCENE 2 SCENE 1 JUNIPER I wish she hadn't sent me the beastly book. I must say something nice about it. SIMON The binding's very dashing.
+      - checkbox "Include page 1" [checked]
+      - text: "1"
+    - listitem:
+      - button "Page 2": "2."
+      - checkbox "Include page 2" [checked]
+      - text: "2"
+  - region "Preview of what will export": PRACTICE PLAY CHARACTERS JUNIPER JUDITH SETTING The hall of the Blisses' house at Cookham, in June. SCENE 2 SCENE 1 JUNIPER I wish she hadn't sent me the beastly book. I must say something nice about it. SIMON The binding's very dashing.
+  - button "Previous page" [disabled]: ◀
+  - text: Title Page · sheet 1 of 5
+  - button "Next page": ▶
+  - checkbox "Anonymous copy" [checked]
+  - text: Anonymous copy No name or contact details on any page, or in the file.
+  - group "Include":
+    - text: Include
+    - checkbox "Title Page" [checked]
+    - text: Title Page
+    - checkbox "Characters" [checked]
+    - text: Characters
+    - checkbox "Setting" [checked]
+    - text: Setting
+  - text: Pages keep their own numbers — 7–10 prints as 7–10.
+  - button "Cancel"
+  - button "Print…"
+  - button "Export PDF…"
+  - status
+  - alert
+  - complementary "Tutorial":
+    - text: Practice
+    - button "Send a Play Out, step 2 of 4. Choose a step": Send a Play Out 2 of 4
+    - button "Stop Tutorial"
+    - paragraph: No name on the title page now, and none in the file. The title, the cast and the notes stay.
+    - button "Next"
+    - button "More Help"

@@ -36,6 +36,7 @@ import {
   type PaneNode,
   type Surface,
 } from "./panes";
+import { swallowed } from "../diagnostics/report";
 
 /** Where a drop lands: a new tab here, or a split in that direction. */
 export type DropZone = "center" | "left" | "right" | "top" | "bottom";
@@ -108,7 +109,8 @@ function readDrag(e: React.DragEvent): { tab?: TabDrag; itemId?: string } {
   if (tabRaw) {
     try {
       return { tab: JSON.parse(tabRaw) as TabDrag };
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* fall through */
     }
   }
@@ -188,7 +190,8 @@ function SplitView({
     const divider = e.currentTarget;
     try {
       divider.setPointerCapture(e.pointerId);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* a pointer that is already up: the moves still arrive at the divider */
     }
     // The pair either side of THIS divider shares the space it divides. Read

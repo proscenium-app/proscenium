@@ -60,6 +60,7 @@ import { keyStyle, keys } from "../ui/keys";
 import { dragRegion, menuBar } from "../ui/system-traits";
 import { systemWords } from "../ui/system-words";
 import { COARSE, useMedia, useToolbarFold } from "../ui/use-media";
+import { useCrampedBar } from "./use-cramped-bar";
 
 export type ViewId = "script" | "corkboard" | "outliner" | "cast" | "changes";
 
@@ -110,7 +111,7 @@ export interface DocumentMenuActions {
   onAddFrontPage: () => void;
   /** Capitalize Character Names in Directions… (docs/app/writing/editor-ux.md#EDIT-208). */
   onCapitalizeNames: () => void;
-  /** Play Version… (docs/app/formatting/formats-and-layout.md#FMT-185): what the sheet opens on. */
+  /** Draft Label… (docs/app/formatting/formats-and-layout.md#FMT-185): what the sheet opens on. */
   version: { text: string; print: VersionPrint; titleLacksLine: boolean };
   onSaveVersion: (
     text: string,
@@ -118,16 +119,21 @@ export interface DocumentMenuActions {
     titleLine: boolean,
   ) => Promise<boolean>;
   onShowHistory: () => void;
+  /**
+   * Export…: the export screen, on the file type last exported, where any of
+   * them is chosen (docs/app/formatting/formats-and-layout.md#FMT-221).
+   */
+  onExportAny: () => void;
   onExport: () => void;
-  /** The same dialog, on a word processor's file (docs/app/formatting/formats-and-layout.md#FMT-145). */
-  onExportAs: (type: "docx" | "odt") => void;
-  /** The script and its pages as one .fountain (docs/app/formatting/formats-and-layout.md#FMT-171). */
-  onExportFountain: () => void;
+  /** The same screen, on a .docx (docs/app/formatting/formats-and-layout.md#FMT-224). */
+  onExportAs: (type: "docx") => void;
+  /** The same dialog, with Anonymous copy ticked (docs/app/formatting/formats-and-layout.md#FMT-208). */
+  onExportAnonymous: () => void;
   /** The same dialog, with printing as its default: what prints is what exports. */
   onPrint: () => void;
   exporting: boolean;
   onSettings: () => void;
-  /** The format designer, on the format this play uses. */
+  /** Edit Script Format…: the format designer, on the format this play uses. */
   onEditFormats: () => void;
   /**
    * Runs a menu bar item's id (menu-actions.ts). Where no menu bar carries
@@ -196,6 +202,9 @@ export function documentMenuEntries(
     ...playCommands(a),
     { kind: "sep" },
     { kind: "section", label: "Script format" },
+    // First in its section, under File's name for it, where a writer looking
+    // for the format editor reads first (docs/app/formatting/formats-and-layout.md#FMT-206).
+    { id: "edit-format", label: "Edit Script Format…", onSelect: a.onEditFormats },
     ...a.formats.slice(0, 3).map((f) => ({
       id: `format:${f.id}`,
       label: f.name,
@@ -214,10 +223,9 @@ export function documentMenuEntries(
         { label: "Manage Formats…", onSelect: () => openSettings("formats") },
       ],
     },
-    { label: "Edit Current Format…", onSelect: a.onEditFormats },
-    { label: "Play Language…", onSelect: onLanguage },
     { kind: "sep" },
     {
+      id: "page-view",
       label: "Page View",
       checked: a.paginated,
       onSelect: () => a.onSetPaginated(!a.paginated),
@@ -230,15 +238,28 @@ export function documentMenuEntries(
     },
     { kind: "sep" },
     { id: "add-front-page", label: "Add Page…", onSelect: a.onAddFrontPage },
-    { id: "play-version", label: "Play Version…", onSelect: onVersion },
+    { id: "play-version", label: "Draft Label…", onSelect: onVersion },
+    // After Draft Label…, among the play's own facts, set once: out of the
+    // Script format section, where it read as a format choice
+    // (docs/app/formatting/formats-and-layout.md#FMT-32).
+    { id: "play-language", label: "Play Language…", onSelect: onLanguage },
     {
       id: "cast-names",
       label: "Capitalize Character Names in Directions…",
       onSelect: a.onCapitalizeNames,
     },
-    { label: "Versions…", onSelect: a.onShowHistory },
+    { label: "Version History…", onSelect: a.onShowHistory },
     { kind: "sep" },
     { label: "Settings…", shortcut: "⌘,", onSelect: a.onSettings },
+    { kind: "sep" },
+    // One export screen, and the files a writer makes most often straight
+    // into it, as in File (docs/app/formatting/formats-and-layout.md#FMT-221).
+    {
+      id: "export",
+      label: "Export…",
+      disabled: a.exporting,
+      onSelect: a.onExportAny,
+    },
     {
       id: "export-pdf",
       label: a.exporting ? "Exporting…" : "Export PDF…",
@@ -253,22 +274,18 @@ export function documentMenuEntries(
       onSelect: () => a.onExportAs("docx"),
     },
     {
-      id: "export-odt",
-      label: "Export .odt…",
-      disabled: a.exporting,
-      onSelect: () => a.onExportAs("odt"),
-    },
-    {
-      id: "export-fountain",
-      label: "Export Fountain…",
-      disabled: a.exporting,
-      onSelect: a.onExportFountain,
-    },
-    {
       id: "export-play",
       label: "Export Play…",
       disabled: a.exporting || !a.onExportPlay,
       onSelect: a.onExportPlay,
+    },
+    {
+      // File's name for it, last of the exports, as in the menu bar
+      // (docs/app/formatting/formats-and-layout.md#FMT-208).
+      id: "export-anonymous",
+      label: "Export Anonymous Copy…",
+      disabled: a.exporting,
+      onSelect: a.onExportAnonymous,
     },
     { label: "Print…", shortcut: "⌘P", disabled: a.exporting, onSelect: a.onPrint },
   ];
@@ -317,7 +334,7 @@ export function Toolbar({
   const titleRef = useRef<HTMLButtonElement | null>(null);
   const addRef = useRef<HTMLButtonElement | null>(null);
   const menu = useMenu();
-  const { formatOrder } = useSettings();
+  const { formatOrder, interfaceTextSize } = useSettings();
   const orderedDoc = doc && {
     ...doc,
     formats: [...doc.formats].sort((a, b) => {
@@ -338,8 +355,25 @@ export function Toolbar({
   const splitMenu = useMenu();
   const splitRef = useRef<HTMLButtonElement | null>(null);
   // How much of the bar folds into More and the view pop-up (ui/use-media.ts),
-  // and whether a finger is the pointer, which has no ⌥ to click with.
-  const fold = useToolbarFold();
+  // and whether a finger is the pointer, which has no ⌥ to click with. The
+  // wide bar folds too where it is too cramped for its window
+  // (use-cramped-bar.ts), measured again whenever what it holds changes.
+  const barRef = useRef<HTMLElement | null>(null);
+  const cramped = useCrampedBar(
+    barRef,
+    [
+      title,
+      scriptOpen,
+      !!doc,
+      hasTrackedChanges,
+      showTracked,
+      trackedSteps.count,
+      trackedSteps.index,
+      pendingChanges,
+      interfaceTextSize,
+    ].join("|"),
+  );
+  const fold = useToolbarFold(cramped);
   const finger = useMedia(COARSE);
 
   const views = viewsWithKeys().map((v) =>
@@ -403,6 +437,7 @@ export function Toolbar({
        Tauri 2 — and without `core:window:allow-start-dragging` it dragged
        from nowhere, so the window could not be moved at all. */
     <header
+      ref={barRef}
       className={`toolbar${fold === "wide" ? "" : ` toolbar--${fold}`}`}
       {...dragRegion(true)}
     >

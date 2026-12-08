@@ -13,6 +13,7 @@ repository, for contributors and their agents.
 | Tokens, controls, menus and appearance | [Interface design system](design-system.md) |
 | Platform capabilities and file access | [Cross-platform behavior](cross-platform.md) |
 | Network endpoints, reports and feedback delivery | [Services](services-and-feedback.md) |
+| How a build names the native frames in its reports | [Frame names](frame-names.md) |
 | Builds, signing, updates and distribution | [Release engineering](release-engineering.md) |
 | Contribution workflow and checks | [Contributing](../../CONTRIBUTING.md) |
 | Documentation structure and citations | [Maintaining these docs](documentation.md) |

@@ -57,7 +57,7 @@ const play = (...lines: string[]): Doc => ({
 const printed = (fm: FrontMatter | null, s = spec()) =>
   paginateFrontMatter(fm, s).flatMap((page) => page.lines.map((line) => line.text));
 
-describe("an anonymous copy (docs/app/formatting/formats-and-layout.md#FMT-143)", () => {
+describe("an anonymous copy (docs/app/formatting/formats-and-layout.md#FMT-207)", () => {
   it("prints the title page without byline, authors or contact details", () => {
     expect(printed(FM)).toEqual(
       expect.arrayContaining(["Written by", "Jo Marlowe", "jo@example.com"]),

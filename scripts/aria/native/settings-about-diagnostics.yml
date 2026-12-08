@@ -25,10 +25,10 @@
       - listitem
       - listitem
       - listitem
-    - heading "THE PROGRAM" [level=4]
-    - paragraph
-      - link "It could be yours"
-    - paragraph
+      - listitem
+      - listitem
+      - listitem
+      - listitem
     - heading "DIAGNOSTICS" [level=4]
     - button "Copy Diagnostics"
     - paragraph

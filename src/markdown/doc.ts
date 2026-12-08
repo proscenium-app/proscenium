@@ -23,17 +23,27 @@
  * its field tokens become `field` nodes and its foot mark a `foot` node, and
  * each is written back as exactly the token or the line it was read from.
  */
-import { parseBlocks, type Align, type Block, type ListBlock, type Span } from "./parse";
 import {
+  parseBlocks,
+  type Align,
+  type Block,
+  type ListBlock,
+  type ListItem,
+  type Span,
+} from "./parse";
+import {
+  BOX_END_MARK,
   FIELD_TOKEN,
   FOOT_MARK,
   HEAD_MARK,
   emptyLineMark,
   fieldToken,
   isFieldName,
+  boxMark,
   placeMark,
   readFieldOptions,
   writeFieldOptions,
+  type BoxSettings,
   type Place,
 } from "./page-fields";
 
@@ -57,12 +67,25 @@ export interface ToDocOptions {
    * text they are, as in any other document.
    */
   pageFile?: boolean;
+  /**
+   * A bulleted item that opens with a box, `[ ]` or `[x]`, is a checklist's
+   * item, ticked or not (docs/app/organizing/workspace-model.md#WORK-101).
+   * Every document reads so, and a page file does not: a page prints its
+   * words as they stand, so there the box stays the words it is. Read
+   * without checklists, the box is the item's first words again.
+   */
+  checklists?: boolean;
+  /** A text box is a `textBox` node: a page file's by default (parse.ts `boxes`). */
+  boxes?: boolean;
 }
 
 export function toDoc(markdown: string, options: ToDocOptions = {}): Node {
   const fields = options.pageFile === true;
+  const read: Reading = { fields, checklists: options.checklists ?? !fields };
   const content = counted(
-    parseBlocks(markdown, { pageFile: fields }).map((block) => blockToNode(block, fields)),
+    parseBlocks(markdown, { pageFile: fields, boxes: options.boxes ?? fields }).flatMap((block) =>
+      block.kind === "list" ? listToNodes(block, read) : [blockToNode(block, fields)],
+    ),
   );
   // ProseMirror will not accept an empty doc, and neither would a writer:
   // an empty note still needs somewhere to put the caret.
@@ -99,8 +122,44 @@ export function placeOf(node: Node): Place | undefined {
   };
 }
 
-/** `fields`: the text's field tokens are fields (a page file). */
-function blockToNode(block: Block, fields: boolean): Node {
+/**
+ * A text box's settings as its node's attributes
+ * (docs/app/formatting/formats-and-layout.md#FMT-216): its place as any
+ * block's, its width in cells, its border, and the settings this copy does
+ * not know, kept as written.
+ */
+function boxAttrs(box: BoxSettings): Record<string, unknown> {
+  return {
+    ...placeAttrs(box.place),
+    ...(box.width !== undefined ? { boxWidth: box.width } : {}),
+    ...(box.border ? { boxBorder: true } : {}),
+    ...(box.extra?.length ? { boxExtra: box.extra.join(" ") } : {}),
+  };
+}
+
+/** A text box's settings, read back from its node's attributes. */
+export function boxOf(node: Node): BoxSettings {
+  const place = placeOf(node);
+  const width = node.attrs?.boxWidth;
+  const extra = node.attrs?.boxExtra;
+  return {
+    ...(place ? { place } : {}),
+    ...(typeof width === "number" && Number.isFinite(width)
+      ? { width: Math.max(1, Math.min(999, Math.round(width))) }
+      : {}),
+    ...(node.attrs?.boxBorder === true ? { border: true as const } : {}),
+    ...(typeof extra === "string" && extra.trim() ? { extra: extra.trim().split(/\s+/) } : {}),
+  };
+}
+
+/** How a file is being read: its field tokens as fields, its boxes as checklists. */
+interface Reading {
+  fields: boolean;
+  checklists: boolean;
+}
+
+/** `fields`: the text's field tokens are fields (a page file). A list is listToNodes'. */
+function blockToNode(block: Exclude<Block, ListBlock>, fields: boolean): Node {
   switch (block.kind) {
     case "managedMarker":
       return { type: "managedMarker", attrs: { source: block.text } };
@@ -108,6 +167,15 @@ function blockToNode(block: Block, fields: boolean): Node {
       return { type: "foot" };
     case "head":
       return { type: "head" };
+    case "box": {
+      const attrs = boxAttrs(block.settings);
+      const content = block.blocks.map((inner) => blockToNode(inner, fields));
+      return {
+        type: "textBox",
+        ...(Object.keys(attrs).length ? { attrs } : {}),
+        content: content.length ? content : [{ type: "paragraph" }],
+      };
+    }
     case "paragraph": {
       const attrs = {
         ...(block.align ? { textAlign: block.align } : {}),
@@ -142,8 +210,6 @@ function blockToNode(block: Block, fields: boolean): Node {
         attrs: { language: block.lang },
         content: block.text ? [{ type: "text", text: block.text }] : undefined,
       };
-    case "list":
-      return listToNode(block, fields);
     case "table":
       return {
         type: "table",
@@ -171,18 +237,49 @@ function cellNode(type: string, spans: Span[], align: Align | undefined, fields:
   };
 }
 
-function listToNode(list: ListBlock, fields: boolean): Node {
-  return {
-    type: list.ordered ? "orderedList" : "bulletList",
-    attrs: list.ordered ? { start: list.start } : undefined,
-    content: list.items.map((item) => ({
-      type: "listItem",
-      content: [
-        { type: "paragraph", content: spansToNodes(item.spans, fields) },
-        ...counted(item.children.map((child) => listToNode(child, fields))),
-      ],
-    })),
-  };
+/**
+ * A list, as the editor holds it. A checklist is a list of its own there, so
+ * a bulleted list whose items are some boxed and some not is a run of each,
+ * one after another, and the file writes them back as the one list they were
+ * read from (toMarkdown).
+ */
+function listToNodes(list: ListBlock, read: Reading): Node[] {
+  const item = (from: ListItem, type: string, spans: Span[], attrs?: Node["attrs"]): Node => ({
+    type,
+    ...(attrs ? { attrs } : {}),
+    content: [
+      { type: "paragraph", content: spansToNodes(spans, read.fields) },
+      ...counted(from.children.flatMap((child) => listToNodes(child, read))),
+    ],
+  });
+  if (list.ordered)
+    return [
+      {
+        type: "orderedList",
+        attrs: { start: list.start },
+        content: list.items.map((it) => item(it, "listItem", it.spans)),
+      },
+    ];
+  const out: Node[] = [];
+  for (const it of list.items) {
+    const ticked = it.checked;
+    const task = read.checklists && ticked !== undefined;
+    const type = task ? "taskList" : "bulletList";
+    let run = out[out.length - 1];
+    if (run?.type !== type) {
+      run = { type, attrs: undefined, content: [] };
+      out.push(run);
+    }
+    // Read without checklists, the box is the item's first words.
+    const words: Span[] =
+      task || ticked === undefined
+        ? it.spans
+        : [{ kind: "text", text: ticked ? "[x] " : "[ ] " }, ...it.spans];
+    run.content!.push(
+      item(it, task ? "taskItem" : "listItem", words, task ? { checked: ticked } : undefined),
+    );
+  }
+  return out;
 }
 
 /**
@@ -253,6 +350,9 @@ function collectSpans(spans: Span[], marks: MarkList, fields: boolean): Node[] {
         break;
       case "em":
         out.push(...collectSpans(span.spans, [...marks, { type: "italic" }], fields));
+        break;
+      case "underline":
+        out.push(...collectSpans(span.spans, [...marks, { type: "underline" }], fields));
         break;
       case "link":
         out.push(
@@ -335,10 +435,20 @@ export function toMarkdown(doc: Node, options: ToMarkdownOptions = {}): string {
       }
       return blockToText(n, "", true);
     })
-    .filter((s) => s !== null);
+    // A checklist and the bulleted items it was read among are one list in
+    // the file, so nothing parts them: they stay one list for every other
+    // reader too, and this one reads them back as they were.
+    .map((text, i) => {
+      const run = (n: Node | undefined) => n?.type === "bulletList" || n?.type === "taskList";
+      const joined =
+        i > 0 && run(nodes[i]) && run(nodes[i - 1]) && nodes[i]!.type !== nodes[i - 1]!.type;
+      return { text, joined };
+    })
+    .filter((s) => s.text !== null);
   // One trailing newline, the way every other writer leaves a text file.
   const body = out
-    .join("\n\n")
+    .map((s, i) => (i ? (s.joined ? "\n" : "\n\n") : "") + s.text)
+    .join("")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return body ? `${body}\n` : "";
@@ -361,6 +471,15 @@ function blockToText(node: Node, indent: string, lineStarts: boolean): string | 
       return FOOT_MARK;
     case "head":
       return HEAD_MARK;
+    case "textBox": {
+      // Its paragraphs as a page's are written: a blank row kept, the rows at
+      // its end nothing (toMarkdown).
+      const inner = toMarkdown(
+        { type: "doc", content: node.content ?? [] },
+        { emptyLines: true, blankRows: true },
+      ).trimEnd();
+      return [boxMark(boxOf(node)), inner, BOX_END_MARK].filter(Boolean).join("\n\n");
+    }
     case "paragraph": {
       const text = inlineToText(node.content ?? [], lineStarts);
       return text.trim() ? prefix + text : text;
@@ -386,6 +505,7 @@ function blockToText(node: Node, indent: string, lineStarts: boolean): string | 
     }
     case "bulletList":
     case "orderedList":
+    case "taskList":
       return listToText(node, indent);
     case "table":
       return tableToText(node);
@@ -395,14 +515,27 @@ function blockToText(node: Node, indent: string, lineStarts: boolean): string | 
   }
 }
 
+/** The lists a document and an item can hold, each written by listToText. */
+const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
+
+/** Words at an item's start that would be read back as a checklist's box. */
+const LOOKS_BOXED = /^\[[ xX]\](?=[ \t]|$)/;
+
 function listToText(list: Node, indent: string): string {
   const ordered = list.type === "orderedList";
+  const checklist = list.type === "taskList";
   const start = ordered ? Number(list.attrs?.start ?? 1) : 1;
   const lines: string[] = [];
 
   (list.content ?? []).forEach((item, i) => {
-    const marker = ordered ? `${start + i}. ` : "- ";
-    const pad = " ".repeat(marker.length);
+    // A checklist's item is a bulleted one that opens with its box. What
+    // hangs under it hangs under the bullet's text, as under any other.
+    const marker = ordered
+      ? `${start + i}. `
+      : checklist
+        ? `- [${item.attrs?.checked === true ? "x" : " "}] `
+        : "- ";
+    const pad = " ".repeat(checklist ? 2 : marker.length);
     const blocks = item.content ?? [];
 
     // The item's own text: its paragraph, and any more that follow it before
@@ -417,10 +550,13 @@ function listToText(list: Node, indent: string): string {
     }
     // A break with nothing after it has no line to hold open.
     while (own.length > 1 && !own[own.length - 1]!.trim()) own.pop();
+    // A plain bulleted item whose words open as a box would be read back as a
+    // checklist's: its bracket is escaped, so it stays words.
+    if (list.type === "bulletList" && LOOKS_BOXED.test(own[0]!)) own[0] = `\\${own[0]}`;
     lines.push(`${indent}${marker}${own.join(`\\\n${indent}${pad}`)}`);
 
     for (const block of blocks.slice(k)) {
-      if (block.type === "bulletList" || block.type === "orderedList") {
+      if (LIST_TYPES.has(block.type)) {
         lines.push(listToText(block, indent + pad));
         continue;
       }
@@ -485,13 +621,15 @@ function prefixLines(text: string, prefix: string): string {
  * reopen it — `**bold *****and italic***` — which is both unreadable and a
  * different document when read back.
  *
- * Nesting order is fixed (link, bold, italic) so the same document always
- * serializes the same way. Code is not on the stack: it is always innermost and
- * always exactly one run, and its content is never escaped — the backticks have
- * already made it literal.
+ * Nesting order is fixed (link, bold, italic, underline) so the same document
+ * always serializes the same way. Underline is innermost, as `<u>…</u>`
+ * (docs/app/organizing/workspace-model.md#WORK-102): HTML has no flanking
+ * rules, so it can sit against anything. Code is not on the stack: it is always
+ * innermost and always exactly one run, and its content is never escaped — the
+ * backticks have already made it literal.
  */
 type Mark = { type: string; attrs?: Record<string, unknown> };
-const NESTING = ["link", "bold", "italic"];
+const NESTING = ["link", "bold", "italic", "underline"];
 const WORD = /[\p{L}\p{N}]/u;
 
 /**
@@ -560,6 +698,9 @@ function inlineToText(nodes: Node[], lineStarts: boolean | "broken" = false): st
       } else if (mark.type === "bold") {
         out += "**";
         open.push({ mark, close: "**" });
+      } else if (mark.type === "underline") {
+        out += "<u>";
+        open.push({ mark, close: "</u>" });
       } else {
         const m = italicMarker(nodes, i, out);
         out += m;
@@ -650,6 +791,8 @@ function escapeText(text: string, before: string, lineStarts: boolean | "broken"
     .replace(/\*/g, "\\*")
     .replace(/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, "\\_")
     .replace(/`/g, "\\`")
+    // The words `<u>` and `</u>`, typed as words, so they don't underline.
+    .replace(/<(\/?u>)/g, "\\<$1")
     // A bracket run that looks like a link, so it doesn't become one.
     .replace(/\[([^\]]*)\]\(/g, "\\[$1\\](");
 

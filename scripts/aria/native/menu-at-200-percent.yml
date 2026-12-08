@@ -9,14 +9,21 @@
     - tab "Cast"
     - tab "Changes"
   - button "Open another surface in this pane"
-  - button "Help & Tutorials"
-  - button "Feedback"
   - button "Split side by side"
   - button "Hide the inspector" [pressed]
+  - button "More" [haspopup]
 - navigation "Binder"
   - sectionheader
     - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags"
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items"
     - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]
       - button "Rename “The Weight of Water”"
@@ -78,10 +85,13 @@
   - textbox "Notes"
   - generic
   - generic
+  - button "Running time details"
+  - generic
   - button "Show"
   - paragraph
 - contentinfo
   - button "<plays folder>/The Weight of Water"
+  - button "Running time: about 1 minute"
   - button "Zoom out"
   - button "Zoom: 100%" [haspopup]
   - button "Zoom in"
@@ -94,25 +104,26 @@
   - menuitem "Save Draft…"
   - menuitem "Rename Play…"
   - separator
+  - menuitem "Edit Script Format…"
   - menuitemcheckbox "Dramatists Guild — Modern"
+  - menuitemcheckbox "Dramatists Guild — Modern (Times New Roman)"
   - menuitemcheckbox "Proscenium House" [checked]
-  - menuitemcheckbox "UK / International (BBC)"
   - menuitem "All Formats" [haspopup]
-  - menuitem "Edit Current Format…"
-  - menuitem "Play Language…"
   - separator
   - menuitemcheckbox "Page View" [checked]
   - menuitemcheckbox "Check Spelling as You Type" [checked]
   - separator
   - menuitem "Add Page…"
-  - menuitem "Play Version…"
+  - menuitem "Draft Label…"
+  - menuitem "Play Language…"
   - menuitem "Capitalize Character Names in Directions…"
-  - menuitem "Versions…"
+  - menuitem "Version History…"
   - separator
   - menuitem "Settings… ⌘,"
+  - separator
+  - menuitem "Export…"
   - menuitem "Export PDF… ⌘⇧E"
   - menuitem "Export .docx…"
-  - menuitem "Export .odt…"
-  - menuitem "Export Fountain…"
   - menuitem "Export Play…"
+  - menuitem "Export Anonymous Copy…"
   - menuitem "Print… ⌘P" [selected]

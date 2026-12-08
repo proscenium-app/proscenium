@@ -4,7 +4,7 @@
 
 Formats supply page geometry, element treatment and pagination policy. This contract also covers opening pages, PDF structure, the format designer and the complete file schema.
 
-[Bundled formats](#FMT-D101) · [Pagination](#FMT-D105) · [PDF](#EDIT-D104) · [Anonymous copies](#FMT-D108) · [.docx and .odt](#FMT-D109) · [Designer](#SET-D104) · [Schema](#SCHEMA-D100)
+[Bundled formats](#FMT-D101) · [Pagination](#FMT-D105) · [Faces](#FMT-D111) · [PDF](#EDIT-D104) · [Export screen](#FMT-D114) · [Anonymous copies](#FMT-D108) · [.docx and .odt](#FMT-D109) · [Designer](#SET-D104) · [Schema](#SCHEMA-D100)
 
 ## Requirements
 
@@ -12,8 +12,10 @@ Formats supply page geometry, element treatment and pagination policy. This cont
 
 <a id="FMT-1"></a>
 
-**FMT-1** Requirements and calibration for the built-in formats. All seven built-ins use the shared
-paginator and bundled Courier Prime. Changing format changes presentation,
+**FMT-1** Requirements and calibration for the built-in formats. All eight built-ins use the shared
+paginator. Seven are set in bundled Courier Prime; Dramatists Guild — Modern
+(Times New Roman) follows its sample's own face, the Times New Roman the app
+carries ([FMT-211](#FMT-211)). Changing format changes presentation,
 never the script's words or block types. Existing plays keep their format
 identifier; revisions to that preset can change page breaks. These are
 source-based adaptations, not certified submission templates or exact
@@ -30,6 +32,7 @@ reproductions. The receiving theatre's requirements take precedence.
 | Built-in | Published guide and sample | Encoded treatment | Requirement |
 | --- | --- | --- | --- |
 | Dramatists Guild Modern | [Modern Play Format](https://www.dramatistsguild.com/sites/default/files/2019-12/modernformat-New.pdf) | Letter, binding margin 1.5, other margins 1; cue and upright block directions at 4, parentheticals at 3.5, full-width dialogue. Courier 12/14.4 substitutes for the sample's proportional type. Character names in directions go to capitals as typed ([FMT-163](#FMT-163)): the sample writes MRS. BRISTOL in capitals inside a direction, at her entrance (p. 16), and names no rule. | <a id="FMT-3"></a>FMT-3 |
+| Dramatists Guild Modern (Times New Roman) | [Modern Play Format](https://www.dramatistsguild.com/sites/default/files/2019-12/modernformat-New.pdf) | The same sample in its own face: Times New Roman 12 on its 14.4-point pitch, measured from the sample's script lines, every baseline on that grid. Everything else is [Modern's](#FMT-3): the page, the margins, the page number, cues and directions at 4, parentheticals at 3.5, full-width speech, one blank row before a cue and on either side of a direction, none between a cue, its parenthetical and its speech. The sample sets them so in Times New Roman too. Its lines are measured in Times New Roman's widths ([FMT-189](#FMT-189)), so a speech takes fewer lines than in Courier. Character names in directions go to capitals as typed, as in Modern. | <a id="FMT-211"></a>FMT-211 |
 | UK / International (BBC) | [BBC Writersroom Stage Format, Matt Carless, 6 February 2004](https://downloads.bbc.co.uk/writersroom/scripts/stage.pdf), pp. 2–3 | A4, one-inch margins, 12-point single-spaced Courier. Cue at 1, dialogue at 2.5 on the same row, capitalized directions at 3.5. Act and scene share a row; a standalone scene returns to the left margin. New acts/scenes start sheets. Bottom-centred `-1-` page numbers include the first script page. Character names in directions are left as typed ([FMT-163](#FMT-163)): the directions print in capitals already, so capitals typed would change only the script's text. | <a id="FMT-4"></a>FMT-4 |
 | Dramatists Guild Traditional | [Traditional Play Format](https://www.dramatistsguild.com/sites/default/files/2020-01/traditionalformat-New.pdf), annotated excerpt from *Not About Nightingales* | Letter; binding margin 1.5, other margins 1. Cue begins at 4, speech at 1.5, directions at 3, parentheticals at 3.5. Directions are roman and parenthesized. Character names in directions go to capitals as typed ([FMT-163](#FMT-163)), as in the Guild's other American formats and the Samuel French guide it links. The excerpt itself leaves a name in its own case, in “(Jim takes two.)” (p. 16), and names no rule. | <a id="FMT-5"></a>FMT-5 |
 | Dramatists Guild Musical | [Musical Format](https://www.dramatistsguild.com/sites/default/files/2019-12/musicalformat-New.pdf), annotated excerpt from *Applause* | Traditional speech geometry; uppercase, roman lyrics indented from dialogue. Soft line breaks preserve phrasing inside a stanza; separate lyric blocks leave a blank row. Dual cues pair sung as well as spoken passages. Character names in directions go to capitals as typed ([FMT-163](#FMT-163)), as for Traditional. The excerpt itself leaves names in their own case in its parentheticals, “(to Margo)” (p. 56), and names no rule. | <a id="FMT-6"></a>FMT-6 |
@@ -41,12 +44,29 @@ reproductions. The receiving theatre's requirements take precedence.
 **FMT-9** The [Guild's overview](https://www.dramatistsguild.com/script-formats) permits
 12-point Courier and defines the binding margin. Its Traditional sample uses
 Courier; the Musical sample uses proportional type. We retain Courier Prime
-for its shared editor/PDF metrics. The Guild presets follow the samples'
+for its shared editor/PDF metrics. The Modern sample is itself set in Times New
+Roman, so Modern also comes in that face ([FMT-211](#FMT-211)), beside the Courier
+original ([FMT-212](#FMT-212)). The Guild presets follow the samples'
 14.4-point baseline pitch. Musical's lyric indent is 0.4 inches, normalized
 from its own sample (about 1.925 inches from the edge versus dialogue at 1.517),
 rather than borrowed from another guide. Traditional
 cue placement follows the sample's fixed 4.017-inch start, normalized to 4,
 rather than centring each differently sized name.
+
+<a id="FMT-212"></a>
+
+**FMT-212** Adding Dramatists Guild — Modern (Times New Roman) changes nothing
+for Dramatists Guild — Modern. `dg-modern` keeps its id, its name, Courier Prime
+and every page break, so no play written in it moves. It is still the format a
+play that names none is set in, and new plays still start in it unless a writer
+chose another in Settings › Formats. The new format is a second built-in with
+an id of its own, `dg-modern-times`, listed after Modern wherever the built-ins
+are: the document menu, Settings › Formats and its choice for new plays, and the
+designer. A writer who has set their own order of formats in Settings › Formats
+finds it after the formats they ordered. Nothing is written to any play or setting: a play uses it only once a
+writer picks it. A unit test holds every page of the sample play, the sample
+vault's plays and the format sampler in `dg-modern` as they were before the new
+format was added.
 
 <a id="FMT-10"></a>
 
@@ -201,6 +221,256 @@ and `frontMatter.contactAlign` places title-page contact text. Old custom
 formats inherit neutral defaults. The designer preserves these fields when
 duplicating or saving; the JSON exposes the advanced layout options.
 
+<a id="FMT-D111"></a>
+
+### Script faces
+
+Festivals, producers and companies often ask for a script in Times New
+Roman. Courier Prime suits a typewriter grid, where every character is one
+cell, but a writer who must send Times New Roman could only export a .docx
+and change the face in a word processor, which moved every page break. A
+format now names one of the faces the app carries, or a font installed on the
+computer ([Fonts on this computer](#FMT-D113)). The one paginator measures
+that face from its own font files. The editor, the export preview, the PDF and
+the word-processor documents all work from those measurements.
+
+<a id="FMT-189"></a>
+
+**FMT-189** A format sets its script in one of the faces the app carries,
+which [Carried faces](#FMT-D112) lists. Courier Prime is the face of every
+built-in format but one: Dramatists Guild — Modern (Times New Roman) is set in
+the carried Times New Roman, the face of the Guild's own sample
+([FMT-211](#FMT-211)). Each other carried face is named for a font that script
+calls ask for, and is drawn in a free face with that font's character widths,
+which ships inside the app. So a play set in one breaks its lines and pages in
+the same places on every Mac, PC and iPad, whether or not the font it is named
+for is installed. Each face's character widths are measured from its own font
+files: a table generated from the bundled files (`src/format/faces/`, by
+`scripts/face-metrics.mjs`), which a unit test holds against those files.
+Kerning and ligatures are off on every surface, as they are by default in the
+common word processors, so a line's width is the sum of its characters'
+widths.
+
+<a id="FMT-D112"></a>
+
+#### Carried faces
+
+Each face's fallbacks are the names its family may give after it
+([FMT-201](#FMT-201)). A face drawn in another is named, in a word processor
+document, by the name a script call uses, with the face it is drawn in as the
+alternative ([FMT-194](#FMT-194)).
+
+| Face | Drawn in | Licence | Widths | Fallbacks |
+|---|---|---|---|---|
+| Courier Prime | Courier Prime | SIL Open Font License 1.1 | One cell per character: the grid | Courier New, Courier, monospace |
+| Courier New | Liberation Mono 2.1.5 | SIL Open Font License 1.1 | One cell per character, on Courier Prime's grid, so its pages break as Courier Prime's do. Courier New's widths for every character of a Latin script | Liberation Mono, Cousine, Courier, monospace |
+| Times New Roman | Liberation Serif 2.1.5 | SIL Open Font License 1.1 | Times New Roman's, for every character of a Latin, Greek or Cyrillic script, in all four styles | Liberation Serif, Tinos, Times, serif |
+| Arial | Liberation Sans 2.1.5 | SIL Open Font License 1.1 | Arial's, for every character of a Latin, Greek or Cyrillic script, in all four styles, but three old Cyrillic letters (Ѹ, ѹ, ѣ) | Liberation Sans, Arimo, Helvetica, sans-serif |
+| Georgia | Gelasio 1.008 | SIL Open Font License 1.1 | Georgia's, for every character of English and of the common Western European accented letters, but the bold italic j, 1/2048 em wider. A few others differ: the italic Ò, Ó, Ô, Ö and Ø by 0.014 em, ď, ľ, Ĳ, ĳ, the cedilla alone and the fractions. A line that uses them can break where Georgia in a word processor would not | Gelasio, serif |
+| Calibri | Carlito 1.103 | SIL Open Font License 1.1 | Calibri's, for every character of a Latin, Greek or Cyrillic script but ƒ. Carlito has no no-break space, so one is measured and drawn as a space | Carlito, sans-serif |
+| Cambria | Caladea 1.002 | Apache License 2.0 | Cambria's to a thousandth of an em, for every Western and Central European letter. The bold italic dollar sign and grave accent differ, by 0.018 em and 0.063 em. Caladea has no Greek or Cyrillic | Caladea, serif |
+
+**FMT-190 — Withdrawn 2026-12-03.** Replaced by [FMT-201](#FMT-201): a
+family may name a font installed on the computer before its carried face. The
+original wording is kept in
+[withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-190).
+
+<a id="FMT-191"></a>
+
+**FMT-191** The paginator wraps a proportional face greedily, where a web
+view breaks a line by the Unicode line-breaking rules (UAX #14): at spaces,
+which hang past the column at a break; after a hyphen or dash, and before an
+em dash that follows a word; and at every line break the writer made. It never
+breaks before closing punctuation, after an opening bracket or quotation mark,
+between a minus (a hyphen that starts a word) and its digit, or between two em
+dashes that touch; two with a
+space between them break at the space, as a web view breaks them. A word wider
+than the column breaks at the last character that fits. A line's width is the
+sum of each character's width in its own style: the element's style, with the
+bold and italic the writer gave words inside it, and the tracking. Capitals
+are measured as they print. A character the face does not have is measured at
+the width of the face's missing-character glyph, which is what the PDF draws.
+Every other horizontal decision measures the same way: centred and right
+alignment, a direction that runs into a speech ([FMT-129](#FMT-129)), the
+continued cue, the header and footer slots, and the pages before and after
+the script. On those pages, a cell a writer places a block at is one digit's
+width (the CSS `ch`), and the contents' leader dots are set by measure, so a
+page number ends where the line ends. Courier Prime keeps its grid: every
+character one cell, and the same arithmetic. It breaks inside a word by these
+same rules ([FMT-198](#FMT-198)).
+
+<a id="FMT-192"></a>
+
+**FMT-192** The editor's page view shows the paginator's lines, word for
+word, in a proportional face too. The page draws the bundled face itself,
+under a family name of the app's own, so an installed font of the same name never stands in.
+Kerning and ligatures are off. The web view wraps a paragraph itself, and its
+arithmetic differs from the paginator's by a fraction of a pixel. So each
+column on screen is 0.02 em wider than the paginator's, and the web view never
+breaks a line that the paginator keeps whole. Where the paginator breaks
+before a word that would have ended within 0.04 em past its column, it marks
+the break, and the page view puts a line break of its own at that point. The
+line break is a decoration, never part of the document. No other break is that
+close, so the web view takes each of them too. Every line on screen therefore
+holds the paginator's words, at every zoom and in every engine, and so does
+every page.
+
+<a id="FMT-193"></a>
+
+**FMT-193** The PDF embeds the face the paginator measured, subset, with
+kerning and ligatures off, and places each run of a line at the measured
+width of the text before it. The export preview draws the same face.
+
+<a id="FMT-194"></a>
+
+**FMT-194** A .docx, .odt or .rtf of a format set in a face drawn in another
+([Carried faces](#FMT-D112)) names the face, with the face it is drawn in as
+its alternative, and carries no face. A Times New Roman document names Times
+New Roman, a roman face of variable pitch, with Liberation Serif as its
+alternative. Every word processor on a Mac, a PC or an iPad has Times New
+Roman, and one that lacks it sets Liberation Serif, whose widths are the same.
+A festival that asks for Times New Roman finds it named in every paragraph
+style. A Courier Prime format's documents are as [FMT-154](#FMT-154)
+describes.
+
+<a id="FMT-195"></a>
+
+**FMT-195** The Courier Prime built-ins keep Courier Prime, and choosing a face
+changes none of their pages. The published guides they follow are set in Courier, and a play that
+uses one keeps its page breaks. A writer who needs Times New Roman picks
+Dramatists Guild — Modern (Times New Roman) ([FMT-211](#FMT-211)), or
+chooses the face in the designer ([FMT-196](#FMT-196)). On a built-in, that
+makes a copy in the face and uses it for the play in one step
+([FMT-213](#FMT-213)).
+
+<a id="FMT-197"></a>
+
+**FMT-197** Verification. Unit tests hold each face's width table against its
+font files, the proportional wrap and its marked breaks, alignment, run-in
+directions, the pages before the script, the PDF's embedded face and the
+documents' named face. Courier Prime formats are proven unchanged byte for
+byte. Every play in the sample vault and the format sampler is paginated under
+every built-in format, and its CSS, PDF, .docx and .odt are made, on `main` and
+on the change; the two sets must be identical. A smoke check chooses Times New
+Roman in the designer, holds the preview and the page view to the face and
+their lines to the paginator's, and exports a PDF that embeds the face.
+
+<a id="FMT-198"></a>
+
+**FMT-198** Courier Prime's grid breaks a line where its page does. Every
+character is one cell. A line breaks at spaces, which hang past the column at
+a break, and inside a word by [FMT-191](#FMT-191)'s rules: after a hyphen or
+dash, and before an em dash that follows a word, so "a storm—never" keeps
+"storm" on the line and starts the next with the dash; never before closing
+punctuation, after an opening bracket or quotation mark, between a minus and
+its digit, or between two em dashes that touch. A word longer than the column
+breaks at the grid's edge, and every line break the writer made is a break. A
+unit test holds each rule, a browser test holds the editor's CSS to the
+paginator's lines with each case slid across every column of every built-in in
+Chromium, and a smoke check holds the page view to the export's preview at an
+em dash in every engine and the real apps.
+
+<a id="FMT-D113"></a>
+
+#### Fonts on this computer
+
+A writer may set a play in a font installed on their Mac or PC. A carried face
+is the same on every device. An installed font is on that computer only, so a
+device without it sets the play in a carried face instead, and says so.
+
+<a id="FMT-199"></a>
+
+**FMT-199** On a Mac and a PC, the designer's Face menu offers, after the
+carried faces and under "On this computer", every font family installed on the
+computer, each named in its own face where the system draws it. A family named
+like a carried face is not listed again. The system's own font service lists
+and reads the families: Core Text on a Mac, DirectWrite on a PC. Fonts a font
+manager activates are therefore listed, and the Mac App Store's sandboxed copy
+lists what the direct download lists. The list is asked for again whenever the
+window comes forward, so a font installed or removed meanwhile is found. A
+family is listed but cannot be chosen, and says why, when:
+
+- its licence forbids embedding (its OpenType embedding flags restrict it):
+  "Licence forbids embedding";
+- it has bitmaps alone: "Bitmaps only";
+- it is a variable font, one file of many weights: "Variable font";
+- it has no upright face of normal weight: "No regular style";
+- its name holds anything but letters, digits, spaces, dots, hyphens and
+  underscores, which a format's family cannot hold: "Name not supported".
+
+The iPad's menu offers the carried faces alone. The list and the families'
+names never leave the computer: no report, feedback or diagnostic carries
+them.
+
+<a id="FMT-200"></a>
+
+**FMT-200** Choosing a family reads its regular, bold, italic and bold italic
+faces through the system's font service, as font data, never by a path. Each
+is measured exactly as a carried face is ([FMT-189](#FMT-189)): the same width
+table, made by the same code, from those bytes. A style the family lacks is set
+in the nearest it has, never synthesised: bold italic in bold, then italic,
+then regular; bold in regular; italic in regular. The designer's note names
+the styles set so. Nothing measured is kept: a font is read again each time the
+app starts and a play or the designer names it.
+
+<a id="FMT-201"></a>
+
+**FMT-201** `type.family` names a carried face ([FMT-189](#FMT-189)) first,
+or a font installed on a computer first and a carried face second, for example
+`"Garamond Premier Pro", Times New Roman, Liberation Serif, serif`. The carried
+face is the font's stand-in. After the carried face, a family may name that
+face's fallbacks, as [Carried faces](#FMT-D112) lists them, and nothing else.
+Names may be quoted. Any other family is refused, and the refusal names the
+carried faces. The designer stands Courier Prime in for a monospaced font and
+Times New Roman for any other, and the writer may choose another under
+"Elsewhere, set in". Tracking ([FMT-123](#FMT-123)) adds to every character's
+width in wrapping, alignment, the preview and the PDF, whatever the face.
+
+<a id="FMT-202"></a>
+
+**FMT-202** On a computer that has the font, every surface sets it. The
+paginator wraps it as [FMT-191](#FMT-191) wraps a carried proportional face.
+The page view and the export preview draw the very bytes that were measured,
+under a family name of the app's own, as [FMT-192](#FMT-192) draws a carried
+face. The PDF embeds it ([FMT-193](#FMT-193)), subset, or whole where its
+licence forbids subsetting. A .docx, .odt or .rtf names the font, with its
+stand-in as the alternative, and carries no face ([FMT-194](#FMT-194)).
+
+<a id="FMT-203"></a>
+
+**FMT-203** Where the font is not set, the play is set in its stand-in
+everywhere: the paginator, the page, the preview, the PDF and the documents,
+which name the stand-in and never the font. That is on a computer without the
+font, on an iPad, and where the font could not be read or cannot set a script
+([FMT-199](#FMT-199)). A font removed while the app runs is let go of when the
+window next comes forward, and one installed meanwhile is read then. Each place
+the play is set says so, in a line and never a dialog: "Set in Times New Roman
+here: Garamond Premier Pro isn't on this Mac."
+
+- the status bar, as "Set in Times New Roman", the reason under the pointer or
+  a tap;
+- the designer's note under the face;
+- the export sheet, beside its buttons, before a file is made.
+
+The format is not changed, so on a computer with the font the play is set in
+it again. Its page breaks there can differ from the stand-in's.
+
+<a id="FMT-204"></a>
+
+**FMT-204** Verification. Unit tests hold a table measured at runtime from a
+carried face's files to that face's generated table, the embedding flags, the
+family rule, the reasons a family is refused, the nearest-style rule, the
+stand-in where the font is missing, its notice, and that the page, the export
+preview and the documents never name a font not set. Rust tests list this
+computer's families with their styles and flags and read a face back as a font.
+A smoke check chooses Verdana, which every Mac and PC has, in the designer: in
+Chromium and WebKit the in-memory vault's computer draws it from Liberation
+Sans, and in the Mac app and the Windows app it is the system's own. It holds
+the menu's refusals to their reasons, the preview and the page to the font's
+own files and the PDF to its face, then takes the font off the computer and
+holds the page to the stand-in and the status bar and the export sheet to the
+notice.
+
 <a id="FMT-D106"></a>
 
 ### Language contract
@@ -210,7 +480,8 @@ duplicating or saving; the JSON exposes the advanced layout options.
 **FMT-31** Document menu > Play Language selects English (US), English (UK), or a BCP 47
 code. The canonical code lives in `settings.language`, through the existing
 guarded play-file writer. A failed save leaves the sheet open. Cancel changes
-nothing. Export PDF offers the same setting. Older plays default to `en-US`.
+nothing. Every export is in this language ([FMT-226](#FMT-226)). Older plays
+default to `en-US`.
 
 <a id="FMT-32"></a>
 
@@ -221,6 +492,10 @@ Script spelling selects the bundled American or British Hunspell data.
 Bare `en` uses American spelling. Other regional English variants and other
 languages retain their language tag but have no bundled spelling check; the
 language sheet says so. They never fall back silently to American spelling.
+The sheet says what the language decides, for this play only, a line each in
+the language's own name: the dictionary spelling is checked in, or that there
+is none; the language screen readers read the play in; and the language its
+PDFs say they are in.
 
 <a id="FMT-33"></a>
 
@@ -354,7 +629,7 @@ formatting bar at the top of the script in the element bar's place. Done, Esc
 or a click into the script lays it out again. A page with nothing on it yet
 stands as a sheet with its name to click.
 A page is saved as a binder document is: after a pause and on the way out,
-against the version it was written on, kept in Versions, and a change from
+against the version it was written on, kept in Version History, and a change from
 elsewhere while words are unsaved asks Keep Mine or Use Theirs. A change from
 elsewhere to a page with nothing unsaved, a sync service bringing another
 device's edit, prints on the page as soon as it is heard, however long the
@@ -376,14 +651,14 @@ another one ([FMT-178](#FMT-178)). A page whose file says `export: false`
 starts unticked in an export's Include list. A script's pages after it are kept
 and written the same way ([FMT-174](#FMT-174)).
 
-A play begun blank starts with its title page and its Characters page as
-files ([FMT-183](#FMT-183)), in a Front Matter folder above its script
+A play begun blank starts with its title page and its Characters & Setting
+page as files ([FMT-183](#FMT-183)), in a Front Matter folder above its script
 ([docs/app/keeping-work/storage-and-file-format.md#STOR-195](../keeping-work/storage-and-file-format.md#STOR-195)),
 so the binder lists the play's pages from its first minute. A script whose
 pages are still its title page's keys (every play made before 2026-11-15, and
 one begun from a script the writer already had) prints them as it always did, and nothing is written until the
 writer changes a word on one: that change writes every such page as a file, in
-an order that cannot lose a word (the script kept in Versions; each file
+an order that cannot lose a word (the script kept in Version History; each file
 created, never written over; the folder and the script's claim on it in one
 write of the play file; the keys taken out of the script last), and the editing
 carries on in the file with the caret where it was.
@@ -458,18 +733,29 @@ smoke check types a doubled entry on the Characters page where it prints, finds
 the two rows in one group in Cast with the count and the actor's sides, and
 deletes what it typed, the page's file as it was.
 
-<a id="FMT-171"></a>
+**FMT-171 — Withdrawn 2026-12-05.** Replaced by [FMT-225](#FMT-225): a
+.fountain is chosen on the export screen, which shows the file's text before
+it is saved, and File no longer carries **Export Fountain…**
+([FMT-221](#FMT-221)). What the file holds is unchanged. The original wording
+is kept in
+[withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-171).
 
-**FMT-171** **A script leaves its folder whole, as one Fountain file.** File
-menu › **Export Fountain…**, and the same item in the document menu after
-**Export .odt…**, save the open script as one `.fountain` file with its pages
-before the script in it, for any Fountain app: pages kept as files in a Front
-Matter folder ([FMT-169](#FMT-169)) are the play's, and a script that went out
-without them would not be the play. There is no dialog. The file goes where
-the writer chooses in the save panel (on an iPad, the share sheet:
+<a id="FMT-225"></a>
+
+**FMT-225** **A script leaves its folder whole, as one Fountain file.** The
+export screen's .fountain ([FMT-221](#FMT-221)) saves the open script as one
+`.fountain` file with its pages in it, for any Fountain app: pages kept as
+files in a Front Matter folder ([FMT-169](#FMT-169)) are the play's, and a
+script that went out without them would not be the play. The screen's preview
+is the file's text, and the file saved is that text; it has no Part, Pages or
+Include, since the file is always the whole script with every page. The file goes where the writer chooses in the save panel (on an iPad,
+the share sheet:
 [docs/engineering/cross-platform.md#PLAT-36](../../engineering/cross-platform.md#PLAT-36)),
 named for the script, through the same atomic write as a PDF
-([FMT-145](#FMT-145)); nothing is written until they choose.
+([FMT-224](#FMT-224)); nothing is written until they choose. A shared smoke
+check chooses .fountain on the screen from the keyboard, finds the preview's
+text, saves it and finds the file is that text, the pages in it, and saves it
+again from Export…, which opens on the .fountain.
 
 The file is the script as the app writes it once its pages are files
 ([docs/app/keeping-work/storage-and-file-format.md#STOR-195](../keeping-work/storage-and-file-format.md#STOR-195)):
@@ -524,8 +810,8 @@ script's last page and is not sides, and a page whose file says
 `export: false` starts unticked. A PDF draws them after the last numbered
 sheet, names each in its page labels, and tags them after the script in
 reading order; a .docx, an .odt and an .rtf write them as a last section with
-no header, footer or page number, each from a new page; Export Fountain writes
-them after the script's last line ([FMT-171](#FMT-171)). The anonymous-copy
+no header, footer or page number, each from a new page; a .fountain writes
+them after the script's last line ([FMT-225](#FMT-225)). The anonymous-copy
 check reads their sheets as it reads every other.
 
 <a id="FMT-175"></a>
@@ -675,6 +961,24 @@ still the shared paginator's, when the editing ends. A format whose opening
 runs in with the first numbered page has no sheet of the page's own, so there
 the page's words start at the top of the editor's sheet.
 
+**A page is written on a line of the writer's own.** Opened with no line of
+it pressed (its sheet's "Click to write on this page.", a press on its sheet
+off its lines, its row in the binder, Cast, **Add a Page**), a page puts the
+caret where a writer starts on it: on the first line after the page's last
+words that waits for words (a dedication's line, an epigraph's quotation
+before its source); failing that, in its first field written by hand (a
+title page's title); failing that, on a new line after everything the page
+holds, under its heading and after the cast. A press under the page's last
+block, on its printed sheet or in its editor, puts the caret on that last
+line when it waits for words, and on a new line after it otherwise. The new
+line is plain and no step to undo, and it writes nothing until something is
+typed on it, so a page opened and left still prints nothing
+([FMT-183](#FMT-183)). The caret used to open at the start of the page's
+first block, which on a template's page is its heading: the first name typed
+on a new play's Characters page read `JANECHARACTERS`, set as the heading,
+and a press under the cast put the caret at the end of the cast's own line,
+where the name joined it.
+
 A line waiting for words keeps how it is set. On a page, a paragraph that is
 centered or at the right and has no words is written to its file as a comment
 of its own, `<!-- proscenium:line=center -->`, and read back as that empty
@@ -692,9 +996,120 @@ Unit tests write plays whose pages are title-page keys and plays whose pages
 are files (a title page written freely, centered and right-aligned text, bold
 names, lists, fields, an unticked page) and read each file back: the same
 title-page keys, the pages as notes, centered text, stage directions and page
-breaks before the first scene, and the script's scenes unchanged. A shared
+breaks before the first scene, and the script's scenes unchanged. Unit tests
+open every template's page, and pages already written, as a whole and by a
+press under the last block, and hold that the line made for the writer is no
+step to undo and writes nothing until something is typed on it. A shared
 smoke check exports the fixture play from the document menu and reads the
-file it saved.
+file it saved. Another opens a new play's Characters page from its sheet and
+leaves it, its file as it was and its sheet still printing nothing; types a
+name on it; presses under its last line in its editor and on its printed
+sheet and types again; and adds a page from **Add a Page** and types on it:
+each line its own, the heading and the cast as they were.
+
+<a id="FMT-215"></a>
+
+**FMT-215** **A page's bar underlines and aligns as a word processor's does.**
+On a page being edited the bar offers **Bold**, **Italic** and **Underline**
+(⌘B, ⌘I and ⌘U; Ctrl on a PC), each pressed while the caret or the
+selection has it. A page's file keeps underline as `<u>…</u>`, the HTML every
+Markdown reader shows, and the page prints it as the script's underline
+prints: on the sheet, in the PDF, and in the .docx, the .odt and the .rtf.
+After them stand **Align Left**, **Center** and **Align Right**, a button
+each with its picture and its name, the one that says how the caret's line
+is set pressed, and ⌘L, ⌘E and ⌘R do the same. They set every paragraph and
+heading the selection touches. A line at the left is a page's own setting and
+writes nothing; one centered or at the right is written as
+`<!-- proscenium:align=center -->` (or `right`) before it. A block the writer
+put at a cell ([FMT-182](#FMT-182)) has none of the three pressed, since it is
+placed and not aligned, and any of them takes it back to the sheet's columns.
+In a list, a quotation or a table the three are off and the keys do nothing:
+their lines keep the block's alignment, and the file has no way to say one
+line's. The three buttons replace a Text Alignment menu, which took two
+presses and showed the setting only once opened.
+
+Unit tests pin the command and its keys (`src/markdown/align.test.ts`), the
+file (`src/markdown/doc.test.ts`) and the print and exports
+(`src/wordproc/page-underline.test.ts`). Smoke underlines a word of a
+dedication from the bar, sets its line by the keys and the bar, and reads the
+file, the printed sheet and the exported .docx.
+
+<a id="FMT-216"></a>
+
+**FMT-216** **A page can hold a text box.** On any page before or after the
+script, **Text Box** in the page's bar puts a box of words on the sheet: the
+lines chosen go into one, where they stood and as wide as the longest of
+them, the first line's place ([FMT-182](#FMT-182)) becoming the box's; with
+none chosen, an empty box goes under the caret's line, at the left, half the
+text block wide, with the caret in it. A box holds paragraphs and headings as
+the page does, with bold, italic, underline, alignment, fields and blank
+rows; a list, a quotation, a table, a rule or a box in a box stays out of it,
+and Text Box is off in any of them. Its lines wrap at its width, and its
+alignment is across the box. While the caret is in it, or a pointer over it,
+a light outline that never prints shows where it stands.
+
+- **Its settings** stand past its first line, as a component's do
+  ([FMT-184](#FMT-184)): its width, said in inches (in centimetres where the
+  system's region measures in them), **Border**, **Fit to Words**,
+  **Narrower** and **Wider**, a cell at a time, **Remove Box, Keep Words**,
+  which leaves its lines where it stood, the first in its place, and
+  **Delete Box**. ⌃⌘[ and ⌃⌘] (Alt+Shift+[ and ] on a PC) make it a cell
+  narrower or wider, as the arrows with the same keys move a block. Each
+  side of the box has a handle that sizes it as it is dragged, a cell at a
+  time, the words wrapping as it goes; the drag is one step to undo. A box
+  is from 8 cells wide to the text block's width, and every new width is
+  spoken ("Width 2.4 inches").
+- **Selecting it.** Esc in a box, or a press on either of its sides that
+  does not drag, selects it whole; Return then opens its
+  settings and ⌫ deletes it. ⌫ in a box with no words takes the box away,
+  and Return on its empty last line leaves it, as it leaves a list. A screen
+  reader hears it as a group, "Text box", read where it stands among the
+  page's words.
+- **Moving it** is moving a block ([FMT-182](#FMT-182)): the handle left of
+  the box, Move in the bar, and ⌃⌘ and an arrow (Alt+Shift and an arrow on a
+  PC) with the caret anywhere in it, into the head, the foot, or beside
+  another block. Center and Align Right in the bar set its words; the box
+  itself goes to a cell, at the sheet's left, middle or right as it is
+  dragged there.
+- **Its file** is two lines round its paragraphs:
+  `<!-- proscenium:box rows=1 cell=34 width=24 border beside -->` and
+  `<!-- proscenium:box-end -->`. The opening line holds a block's place, its
+  width in cells and `border`, in any order, and keeps a setting it does not
+  know as it was written. Rows, cells and the width are counts of the play's
+  format, so a box keeps its shape in another format, and one too wide for a
+  narrower text block is pulled in to it. Another Markdown reader shows the
+  box's words as paragraphs, and the two lines as nothing
+  ([docs/app/keeping-work/storage-and-file-format.md#STOR-195](../keeping-work/storage-and-file-format.md#STOR-195)).
+- **How it prints.** The paginator lays a box out as one block that wraps at
+  its width and is pulled in to the text block, its row taken across its
+  width so that no other words stand on it. A box beside another block starts
+  on that block's row, and what follows starts under the taller; where their
+  words would meet it is set under them, as any block beside another is. A
+  box never splits across sheets: one that does not fit what is left starts
+  the next, and one taller than a sheet breaks as a paragraph does. A border
+  is a thin rule half a cell outside its words and half a row above and
+  below them, and keeps a blank row between the box and the lines above and
+  below it. The sheet, the export's preview and the PDF draw the border, the
+  PDF as a drawing a screen reader passes over, the box's paragraphs a
+  division of their own in its structure. The .docx, the .odt and the .rtf
+  set each paragraph of a box between the box's edges, as left and right
+  indents, and draw the border as the paragraphs' own, joined into one
+  frame. A box beside another block is written to them row by row, at tab
+  stops, as any block beside another ([FMT-182](#FMT-182)), and without its
+  border, which those rows cannot carry. A format whose opening runs in with
+  the script's first page sets a box's words at its width and draws no
+  border.
+
+Unit tests read and write the file (`src/markdown/page-fields.test.ts`), lay
+boxes out (`src/layout/text-box.test.ts`), move them
+(`src/layout/page-move.test.ts`), tag and draw them in the PDF
+(`src/pdf/tagged.test.ts`), write them to the word processors
+(`src/wordproc/text-box.test.ts`), and run the bar's and the settings'
+commands (`src/markdown/text-box-editor.test.ts`). Smoke makes a box in a
+dedication from the bar, sizes it by its keys, its settings and its side,
+undoes the drag, borders it, moves it a cell by the keys, selects it with Esc
+and opens its settings with Return, and reads the file, the printed sheet,
+the .docx and the PDF.
 
 <a id="FMT-178"></a>
 
@@ -813,8 +1228,8 @@ scene lines, or its scene headings when it has none.
 The rows are worked out with the script's page numbers in the binder, after a
 save and never at a keystroke, and only for a play with such a page. Every
 writer of the pages gets the same rows: the page view, the export window's
-preview, a PDF, a .docx, an .odt, an .rtf and Export Fountain
-([FMT-171](#FMT-171)). They are never written to the script's title page. In
+preview, a PDF, a .docx, an .odt, an .rtf and a .fountain
+([FMT-225](#FMT-225)). They are never written to the script's title page. In
 a format whose opening runs in with the first numbered page, the contents are
 part of what the script is paginated around, so the script is paginated with
 rows of the same count standing in for them.
@@ -926,8 +1341,8 @@ a .docx, an .odt, an .rtf) sets them from the one paginator's rows.
   block at a cell as a paragraph indented by it, the rows above a block as
   space before it, and blocks side by side as one paragraph for each row
   they take, each block's words at a tab stop where the paginator put them.
-  Export Fountain writes each block as a line, in the sheet's order
-  ([FMT-171](#FMT-171)): a place on a sheet is not Fountain's to say.
+  A .fountain writes each block as a line, in the sheet's order
+  ([FMT-225](#FMT-225)): a place on a sheet is not Fountain's to say.
 - **What does not move.** A list, a table, a quotation and a rule keep their
   place in the page's order. A page that runs on to a second sheet moves
   only what the move leaves on the sheets it had. A format whose opening runs
@@ -961,11 +1376,14 @@ menu and the handle and read the page's file and the sheet it prints.
 
 <a id="FMT-183"></a>
 
-**FMT-183** **A play begins with a title page and a Characters page, and any
+**FMT-183** **A play begins with a title page and a Characters & Setting page, and any
 page can be taken out of it.** A play begun blank has two pages before its
 script, each a file from its first minute
 ([docs/app/keeping-work/storage-and-file-format.md#STOR-195](../keeping-work/storage-and-file-format.md#STOR-195)):
-the title page, and a Characters page, since most plays want one. A play
+the title page, and the Characters & Setting template's page, the characters
+and then where and when, on one page, as most submissions ask. It was a
+Characters page alone, and a writer had to know to find Change Template… for
+the page a submission wanted. A play
 begun from a script the writer already had keeps the pages that script's
 title page says.
 
@@ -978,10 +1396,14 @@ who no longer speaks is off it. The Characters template in **Add a Page** and
 & Setting, and **Insert Field** offers **Cast** on any page. In the editor
 the cast is one object, as the contents are ([FMT-179](#FMT-179)), which a
 screen reader hears as its names ("Cast: MARA, JONAH"); with no one speaking
-it shows the prompt "Everyone who speaks, once someone does". A writer who
-wants a few words beside each name selects it and chooses **Turn into Text**
-from its settings ([FMT-184](#FMT-184)): each name becomes a line of the
-page, in bold, to be written on, and the page no longer follows the script.
+it shows the prompt "Everyone who speaks, once someone does. To write a few
+words beside each name, select this, then Turn into Text." A character page
+a submission asks for has a few words beside each name, so the way to them is
+in sight where the list is: a writer selects the cast and presses **Turn into
+Text**, which stands under it then, or chooses it from its settings
+([FMT-184](#FMT-184)). Each name becomes a line of the page, in bold, to be
+written on, and the page no longer follows the script. With no one speaking
+yet, the cast is taken off the page and the writer writes the names.
 Cast reads either kind of page ([FMT-170](#FMT-170)). A page can hold the
 cast and names typed beside it; the cast then leaves out whoever the page
 lists itself ([FMT-187](#FMT-187)).
@@ -991,11 +1413,13 @@ what its template put there (its heading, or its headings, and a component
 with nothing to show yet) is a page not yet written. It is no sheet of the
 script's print, of an export or of its Include list, and it goes to no
 Fountain file; in page view it stands as a sheet with its name, "Click to
-write on this page." So a new play's Characters page costs a writer nothing
-until someone speaks, and neither does a page added from any template and
-left for later. The first word written under a heading prints the heading
-with it. A heading the writer gave a page is words of theirs and prints
-alone, and so does a title page's title.
+write on this page.", which opens it with the caret on a line of its own
+under its heading and after the cast, writing nothing until something is
+typed there ([FMT-177](#FMT-177)). So a new play's Characters & Setting page
+costs a writer nothing until someone speaks, and neither does a page added
+from any template and left for later. The first word written under a heading
+prints the heading with it. A heading the writer gave a page is words of
+theirs and prints alone, and so does a title page's title.
 
 **Any page goes to the Trash, the title page too.** A page's row in the
 binder has **Move to Trash** in its menu and takes ⌘⌫, as any document's
@@ -1021,7 +1445,10 @@ rows, nothing while no one speaks, and what Cast is told a page names. Shared
 smoke checks begin a play, find its Characters page a sheet to click and no
 print, send it and then the title page to the Trash from the page's own bar
 and bring each back; write the play's first speech and find the Characters
-page printed with the speaker, in bold, and Cast saying the page names her.
+page printed with the speaker, in bold, and Cast saying the page names her;
+and read the cast's prompt on a new play's Characters page, select the cast
+and find Turn into Text beside it with the line under it, then, once two
+characters speak, press it and read the names in the page's file, in bold.
 
 <a id="FMT-184"></a>
 
@@ -1035,13 +1462,22 @@ them, already made and already set; nothing about a template's page is fixed
 once it is in the play.
 
 A component that follows the script (the contents, the cast) has settings.
-Selected, by a press or by the arrow keys, it shows a button just past its
-first line, named for it ("Contents settings"); the button, or Return with
+Selected, by a press or by the arrow keys, it shows a button under it, where
+it starts, named for it ("Contents settings"): under, since a component's
+lines can run the width of the sheet, and a button past them stood in a
+margin a narrow pane had scrolled out of sight. The button, or Return with
 the component selected, opens a menu of what can be set. The contents have
 **Page Numbers on Acts**, ticked as they come: unticked, an act is its name
 alone over its scenes, since an act's page is its first scene's whenever
 that scene opens the act, and the number is printed twice. The cast has
-**Turn into Text** ([FMT-183](#FMT-183)). A change is one step to undo, the
+**Turn into Text** ([FMT-183](#FMT-183)), which also stands as a button of
+its own beside the settings button while the cast is selected, so a writer
+meets it without opening a menu. A line under the buttons, over the page and
+never on it, says what it does: "Turn into Text to write a few words beside
+each name. The list then stops following the script.", or with no one
+speaking yet "Turn into Text to write the names yourself, with a few words
+beside each." The line takes no press, and the button carries its words as
+its description for a screen reader. A change is one step to undo, the
 component stays selected, and the page shows it at once.
 
 A setting is kept with the component, in the page's file, inside the
@@ -1050,8 +1486,8 @@ word, an equals sign and a word; a component as it comes has none. A setting
 the app does not know is kept as it is written and changes nothing
 ([docs/app/keeping-work/storage-and-file-format.md#STOR-195](../keeping-work/storage-and-file-format.md#STOR-195)).
 Every writer of the pages prints a component as it is set: the page view,
-the export window's preview, a PDF, a .docx, an .odt, an .rtf and Export
-Fountain.
+the export window's preview, a PDF, a .docx, an .odt, an .rtf and a
+.fountain.
 
 Unit tests hold what a token says of its settings and reads back, through
 the editor's document and to the file again; the contents with and without a
@@ -1059,7 +1495,8 @@ page beside each act, from one pagination, the same rows either way; and
 that each page prints its own component as it is set. A shared smoke check
 puts the contents on a page, opens their settings by a press and by Return,
 unticks Page Numbers on Acts and reads the file, the component and the
-printed sheet.
+printed sheet. Another selects the cast, finds Turn into Text under it in
+sight with nothing over it and the line under that, and presses it.
 
 <a id="FMT-187"></a>
 
@@ -1072,7 +1509,7 @@ voice` on a page that fills itself and the rest keeps filling itself, with
 no name printed twice. Another page's entries leave it as it is. A page that
 holds the cast alone prints exactly what it did. Every writer of the pages
 agrees: the page view and its editor, Turn into Text, the export window's
-preview, a PDF, a .docx, an .odt, an .rtf and Export Fountain.
+preview, a PDF, a .docx, an .odt, an .rtf and a .fountain.
 
 Unit tests hold the cast on a page with entries and on one without, through
 the layout's sheet.
@@ -1082,9 +1519,12 @@ the layout's sheet.
 **FMT-185** **A play can have a version, which prints on its title page and,
 as the writer chooses, in the page header or footer.** The version is free
 text ("Draft 3", "Rev. 11/26/2026"), a detail of the play kept in the
-script's Fountain title page as `Version:`, after the draft date. It is set
-in **Play Version…** in the document menu, after **Add Page…**, a sheet and
-never a control on the page: a **Version** box, **Also in** (**Header**, the
+script's Fountain title page as `Version:`, after the draft date. The app
+calls it the **draft label**, so that it reads as a detail of the draft and not
+as the play's saved history, **Version History…**; the file's key and the field
+keep the name `version`, so nothing on disk changes with the name. It is set
+in **Draft Label…** in the document menu, after **Add Page…**, a sheet and
+never a control on the page: a **Draft label** box, **Also in** (**Header**, the
 first choice, **Footer**, or **Title Page Only**) and, for a header or a
 footer, **Side** (**Left**, **Center** or **Right**). Save writes the
 version and where it prints; Cancel and Esc change nothing.
@@ -1094,12 +1534,12 @@ under the draft date (under the contact when there is no date), set as the
 draft date is. A title page the script's keys still print shows it there by
 itself, and keeps it when its pages become files. A title page that is
 already a file shows it through a field, `{version}`, which **Insert Field**
-offers as **Version** and which is written in place as any field is
+offers as **Draft Label** and which is written in place as any field is
 ([FMT-180](#FMT-180)); its caption says "Also in a header or footer, from
-Play Version… in the document menu." When the play's title page is a file
-with no such field, the sheet adds a tick, **Add a Version line to the title
-page**, ticked: Save writes the field as a paragraph of its own under the
-draft date's, or at the end of the page, kept in Versions as any page's
+Draft Label… in the document menu." When the play's title page is a file
+with no such field, the sheet adds a tick, **Add a Draft Label line to the
+title page**, ticked: Save writes the field as a paragraph of its own under the
+draft date's, or at the end of the page, kept in Version History as any page's
 change is. Unticked, the page is left as it is, and the field can be put on
 it, moved or taken off it later like any other.
 
@@ -1127,7 +1567,7 @@ without one; add the field to a title page's file under the draft date and
 at the end, and not twice; put the version in each band and side, before
 what a filled slot prints, nowhere with no version or with Title Page Only,
 and not again where the format prints it; and read and refuse the play
-file's key. Shared smoke checks open Play Version… from the document menu,
+file's key. Shared smoke checks open Draft Label… from the document menu,
 write a version, find it on the title page and in the header of a numbered
 page, move it to the footer's right and find it there and not in the
 header, and choose Title Page Only and find it in neither.
@@ -1154,6 +1594,101 @@ opens at. A shared smoke check fills the section from the keyboard, finds the
 sheet in page view and in each export dialog's preview, leaves it out of an
 export, double-clicks it back into the editor, and empties it.
 
+<a id="FMT-D114"></a>
+
+### The export screen
+
+Every file the app writes for someone else is made on one screen. A writer
+used to meet six export items in File, two of them for files a word processor
+or another script app opens, and a .fountain went out with no window to say
+what was in it. Now the menus name the files a writer makes most, each opening
+the screen on its own type, and the screen offers every type.
+
+<a id="FMT-221"></a>
+
+**FMT-221** **One export screen for every file.** The export screen's **File
+type** stands across its top, above the preview and the options, as six
+choices all in sight at once, in this order: PDF; .docx, .odt and .rtf, each
+"For a word processor"; .fountain, "For another script app"; and **Play
+(.zip)**, "The whole play, every file". The one chosen is marked, so a writer
+sees at a glance both the kind of file the screen will make and that it can
+make any other. The six are one Tab stop: ← and → move along them, Home and
+End go to either end, and Space or ⏎ chooses. The menu bar's File menu, on a Mac, a PC and an iPad
+alike, and the script-name menu carry the same exports in the same order:
+**Export…**, which opens the screen on the type last exported while the app
+has been open, or on a PDF before any, with the keyboard on File type's chosen
+type, and, once something has been exported, a line beside it saying "The type
+you last exported. Choose any other here." until another type is chosen; **Export PDF…** (⌘⇧E), **Export
+.docx…** and **Export Play…**, each opening it on its own type; and **Export
+Anonymous Copy…** ([FMT-208](#FMT-208)). An .odt, an .rtf and a .fountain are
+chosen on the screen. Save As's Another Kind of File opens the screen on the
+kind chosen
+([docs/app/organizing/workspace-model.md#WORK-95](../organizing/workspace-model.md#WORK-95)).
+The screen's title and its export button name the type, and a change of type
+is said to assistive technology with the new type's hint.
+
+A PDF, a .docx, an .odt and an .rtf are made of the script's pages, so they
+keep Part, Pages, Include and Print. The screen asks for no language: the file
+is in the play's ([FMT-226](#FMT-226)). A .fountain and a .zip are the
+play whole, so the screen sets those aside, and Anonymous copy stays in its
+place unticked and unavailable, its hint saying that the file carries the
+writer's name and that a blind submission is a PDF or a word processor's
+file. A .fountain's preview is the file's own text, in a pane the keyboard
+scrolls, and the file saved is that text ([FMT-225](#FMT-225)). A .zip's
+preview says what the .zip holds and how a Plays screen takes it back
+([docs/app/keeping-work/storage-and-file-format.md#STOR-199](../keeping-work/storage-and-file-format.md#STOR-199),
+[docs/app/keeping-work/storage-and-file-format.md#STOR-200](../keeping-work/storage-and-file-format.md#STOR-200)).
+With no script open, Export Play… saves the .zip at once, as a row's More
+Actions on the Plays screen does.
+
+A Rust test holds File's five exports in that order, Export… with no chord and
+Export PDF… with ⌘⇧E. Unit tests hold the script-name menu to the same items in
+the same order, File type to its six types and their words, and the line
+Export… shows. Shared smoke checks read the script-name menu's exports, open
+the screen from each of File's items on its own type with the six types in
+sight and that one chosen and no line about the last type, export a .fountain
+chosen from the keyboard after Export… put the keyboard on File type, open
+Export… again on the .fountain with the keyboard on it and the line beside it,
+find the line gone once another type is chosen, and read a .zip's preview with
+Anonymous copy unavailable.
+
+<a id="FMT-222"></a>
+
+**FMT-222** **Include past six pages.** Include ticks each page before and
+after the script in the screen's foot while there are six or fewer, each one
+click. Past six, more ticks would run onto a third line beside the foot's
+buttons and squeeze the preview, so Include becomes one button that says how many pages are going: "All 12
+pages", "9 of 12 pages" or "No pages". It opens a list: **Select All** and
+**Select None**, then the pages under **Before the script** and **After the
+script**, each ticked or not, with the number of sheets of a page that prints
+on more than one. Ticking a page, or choosing Select All or Select None, leaves
+the list open, so several are set at once, and the preview follows each. The
+list is the app's menu: the arrows, Home and End move through it, Space or ⏎
+ticks, and Escape closes the list alone, the keyboard back on Include. A screen
+reader hears each page with its side of the script ("Contents, before the
+script") and whether it is ticked. A page starts ticked or unticked as it does
+in the foot ([FMT-162](#FMT-162), [FMT-174](#FMT-174)), and the rail's own ticks
+stay beside each sheet, so a page is still one click away at any count.
+
+A unit test holds the six and the button's words. A shared smoke check adds
+pages to the fixture play, finds the button and no ticks in the foot, opens
+the list with ↓, unticks a page with Space and finds the list still open, the
+button's count and the preview one page less, chooses Select None and Select
+All from the keyboard, and closes the list and then the screen with Escape.
+
+<a id="FMT-223"></a>
+
+**FMT-223** **Print is paper, on the same screen.** **Print…** (⌘P) stays an
+item of its own, since a writer reaches for it by that name and that
+shortcut, and it opens the export screen titled for printing, with Part,
+Pages, Include and Anonymous copy as a PDF has them: what is chosen there is
+what prints, and the preview is the paper. It has no File type, which a
+printer takes no part in, and its foot keeps **Export
+PDF…** beside **Print…**, so the same sheets can be saved as a PDF from there,
+as Export PDF's screen keeps **Print…** beside its own button. A shared smoke
+check opens Print…, finds no File type and no field for a language, and finds
+both buttons.
+
 <a id="EDIT-D104"></a>
 
 ### PDF reading structure
@@ -1168,17 +1703,27 @@ share their paragraph across pages. Repeated page furniture and continuation
 cues are artifacts; an excerpt retains its initial continuation cue as its
 speaker. Front matter precedes the script in reading order.
 
-<a id="FMT-62"></a>
+**FMT-62 — Withdrawn 2026-12-05.** Replaced by [FMT-226](#FMT-226): the export
+screen no longer asks for a language, and a PDF is in the play's, set in Play
+Language…. The original wording is kept in
+[withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-62).
 
-**FMT-62** The Export PDF sheet accepts a BCP 47 language code (for example `en-US`, `fr`,
-or `zh-Hant`). Export saves it for the play before writing the PDF. Cancel does
-not change it, and a refused save leaves the dialog open. Existing plays default
-to `en-US`. Document menu > Play Language offers the same setting and selects
-American or British script spelling. Other languages have no bundled checker.
-Script and document surfaces inherit the play's language for screen readers.
-See [script-formats.md](formats-and-layout.md). The structure
-and parent-tree links are tested against generated bytes; assistive-reader
-verification remains a separate check. No PDF/UA conformance is claimed.
+<a id="FMT-226"></a>
+
+**FMT-226** **A PDF is in the play's language.** A PDF, and a word processor's
+file, name the play's language, a BCP 47 code (for example `en-US`, `fr`,
+or `zh-Hant`) set in the document menu's **Play Language…**, which also
+chooses American or British spelling for the script; other languages have no
+bundled checker. The export screen asks for no language and saves nothing of
+the play's: a language is a fact of the play, set once where the play's
+settings are, not a choice made again with each file. Existing plays default
+to `en-US`. Script and document surfaces inherit the play's language for
+screen readers. The structure and parent-tree links are tested against
+generated bytes; assistive-reader verification remains a separate check. No
+PDF/UA conformance is claimed. A shared smoke check sets French (Canada) in
+Play Language…, finds no language field on the export screen, exports a PDF
+and finds `fr-CA` as its language with its reading structure linked, the play
+file holding the language and another play's settings unchanged.
 
 <a id="FMT-63"></a>
 
@@ -1203,16 +1748,42 @@ they receive is a choice made when exporting, not a property of the play: the
 writer's own pages keep the name, and the next copy, for an agent or a
 director, carries it without anything to switch back.
 
-<a id="FMT-143"></a>
+**FMT-143 — Withdrawn 2026-12-04.** Replaced by [FMT-207](#FMT-207): the
+dialog opens with the box ticked when **Export Anonymous Copy…** opens it
+([FMT-208](#FMT-208)), and the box stands first among the dialog's options.
+The original wording is kept in
+[withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-143).
 
-**FMT-143** Export PDF and Print offer **Anonymous copy**. It is off whenever
-the dialog opens and is never saved with the play. When it is on, the title
-page leaves out the byline, authors and contact details, `{author}` prints
-nothing in a header or footer, and the file's properties name no author. A
-title page written as prose cannot be taken apart safely, so the copy prints
-the title alone in its place. The title, draft date, cast, opening notes and
-production notes remain. The preview shows the copy, and the suggested file name ends
-`(anonymous)`.
+<a id="FMT-207"></a>
+
+**FMT-207** The export dialog offers **Anonymous copy** for a PDF, a word
+processor's file ([FMT-152](#FMT-152)) and Print. It stands first among the
+dialog's options, above **Include**, so a writer sees it without reading past
+a long list of pages. Unticked, its hint says in one plain line what it leaves
+out: the writer's name and contact details on the title page, in headers and
+footers, and in the file's properties. It is off whenever the dialog opens,
+except from **Export Anonymous Copy…** ([FMT-208](#FMT-208)), and is never
+saved with the play. When it is on, the title page leaves out the byline,
+authors and contact details, `{author}` prints nothing in a header or footer,
+and the file's properties name no author. A title page written as prose cannot
+be taken apart safely, so the copy prints the title alone in its place. The
+title, draft date, cast, opening notes and production notes remain. The preview
+shows the copy, and the suggested file name ends `(anonymous)`. Ticked, the
+hint says that no name or contact details remain, or names the sheets where
+they do ([FMT-144](#FMT-144)).
+
+<a id="FMT-208"></a>
+
+**FMT-208** **Where a writer finds it.** The menu bar's File menu carries
+**Export Anonymous Copy…**, the last of its exports, just after **Export
+Play…**, on a Mac, on a PC and on an iPad alike, with no keyboard shortcut.
+The script-name menu carries it under the same name, just after its Export
+Play…. It opens the export dialog on a PDF with Anonymous copy ticked; the
+writer can untick it there, and the next export opens with their name on it
+again. A Rust test holds the item's place in File, a unit test holds the two
+menus to one name and the same place, and a smoke check chooses it from each
+menu and finds the box ticked, above Include, and the title page without the
+writer's name.
 
 <a id="FMT-144"></a>
 
@@ -1234,20 +1805,25 @@ Export PDF, and so does an .rtf for a reader that opens neither
 ([FMT-173](#FMT-173)). The PDF stays the copy whose pages are exactly the
 editor's; a word processor lays a .docx, .odt or .rtf out again for itself.
 
-<a id="FMT-145"></a>
+**FMT-145 — Withdrawn 2026-12-05.** Replaced by [FMT-224](#FMT-224): File and
+the script-name menu no longer carry **Export .odt…**; an .odt is chosen on
+the export screen, which offers every type ([FMT-221](#FMT-221)). The original
+wording is kept in
+[withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-145).
 
-**FMT-145** File menu › **Export .docx…** and **Export .odt…**, and the same
-items in the document menu, open the export dialog with that file type chosen.
-The dialog's **File type** choice (PDF, .docx, .odt, .rtf) switches between
-them; an .rtf is chosen there, with no menu item of its own. The dialog's
+<a id="FMT-224"></a>
+
+**FMT-224** File menu › **Export .docx…**, and the same item in the
+script-name menu, open the export screen with a .docx chosen; an .odt and an
+.rtf are chosen with its **File type** ([FMT-221](#FMT-221)). The screen's
 title and export button name the type, and a hint beside the buttons says
-that a word processor sets its own page breaks. Part, Pages, Include,
-Anonymous copy and Language apply to every type, and the language is saved
-for the play before the file is written, as for a PDF
-([FMT-62](#FMT-62)). Print always prints the PDF. The suggested name follows
+that a word processor sets its own page breaks. Part, Pages, Include and
+Anonymous copy apply to every word processor's type as to a PDF, and the file
+is in the play's language ([FMT-226](#FMT-226)). Print always prints the PDF. The suggested name follows
 the PDF's rule with the type's extension. The file goes where the writer
 chooses in the save panel, through the same atomic write as a PDF; nothing
-is written until they choose.
+is written until they choose. A shared smoke check opens Export .docx… and
+moves File type to an .odt from the keyboard.
 
 <a id="FMT-146"></a>
 
@@ -1297,7 +1873,12 @@ in it keeps with the next paragraph: in a table, a reader keeps such a row
 with the row below, and a scene of pairs would move as one block. A page break
 in the script is a page break. So page breaks and the page count can differ
 from the PDF's, and a speech that the word processor splits across a page
-does not repeat its cue with the continued marker. Hard breaks at the engine's
+does not repeat its cue with the continued marker. The word processor also
+breaks lines by its own rules: the most common .docx reader keeps an em dash
+on the line of the word before it, where the engine may start the next line
+with the dash, so a speech can take a line more there. The files carry the
+writer's words as they are, with no invisible break marks to steer a reader's
+line breaks. Hard breaks at the engine's
 pages were rejected: a recipient's missing font, one edited word or a restyle
 would push a line past each break onto a page of its own, which is the
 opposite of a file meant to be changed.
@@ -1341,14 +1922,14 @@ section that starts a new page shows the values of the last one that did.
 
 <a id="FMT-152"></a>
 
-**FMT-152** An **Anonymous copy** ([FMT-143](#FMT-143)) leaves the same things
+**FMT-152** An **Anonymous copy** ([FMT-207](#FMT-207)) leaves the same things
 out of a .docx, .odt or .rtf: the title page's byline, authors and contact details,
 whatever `{author}` would print, and the file's author property. The dialog
 still names the sheets where the writer's name remains ([FMT-144](#FMT-144)).
 
 <a id="FMT-153"></a>
 
-**FMT-153** The play's language ([FMT-62](#FMT-62)) is the language of every
+**FMT-153** The play's language ([FMT-226](#FMT-226)) is the language of every
 style and of the file's properties, so a word processor checks the spelling
 and a screen reader speaks it in that language. The file's properties name
 the play's title, its author (except in an anonymous copy) and Proscenium as
@@ -1358,8 +1939,9 @@ outline levels 1 to 3, so a reader's navigation and headings find them.
 
 <a id="FMT-154"></a>
 
-**FMT-154** A .docx and an .odt embed the four Courier Prime faces the format
-names ([FMT-115](#FMT-115)). The SIL Open Font License permits embedding and
+**FMT-154** A .docx and an .odt of a Courier Prime format embed the four
+Courier Prime faces the format names ([FMT-201](#FMT-201); a Times New Roman
+format's documents are [FMT-194](#FMT-194)'s). The SIL Open Font License permits embedding and
 the faces allow it. Both mark the family as fixed-pitch, and a .docx also
 names the format's next family, Courier New, as its fallback. A reader that
 ignores embedded fonts therefore still sets a monospace grid. An .rtf cannot
@@ -1396,8 +1978,15 @@ styles, geometry against the format, headers, sections and fields, anonymous
 copies and language. They also run the round trip through the importer.
 `textutil -convert txt` must read each file, here and on the Mac mini. A
 smoke check exports each type from the dialog in the shipped bundle and
-checks the file it downloads. The sample play and a Dramatists Guild Modern
-play are exported, rendered to PDF by a word processor and checked by eye.
+checks the file it downloads. The sample plays are exported in every built-in
+format as a .docx and an .odt, a word processor renders each to PDF headless,
+and each rendered page's first words are matched against the engine's page
+starts (`scripts/wordproc-pages.ts`). The same .docx files are also read by
+the most common .docx reader's free online viewer, from a short-lived public
+copy of the test plays, and its own PDF of each is matched the same way.
+That measurement says which pages agree and why the others differ
+([FMT-148](#FMT-148), [FMT-149](#FMT-149)); it is a check made when the
+writer changes, not a gate on every build.
 
 <a id="FMT-173"></a>
 
@@ -1416,7 +2005,38 @@ number, from the tag's region or the region the language most likely means;
 a language with none is left to the reader. The file's properties name the
 title and the author (except in an anonymous copy) and Proscenium, and hold
 no dates, so the same play and choices make the same file. Its type is
-[FMT-154](#FMT-154)'s.
+[FMT-154](#FMT-154)'s, or for a Times New Roman format [FMT-194](#FMT-194)'s.
+
+<a id="FMT-209"></a>
+
+**FMT-209** **A file that ends on a dual pair ends on a paragraph one point
+tall.** A table cannot carry the end of a section, and a reader adds a
+paragraph a whole line tall after a body that ends on one. So a .docx or .rtf
+section that ends on a pair ([FMT-151](#FMT-151)), and a .docx, .odt or .rtf
+whose script ends on one, closes it with an empty paragraph one point tall.
+The point comes out of the gap above the pair ([FMT-210](#FMT-210)). The gap,
+the pair and that paragraph then take exactly the engine's rows, and a pair
+that fills a page to its last row keeps the point on the same page. Before
+this, a play or section that ended on such a pair ended a word processor's
+file on a page the PDF does not have. A pair with no gap above it, at the top
+of a page, leaves the paragraph after the point to give it back from its own
+space before.
+
+<a id="FMT-210"></a>
+
+**FMT-210** **The blank lines above a dual pair hang below the paragraph
+before it.** A word processor drops a paragraph's space before at the top of a
+page, as the engine drops a gap there, but it keeps the space before a table
+cell's first paragraph. So the paragraph just above a pair carries the pair's
+gap as its space after, and the pair's cells carry none. A pair the word
+processor moves to the next page then starts on that page's first row, as in
+the PDF; with the gap in its cells it started a row down, and a full page lost
+a row. Between two pairs in a row an empty paragraph exactly the gap's height
+holds the gap, kept with neither pair, so it stays at the foot of a page the
+second pair moves off. A paragraph that states its space after also states its
+space before, since a reader of an .odt drops a style's space before from a
+paragraph that gives only its space after. Importing the file
+([FMT-156](#FMT-156)) makes no element of the empty paragraphs.
 
 
 <a id="SET-D104"></a>
@@ -1433,14 +2053,26 @@ no dates, so the same play and choices make the same file. Its type is
 
 1. <a id="FMT-65"></a> **FMT-65** **Where it lives.** A format surface opened from Settings › Formats (**New
    Format**, **Edit**) and from the document menu's format section (**Edit
-   Formats…**). It is large enough to need a live preview, so it is a pane
+   Script Format…**, [FMT-206](#FMT-206)). It is large enough to need a live preview, so it is a pane
    surface (like Board or Changes) or a full-window sheet — choose whichever
    keeps the preview biggest, and record the reason in its design.
+   - <a id="FMT-206"></a> **FMT-206** **Where a writer finds it.** The menu bar's
+     File menu carries **Edit Script Format…** just above **Print…**, where a
+     Mac app keeps Page Setup, on a Mac, on a PC and on an iPad alike. The
+     script-name menu carries it under the same name, as the first row of its
+     Script format section, above the formats to choose from. With a play open
+     it opens the designer on the play's format; with none open, File's item
+     opens the format new plays get. Closing it goes back to where the writer
+     was, never to Settings.
 2. <a id="FMT-66"></a> **FMT-66** **The editor** (left side), grouped as the schema is grouped:
    - <a id="FMT-67"></a> **FMT-67** **Page:** size (Letter, A4); margins, in inches.
-   - <a id="FMT-68"></a> **FMT-68** **Type:** Courier Prime only — the engine assumes a monospace grid, and
-     non-monospace formats stay parked until a measured-font design exists; size in points; line
-     height.
+   - **FMT-68 — Withdrawn 2026-12-03.** Replaced by [FMT-196](#FMT-196):
+     the designer now offers the faces of [FMT-189](#FMT-189). The original wording is kept in
+     [withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-68).
+   - <a id="FMT-196"></a> **FMT-196** **Type:** the face, chosen from a menu of those the app
+     carries, each named in itself ([FMT-189](#FMT-189)); a note under it says how the
+     face reaches a PDF and a word processor; size in points; line height. Choosing a face writes the family
+     [FMT-201](#FMT-201) asks for, and the preview reflows at once.
    - <a id="FMT-69"></a> **FMT-69** **Header and footer:** left, centre and right slots, with the tokens
      `{page}`, `{title}`, `{author}`, `{act}` and `{scene}` offered from a menu,
      not typed from memory; distance from the edge; suppress on page one.
@@ -1452,20 +2084,96 @@ no dates, so the same play and choices make the same file. Its type is
      width, alignment, capitals, style, spacing before and after. Each element
      is named the way the element bar names it. The Action row also has
      **Character names in capitals as you type** ([FMT-163](#FMT-163)).
+     - <a id="FMT-220"></a> **FMT-220** **Brackets and new pages.** The Scene
+       Heading, Action, Parenthetical and Transition rows have an **In
+       parentheses** switch (`parenWrap`, [FMT-127](#FMT-127)); a line that
+       already has its own brackets still gets no second pair
+       ([FMT-214](#FMT-214)). The Act, Scene and Scene Heading rows have
+       **Starts a new page** (`startsNewPage`, [FMT-133](#FMT-133)). Publishers'
+       manuscript guides and festivals' calls ask for stage directions in
+       parentheses and for each act, or each scene, to begin a page; the format
+       file could say both, and the designer could not.
+     - <a id="FMT-217"></a> **FMT-217** **Names beside the speeches.** The
+       Character row has a **Name beside the speech** switch and an **After the
+       name** field, the punctuation printed after every name (`suffix`,
+       [FMT-131](#FMT-131)). On, the switch sets three elements together, so the
+       layout engine pairs each name with its speech ([FMT-128](#FMT-128)): the
+       name at the margin, left-aligned, at most its own width or 1.3 in when it
+       had none, followed by a colon when it had no punctuation after it; the
+       speech 0.2 in past the name's column, unless it already starts further
+       in; a parenthetical in the speech's column, running into the speech's
+       first line. Its copy of a built-in is named for the one change: "…,
+       Names Beside Speeches". Off, it puts back what it changed. A format that
+       came with its names beside, such as Stage — UK, gets each name over its
+       speech, in the speech's column, with nothing after it.
    - <a id="FMT-71"></a> **FMT-71** **Pagination:** the continued marker, whether a cue repeats after a split,
      and the minimum dialogue and action lines on either side of a break.
    - <a id="FMT-72"></a> **FMT-72** **Dual dialogue:** the gutter.
+   - <a id="FMT-218"></a> **FMT-218** **Title page:** on a sheet of its own or at
+     the top of page 1 (`placement`); on its own sheet, where the title starts,
+     a quarter, a third or halfway down the paper (`titleTopFraction`; another
+     share set in the file is kept and shown as a percentage), and the contact
+     details left, centred or right (`contactAlign`); and the title's style
+     (`titleFontStyle`). The preview draws the sheets before the script ahead
+     of page 1, as they print, each described in words, so a change to the
+     title page is seen as it is made. A copy of a built-in is named for these
+     too: "Title on Page 1", "Title Halfway Down", "Contact Details Centered",
+     "Title Italic". The title page's spacing rows stay in the format file
+     ([FMT-114](#FMT-114)).
 3. <a id="FMT-73"></a> **FMT-73** **The preview** (right side) is the layout engine's real pages at the format
    being edited. It uses the export preview's page renderer; never write a
    second one.
-   - <a id="FMT-74"></a> **FMT-74** Sample text is a built-in **format sampler**: a short play that exercises
-     every element, a dialogue split across a page, dual dialogue, act and
-     scene headings, and a title page. A **Preview with This Play** switch uses
-     the open script instead.
+   - <a id="FMT-219"></a> **FMT-219** **A whole page in view.** The preview fits
+     a whole page in its pane, so the bottom margin, the footer and where the
+     page breaks are in view with its top: what a theatre's rules are about.
+     When two pages fit side by side, each at nine-tenths or more of the size
+     one alone would have, two stand side by side, so a speech carried over a
+     break is read across. **Fit Width**, beside it, sets one page as wide as
+     the pane to read it at size. Neither is ever larger than print. Fitting the
+     width alone showed 53–64 % of one page in every window from 1000 × 700 to
+     1470 × 900, and the designer already had the whole window, so the sheet
+     stays and the page fits it ([FMT-65](#FMT-65)). The sheets' corners are
+     the script page's ([docs/engineering/design-system.md#UI-44](../../engineering/design-system.md#UI-44)).
+     On a narrow pane, an iPad held upright, the bar above the pages wraps
+     rather than breaking its labels.
+   - **FMT-74 — Withdrawn 2026-12-04.** Replaced by [FMT-205](#FMT-205): the
+     sampler is a real play now, whose speeches are too short to split under
+     every format. The original wording is kept in
+     [withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-74).
+   - <a id="FMT-205"></a> **FMT-205** Sample text is a built-in **format sampler**:
+     passages of the app's sample play, Noël Coward's *Hay Fever* (1925), in his
+     words and his order, as the sample play is
+     ([STOR-135](../keeping-work/storage-and-file-format.md#STOR-135)). They hold
+     every element a format places, dual dialogue, a cue with an extension, two
+     acts with two scenes each, and a title page. Under the house format a speech
+     carries over a page, under its continued cue. Every sample script the app
+     shows a writer is a passage of *Hay Fever* or of Susan Glaspell's *Trifles*,
+     and never invents a scene title. A **Preview with This Play** switch uses the
+     open script instead.
    - <a id="FMT-75"></a> **FMT-75** The preview updates as values change, and flags the elements a change
      moved.
 4. <a id="FMT-76"></a> **FMT-76** **Rules.**
    - <a id="FMT-77"></a> **FMT-77** Built-ins are read-only. Edit one and you are asked to **Duplicate** it.
+   - <a id="FMT-213"></a> **FMT-213** **A change made to a built-in makes the copy
+     with that change.** Any change to a built-in format offers **Duplicate**:
+     a face above all, and also a paper, a switch, an alignment or a value. The
+     alert names the copy it will make. A choice is a whole change as soon as it
+     is made. A typed value is whole once its field is left or ⏎ is pressed, so
+     a copy is never named for the first digit of a number. Duplicate makes the
+     copy with the change already made and names it for the change, in the
+     designer's words: "Dramatists Guild — Modern, Times New Roman",
+     "Dramatists Guild — Modern, A4" or "Dramatists Guild — Modern, 11 pt".
+     When the change is to the name, the copy takes the typed name. A name
+     that is taken gets the next number, as any new format's does
+     ("…, Times New Roman 2"). In the same step it saves the copy and, when the
+     open play used the built-in, uses the copy for that play. The toast that
+     says so offers **Undo**. One Undo puts all of it back: the play on the
+     built-in, the designer on the built-in, and the copy in the Trash. Cancel
+     leaves the built-in as it was. A change that leaves a value unsound makes
+     the copy unsaved, with the problem shown at its field. Setting a play in
+     Times New Roman used to take about ten actions: the alert to Duplicate
+     dropped the face just chosen, and the copy opened unnamed in Courier Prime.
+     The built-ins themselves never change ([FMT-195](#FMT-195)).
    - <a id="FMT-78"></a> **FMT-78** Values are validated with `src/format/validate.ts` as they are typed; an
      invalid value says why, and Save stays disabled until it is fixed.
    - <a id="FMT-79"></a> **FMT-79** Save writes `<app config>/formats/<id>.json` through a new Rust command,
@@ -1520,8 +2228,8 @@ switching formats re-renders with zero document changes.
   `<app-config-dir>/formats/` (macOS:
   `~/Library/Application Support/org.habiby.proscenium/formats/`). The app
   creates the directory on first run. A user format must have its own `id`; a file claiming a built-in id is skipped with a visible warning, and can be imported under a new name. Files are read in filename order.
-- <a id="FMT-98"></a> **FMT-98** **The format designer** (Settings › Formats, or the document menu's Edit
-  Formats…) makes and edits user formats with a live preview. It saves a new
+- <a id="FMT-98"></a> **FMT-98** **The format designer** (File › Edit Script Format…, the document
+  menu's item of the same name, or Settings › Formats) makes and edits user formats with a live preview. It saves a new
   format as `<id>.json`, the id a slug of the name, and an existing one back to
   the file it came from; Import… copies a validated file in, Export… saves a
   copy anywhere, and Move to Trash sends a file to the Trash. Built-ins are
@@ -1645,20 +2353,19 @@ body's wrapping grid; the paginator reserves those rows before placing dialogue.
 A long opening continues onto more numbered pages. Title fractions, contact
 alignment and bottom anchoring apply only to separate sheets.
 The editor, PDF and export sheet count consume `paginateFrontMatter` in the
-shared engine. The format designer preserves these fields on save; they can
-be edited in the format JSON.
+shared engine. The format designer sets the placement, the title's height,
+the contact alignment and the title's style ([FMT-218](#FMT-218)), and
+preserves the other fields on save; they can be edited in the format JSON.
 
 <a id="SCHEMA-D103"></a>
 
 ### Element entries
 
-<a id="FMT-115"></a>
 
-**FMT-115** `type.family` must start with `Courier Prime`, the bundled face used by both
-the editor and PDF. Optional fallbacks are `Courier New`, `Courier`, and
-`monospace`; other faces are rejected until their metrics and PDF embedding
-are supported. Names may be quoted. Tracking contributes to the shared
-character advance, wrapping, alignment, preview, and PDF text placement.
+**FMT-115 — Withdrawn 2026-12-03.** Replaced by FMT-190, itself replaced by
+[FMT-201](#FMT-201): a format may name Times New Roman as well as Courier
+Prime. The original wording
+is kept in [withdrawn requirements](../../engineering/withdrawn-requirements.md#FMT-115).
 
 <a id="FMT-116"></a>
 
@@ -1683,7 +2390,7 @@ omitted and default to non-printing: `synopsis`, `pageBreak`, `boneyard`.
 | `spacingBefore` (0) | blank lines | Gap above; **collapses**: gap between blocks = `max(prev.spacingAfter, next.spacingBefore)` | <a id="FMT-124"></a>FMT-124 |
 | `spacingAfter` (0) | blank lines | Gap below (collapses, same rule) | <a id="FMT-125"></a>FMT-125 |
 | `keepWithNext` (false) | bool | Never the last block on a page (cue + wryly stay with their dialogue) | <a id="FMT-126"></a>FMT-126 |
-| `parenWrap` (false) | bool | Render literal `( )` around the content (model stays clean text) | <a id="FMT-127"></a>FMT-127 |
+| `parenWrap` (false) | bool | Render literal `( )` around the content (model stays clean text); none around a line that already opens with `(` and closes with the `)` that matches it ([FMT-214](#FMT-214)) | <a id="FMT-127"></a>FMT-127 |
 | `besideNext` (false) | bool | Place a following speech beside a cue, or a scene beside an act, when their columns do not overlap | <a id="FMT-128"></a>FMT-128 |
 | `runInNext` (false) | bool | Run a one-line parenthetical into following dialogue with a space; longer directions retain their own paragraph | <a id="FMT-129"></a>FMT-129 |
 | `standaloneIndentFromMargin` (null) | inches or null | Alternate left indent when the element is not beside a preceding block | <a id="FMT-130"></a>FMT-130 |
@@ -1693,6 +2400,12 @@ omitted and default to non-printing: `synopsis`, `pageBreak`, `boneyard`.
 | `tightStack` (false) | bool | Zero gap between consecutive blocks of the same type (lyric stanzas) | <a id="FMT-134"></a>FMT-134 |
 | `print` (true) | bool | Excluded from pagination/print when false (synopsis, boneyard) | <a id="FMT-135"></a>FMT-135 |
 | `capitalizeCastNames` (false) | bool, `action` only | A character's name typed in a stage direction or a parenthetical goes to capitals as it is typed ([docs/app/writing/editor-ux.md#EDIT-202](../writing/editor-ux.md#EDIT-202)). A rule for typing, not printing: the script holds the capitals. Refused on any other element | <a id="FMT-163"></a>FMT-163 |
+
+<a id="FMT-214"></a>
+
+**FMT-214** **A line that has its own brackets gets no second pair.** A format whose element has `parenWrap` ([FMT-127](#FMT-127)) draws `(` and `)` around it: every built-in format's parenthetical, and the stage direction in Dramatists Guild — Traditional, Dramatists Guild — Musical and Samuel French / Concord — Manuscript. A stage direction typed with its brackets, as a writer does in a format that draws none, or one made of a parenthetical left with no cue over it ([docs/app/writing/editor-ux.md#EDIT-193](../writing/editor-ux.md#EDIT-193)), already has them, and the bracketing format drew a second pair: `((JANE wipes the counter.))` on the page, in the PDF and in the `.docx`, whether the line was typed in that format or in another and the play's format changed after. So a format draws no brackets around a line whose words, without the comments on it and the spaces around them, open with `(` and close with the `)` that matches it (`src/format/brackets.ts`). `(a) and (b)` is not such a line: its first bracket closes after `a`, so the format still draws its pair, `((a) and (b))`. A suffix the element prints ([FMT-131](#FMT-131)) is still printed.
+
+The script is not touched: the line is held as it was typed, so the same play prints one pair of brackets in every format, through a change of format either way. The page and the paginator ask the same question of the same words, the page by a class the editor puts on the line (`pl-own-brackets`, `src/editor/own-brackets.ts`) and the paginator before it wraps the text (`src/layout/engine.ts`), so the line the page draws is the line the PDF, the `.docx` and the `.odt` print. `src/format/brackets.test.ts` pins the question, the stylesheet and the print; smoke types a direction with its brackets in Dramatists Guild — Traditional, changes the play to Modern and back, and reads the page and the PDF in each.
 
 <a id="FMT-172"></a>
 
@@ -1727,7 +2440,8 @@ spacing. All horizontal geometry is in **inches**.
 
 **FMT-137** `stage-uk`, `samuel-french`, `dg-traditional` and `dg-musical` ship alongside
 the original two. `sketch-comedy` follows Sketchworks Comedy's published
-template, including its compact opening on page one.
+template, including its compact opening on page one. `dg-modern-times` sets
+Modern in its sample's own Times New Roman ([FMT-211](#FMT-211)).
 [Sources, measured treatments and supported conventions](formats-and-layout.md)
 record what each follows. Samuel French / Concord is explicitly the published
 manuscript submission guide, not a typeset acting edition.
@@ -1742,13 +2456,15 @@ to start a sheet stay with an immediately preceding act heading.
 
 `formats/*.json` supplies all page geometry, element metrics and pagination policy. Validation, defaults, serialization and CSS generation live in `src/format/`; the designer in `src/app/formats/` edits that same schema.
 
-`src/layout/engine.ts` is the single paginator. The editor, export preview and `src/pdf/` consume its positions, including opening pages and continuations. Font metrics come from bundled Courier Prime. The PDF exporter adds reading structure without recomputing line or page breaks.
+`src/layout/engine.ts` is the single paginator. The editor, export preview and `src/pdf/` consume its positions, including opening pages and continuations. Font metrics come from the faces the app carries ([FMT-189](#FMT-189)): Courier Prime on its one-cell grid, and every other face measured from its bundled files through `src/format/measure.ts`, which every surface shares. A font installed on the computer is measured from its own files by the same code (`src/format/face-table.ts`) where a format names it ([FMT-200](#FMT-200)), and read through `src-tauri/src/fonts.rs`. The PDF exporter adds reading structure without recomputing line or page breaks.
 
-The pages before the script reach the paginator as a list of pages of blocks (`src/layout/front-pages.ts`): which pages a play prints, in order, and each paragraph with its gap, style, alignment and id already chosen from the format. One loop, `layoutFrontPages`, lays out every page: a title page from a third of the paper down, the rest from the section top, each wrapping on the script's grid, continuing onto more sheets, and a title page's contact block set at its foot. The same pages flow as the compact opening of an inline format. `frontPagesOf` reads the front matter's fields and texts into those pages, and `src/layout/front-pages.test.ts` holds the loop to the four hand-written sheets it replaced, line for line, under every built-in format.
+The pages before the script reach the paginator as a list of pages of blocks (`src/layout/front-pages.ts`): which pages a play prints, in order, and each paragraph with its gap, style, alignment and id already chosen from the format. One loop, `layoutFrontPages`, lays out every page: a title page from a third of the paper down, the rest from the section top, each wrapping on the script's grid, continuing onto more sheets, and a title page's contact block set at its foot. The same pages flow as the compact opening of an inline format. `frontPagesOf` reads the front matter's fields and texts into those pages, and `src/layout/front-pages.test.ts` holds the loop to the four hand-written sheets it replaced, line for line, under every built-in format set in Courier Prime, whose grid those sheets counted by.
 
-`src/wordproc/` writes the .docx and .odt files ([FMT-145](#FMT-145) to [FMT-157](#FMT-157)). `model.ts` builds one document model that both writers serialize, and it decides nothing about layout. What goes in comes from `paginateDoc`: the text lines on the chosen pages, merged back into their paragraphs, so an excerpt holds exactly the words of those PDF pages. The text itself comes from `blocksFromDoc` under the same format with capitals and element underlining left to the style. The engine's uppercase keeps every string's length, so its line offsets index the same text. Front sheets come from `paginateFrontMatter`, whose lines carry their paragraph's whole text and alignment for writers that flow text. Act and scene numbers come from `numberHeadings` in `src/layout/furniture.ts`, the function the paginator uses. Dual pairs are found by the engine's own pairing rule. `docx.ts` writes WordprocessingML: the document, styles, settings, a font table with the four faces obfuscated as ECMA-376 requires, one header and footer part per distinct set of values, and core and app properties. `odt.ts` writes ODF 1.3: `mimetype` stored first, content, styles with a master page per kind of page, meta, a manifest, and the faces under `Fonts/`. `zip.ts` uses fflate, which the importer already depends on, with fixed entry dates. Delivery reuses the PDF's `save_export`, which takes the type for the panel's title and filter. A .docx or .odt export sends no report event: counting them would add an event to the closed list in [privacy and telemetry](../keeping-work/privacy-and-telemetry.md), which is a change to the published notice.
+`src/wordproc/` writes the .docx and .odt files ([FMT-146](#FMT-146) to [FMT-157](#FMT-157), [FMT-224](#FMT-224)). `model.ts` builds one document model that both writers serialize, and it decides nothing about layout. What goes in comes from `paginateDoc`: the text lines on the chosen pages, merged back into their paragraphs, so an excerpt holds exactly the words of those PDF pages. The text itself comes from `blocksFromDoc` under the same format with capitals and element underlining left to the style. The engine's uppercase keeps every string's length, so its line offsets index the same text. Front sheets come from `paginateFrontMatter`, whose lines carry their paragraph's whole text and alignment for writers that flow text. Act and scene numbers come from `numberHeadings` in `src/layout/furniture.ts`, the function the paginator uses. Dual pairs are found by the engine's own pairing rule. `docx.ts` writes WordprocessingML: the document, styles, settings, a font table with the four faces obfuscated as ECMA-376 requires, one header and footer part per distinct set of values, and core and app properties. `odt.ts` writes ODF 1.3: `mimetype` stored first, content, styles with a master page per kind of page, meta, a manifest, and the faces under `Fonts/`. `zip.ts` uses fflate, which the importer already depends on, with fixed entry dates. Delivery reuses the PDF's `save_export`, which takes the type for the panel's title and filter. A .docx or .odt export sends no report event: counting them would add an event to the closed list in [privacy and telemetry](../keeping-work/privacy-and-telemetry.md), which is a change to the published notice.
 
-`src/layout/fountain-with-pages.ts` writes Export Fountain's file ([FMT-171](#FMT-171)). It reads each page as the page view does, through `openingParagraphs` and `fillFields`, never parsing its Markdown a second way, and puts the pages between the title page and the script that `serialize` writes, so the script's own lines go out as a save writes them. The workspace hands it the front matter without the keys that held pages (`withoutPageKeys`) and the pages `frontPageList` gives, the list the page view draws. Delivery is `save_export` again, with the kind `fountain`.
+`src/layout/fountain-with-pages.ts` writes a .fountain's file ([FMT-225](#FMT-225)). It reads each page as the page view does, through `openingParagraphs` and `fillFields`, never parsing its Markdown a second way, and puts the pages between the title page and the script that `serialize` writes, so the script's own lines go out as a save writes them. The workspace hands it the front matter without the keys that held pages (`withoutPageKeys`) and the pages `frontPageList` gives, the list the page view draws. Delivery is `save_export` again, with the kind `fountain`.
+
+`src/app/ExportPanel.tsx` is the one export screen ([FMT-221](#FMT-221)), and `ExportDialog.tsx` holds what it remembers: the type last exported, which Export… opens on. File type is the shared `Segmented` tab list from `EXPORT_TYPES`, so its six choices keep the toolbar's one Tab stop and arrows, and the screen takes no language: `exportScript` reads the play's ([FMT-226](#FMT-226)). `hasPages` splits the six types: a PDF, a .docx, an .odt and an .rtf go through the paginator and are previewed as sheets; a .fountain's preview is the workspace's `fountainText`, built by the same `fountainWithPages` its export writes with, so the preview is the file; a .zip's is a few lines of words, and its export is Export Play's own. Include folds past `INCLUDE_INLINE_MOST` pages into a `PullDownButton` whose rows are the shared `Menu`'s with `stay`, a choice that leaves the menu open ([FMT-222](#FMT-222)), so the list has the menu's keyboard, focus return and layer without a popup of its own.
 
 The header mechanism differs by file type because the readers differ. On 2026-09-24, on the Mac mini, a word processor rendered probe files headlessly. An .odt variable set at each heading printed the value in force at the top of every page, including a page that opens with the heading. A .docx section that starts partway down a page kept the previous header in that reader, which changes headers only at page-starting sections. The published behaviour of the other common .docx reader is to apply a continuous section's header from the next page. Both behaviours match the rule for where a page begins ([FMT-140](#FMT-140)) wherever the heading opens a page.
 

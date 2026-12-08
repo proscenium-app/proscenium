@@ -15,11 +15,15 @@
   height: 100%;
   min-height: 0;
 }
+/* Each section's name stands 24px in from the sheet's side, as the title and
+   every sheet's text do (docs/engineering/design-system.md#UI-76): half in
+   the list's padding, half in the row's, so the chosen row's fill keeps a
+   margin of its own. */
 .prefs__nav {
   display: flex;
   flex-direction: column;
   gap: var(--s-1);
-  padding: var(--s-4) var(--s-3);
+  padding: var(--s-4) var(--s-5);
   background: var(--cream);
   border-right: 0.5px solid var(--rule);
   overflow-y: auto;
@@ -28,7 +32,7 @@
   min-height: calc(26px * var(--ui-scale));
   height: auto;
   flex: none;
-  padding: 0 var(--s-4);
+  padding: 0 var(--s-5);
   border: none;
   border-radius: var(--r-control-sm);
   background: none;
@@ -101,12 +105,19 @@
   flex-direction: column;
   gap: var(--s-4);
 }
-.settings__swatches {
+.settings__swatches,
+.settings__backdrops,
+.settings__strips {
   display: flex;
   gap: var(--s-5);
   align-items: center;
   /* Room for the selection ring, which draws 4px outside each swatch. */
   padding: var(--s-2);
+}
+/* Six small windows: a narrow sheet or large text takes them onto two lines. */
+.settings__backdrops,
+.settings__strips {
+  flex-wrap: wrap;
 }
 /* Selected is a DOUBLE ring — a ring drawn straight on the swatch would be
    invisible on the accent it is ringing. */
@@ -137,7 +148,138 @@
   outline: 1.5px solid var(--accent-text);
   outline-offset: 5px;
 }
-.settings__accentname {
+/* A backdrop's swatch is the window in small: the toolbar, a sidebar, the
+   desk and a page, each read from the backdrop's own tokens, because the art
+   carries `data-backdrop` (tokens.css). The ring is the button's, drawn in
+   the sheet's colours, so it looks the same around every one. */
+.backdropswatch,
+.stripswatch {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--r-control);
+  cursor: pointer;
+  transition: box-shadow var(--motion);
+}
+.backdropswatch.is-on,
+.stripswatch.is-on {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--accent);
+}
+.backdropswatch:focus-visible,
+.stripswatch:focus-visible {
+  outline: 1.5px solid var(--accent-text);
+  outline-offset: 5px;
+}
+.backdropswatch__art {
+  position: relative;
+  display: block;
+  width: 56px;
+  height: 38px;
+  overflow: hidden;
+  background: var(--desk);
+  border: 0.5px solid var(--rule-strong);
+  border-radius: var(--r-control);
+}
+.backdropswatch__bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7px;
+  background: var(--chrome);
+  border-bottom: 0.5px solid var(--rule);
+}
+.backdropswatch__rail {
+  position: absolute;
+  top: 7px;
+  bottom: 0;
+  left: 0;
+  width: 15px;
+  background: var(--rail);
+  border-right: 0.5px solid var(--rule);
+}
+.backdropswatch__page {
+  position: absolute;
+  top: 12px;
+  left: 25px;
+  width: 20px;
+  height: 26px;
+  background: var(--paper);
+  border-radius: var(--r-paper) var(--r-paper) 0 0;
+  box-shadow: var(--sh-sheet);
+}
+/* The scene navigation strip in small (docs/app/preferences-and-help/settings.md#SET-49):
+   its ground, five scenes and the third on screen, at the strip's own sizes.
+   The colours are the strip's own: the art carries `data-strip-style`, which
+   stage-format.css turns into the scenes' colours. */
+.stripswatch__art {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  width: 88px;
+  height: 26px;
+  padding: 0 9px;
+  background: var(--band);
+  border: 0.5px solid var(--rule-strong);
+  border-radius: var(--r-control);
+}
+.stripswatch__seg {
+  flex: 1 1 0;
+  height: 6px;
+  background: var(--strip-after);
+}
+.stripswatch__seg:first-child {
+  border-radius: var(--r-pill) 0 0 var(--r-pill);
+}
+.stripswatch__seg:last-child {
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+}
+.stripswatch__seg.is-before {
+  background: var(--strip-before);
+}
+.stripswatch__seg.is-here {
+  height: 10px;
+  background: var(--strip-here);
+}
+/* Progress's scene on screen, filled partway as the strip fills it to the
+   writer's place. */
+.stripswatch__done {
+  display: block;
+  width: 60%;
+  height: 100%;
+  background: var(--strip-accent);
+}
+/* A scene given a colour, in Scene colors' preview: the strip's own rule for
+   that colour (`.rts__seg--sea` and the rest, stage-format.css) fills it. */
+.stripswatch__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+/* Under forced colours the theme paints the strip in every style, so the
+   preview draws what the strip does: the theme's text, its highlight for the
+   scene on screen. The art's class outranks `.is-before` above. */
+@media (forced-colors: active) {
+  .stripswatch__art .stripswatch__seg,
+  .stripswatch__art .stripswatch__fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  /* Above Scene colors' outline (stage-format.css), whichever sheet loads last. */
+  .stripswatch .stripswatch__art .stripswatch__seg {
+    box-shadow: none;
+  }
+  .stripswatch__art .stripswatch__seg.is-here {
+    background: Highlight;
+  }
+  .stripswatch__art .stripswatch__done {
+    display: none;
+  }
+}
+.settings__accentname,
+.settings__backdropname,
+.settings__stripname {
   display: flex;
   align-items: center;
   gap: var(--s-4);

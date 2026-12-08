@@ -17,6 +17,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "Front Matter" [expanded] [level=1]
     - group "Front Matter":
@@ -88,11 +96,14 @@
     - text: no color
   - text: Notes · never prints
   - textbox "Notes"
-  - text: On stage MARA 1 Comments here 0 in this scene
+  - text: On stage MARA 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
   - button "Show"
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "/dev/sample-vault/The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%
@@ -101,13 +112,18 @@
 - alert
 - dialog "Export PDF":
   - heading "Export PDF" [level=2]
-  - text: The Weight of Water File type
-  - 'button "File type — what the export writes: PDF"': PDF
-  - text: Part
+  - text: The Weight of Water Part
   - 'button "Part — what to export: Whole Script"': Whole Script
   - text: Pages
   - textbox "Pages to export"
-  - text: The whole script — 5 pages
+  - text: The whole script — 5 pages, about 1 min
+  - tablist "File type":
+    - tab "PDF" [selected]
+    - tab ".docx"
+    - tab ".odt"
+    - tab ".rtf"
+    - tab ".fountain"
+    - tab "Play (.zip)"
   - list "Pages":
     - listitem:
       - button "Page 1": 1 THE WEIGHT OF WATER a play by A. Playwright playwright@example.com 2026-06-18 CHARACTERS MARA — a hydrologist, 40s JONAH — her brother, 30s SETTING A coastal kitchen, and the rooms of memory around it. TIME The last night of winter. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket office. A very long queue outside a ticket
@@ -133,11 +149,8 @@
   - button "Previous page" [disabled]: ◀
   - text: Page 1 of 5
   - button "Next page": ▶
-  - text: No title page yet — add one from the document menu.
   - checkbox "Anonymous copy"
-  - text: "Anonymous copy For a blind reading: no name or contact details. Language"
-  - textbox "Play language"
-  - text: American spelling, screen readers and PDFs. Saved for this play. Pages keep their own numbers — 7–10 prints as 7–10.
+  - text: "Anonymous copy For a blind submission: no name or contact details on the title page, in headers or footers, or in the file's properties. No title page yet — add one from the document menu. Pages keep their own numbers — 7–10 prints as 7–10."
   - button "Cancel"
   - button "Print…"
   - button "Export PDF…"

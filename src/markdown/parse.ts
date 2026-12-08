@@ -31,7 +31,16 @@ import {
   MAX_MARKDOWN_NODES,
   type Budget,
 } from "./inline";
-import { FOOT_MARK, HEAD_MARK, readEmptyLineMark, readPlaceMark, type Place } from "./page-fields";
+import {
+  BOX_END_MARK,
+  FOOT_MARK,
+  HEAD_MARK,
+  readBoxMark,
+  readEmptyLineMark,
+  readPlaceMark,
+  type BoxSettings,
+  type Place,
+} from "./page-fields";
 
 /** How a file is read. */
 export interface ParseOptions {
@@ -42,6 +51,13 @@ export interface ParseOptions {
    * line whatever is around it. Any later one is the text it is, as it prints.
    */
   pageFile?: boolean;
+  /**
+   * A text box is one block, its paragraphs inside it
+   * (docs/app/formatting/formats-and-layout.md#FMT-216): every reader of a
+   * page's words, the page file's own by default. Without it the box's two
+   * lines are kept lines and its paragraphs the page's, in order.
+   */
+  boxes?: boolean;
 }
 
 export interface CodeBlock {
@@ -68,6 +84,13 @@ export interface Paragraph {
 export interface ListItem {
   spans: Span[];
   children: ListBlock[];
+  /**
+   * A checklist’s item: a bulleted item whose text opens with a box, `[ ]` or
+   * `[x]`, as every Markdown reader that knows checklists writes one. Whether
+   * it is ticked; absent for an item with no box, whose spans are all its text.
+   * The box is not among the spans (docs/app/organizing/workspace-model.md#WORK-101).
+   */
+  checked?: boolean;
 }
 export interface ListBlock {
   kind: "list";
@@ -90,7 +113,20 @@ export interface TableBlock {
   aligns: Align[];
   rows: Span[][][];
 }
+/**
+ * A text box of a page file (docs/app/formatting/formats-and-layout.md#FMT-216):
+ * the paragraphs and headings between its two lines, set at its width.
+ */
+export interface BoxBlock {
+  kind: "box";
+  settings: BoxSettings;
+  blocks: (Paragraph | Heading)[];
+}
 export type Block =
+  /**
+   * A line the app keeps and never shows: a note's managed fence, or a
+   * `<!-- proscenium:… -->` line this copy does not know (see keptMark).
+   */
   | { kind: "managedMarker"; text: string }
   /** Where a title page's foot begins: read only from a page file. */
   | { kind: "foot" }
@@ -102,7 +138,8 @@ export type Block =
   | ListBlock
   | Quote
   | Rule
-  | TableBlock;
+  | TableBlock
+  | BoxBlock;
 
 export type Span =
   | { kind: "text"; text: string }
@@ -110,6 +147,8 @@ export type Span =
   | { kind: "code"; text: string }
   | { kind: "strong"; spans: Span[] }
   | { kind: "em"; spans: Span[] }
+  /** `<u>…</u>`: Markdown's own way to hold an underline is its HTML. */
+  | { kind: "underline"; spans: Span[] }
   | { kind: "link"; href: string; spans: Span[] };
 
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*)$/;
@@ -118,6 +157,8 @@ const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 const FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
 /** Indent, marker, text — the one regex both bullet and numbered items use. */
 const ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(.*)$/;
+/** A checklist’s box at the start of a bulleted item’s text, and the space after it. */
+const BOX = /^\[([ xX])\](?:[ \t]+|$)/;
 /** `|---|:--:|` — the row that turns the line above it into a table header. */
 function tableDelimiter(line: string): boolean {
   if (!line.includes("|")) return false;
@@ -189,9 +230,25 @@ function isHead(line: string, foot: Foot): boolean {
   return foot.head && line.trim() === HEAD_MARK;
 }
 
+/** The marks a page's reader knows, each read where it stands (page-fields.ts). */
+const KNOWN_MARKS = new Set(["align", "place", "line", "foot", "head", "managed"]);
+
+/**
+ * A line of the app's own that this copy does not know, kept as it was and
+ * never shown: `<!-- proscenium:` and a name, alone on its line. A later
+ * version writes a page's new settings so, and a copy that knows none of
+ * them prints the page's words alone and writes each such line back where it
+ * stood (docs/app/keeping-work/storage-and-file-format.md#STOR-195).
+ */
+export function keptMark(line: string): boolean {
+  const m = /^<!-- proscenium:([a-z][a-z0-9-]*)(?:[ =][^\n]*)? -->$/.exec(line.trim());
+  return !!m && !KNOWN_MARKS.has(m[1]!);
+}
+
 function isBlockStart(line: string, foot: Foot): boolean {
   return (
     line.trim() === MANAGED_MARK ||
+    keptMark(line) ||
     isFoot(line, foot) ||
     isHead(line, foot) ||
     HEADING.test(line) ||
@@ -239,7 +296,7 @@ export function parseBlocks(source: string, options: ParseOptions = {}): Block[]
     });
     // So is where a block of a page was put: the line above the block, and
     // above its alignment's.
-    return aligned.filter((block, i) => {
+    const placed = aligned.filter((block, i) => {
       const text = sole(block);
       const place = text === null ? null : readPlaceMark(text);
       const next = aligned[i + 1];
@@ -247,11 +304,44 @@ export function parseBlocks(source: string, options: ParseOptions = {}): Block[]
       next.place = place;
       return false;
     });
+    return (options.boxes ?? options.pageFile) ? boxes(placed) : placed;
   } catch (error) {
     if (!(error instanceof MarkdownBudget || error instanceof DocumentSizeError)) throw error;
     // Complexity limits keep every original character visible.
     return [{ kind: "code", lang: null, text: source }];
   }
+}
+
+/**
+ * A page file's text boxes: a box's opening line, its paragraphs and headings,
+ * and its closing line, as one block (docs/app/formatting/formats-and-layout.md#FMT-216).
+ * Anything else between the two lines (a list, a table, a box in a box) or no
+ * closing line leaves them the kept lines they were read as: the words print
+ * in order, and the file is written back as it was.
+ */
+function boxes(blocks: Block[]): Block[] {
+  const out: Block[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i]!;
+    const settings = block.kind === "managedMarker" ? readBoxMark(block.text) : null;
+    if (settings) {
+      const inner: (Paragraph | Heading)[] = [];
+      let j = i + 1;
+      for (; j < blocks.length; j++) {
+        const next = blocks[j]!;
+        if (next.kind !== "paragraph" && next.kind !== "heading") break;
+        inner.push(next);
+      }
+      const end = blocks[j];
+      if (end?.kind === "managedMarker" && end.text === BOX_END_MARK) {
+        out.push({ kind: "box", settings, blocks: inner });
+        i = j;
+        continue;
+      }
+    }
+    out.push(block);
+  }
+  return out;
 }
 
 function scanBlocks(source: string, budget: Budget, foot: Foot): Block[] {
@@ -263,7 +353,7 @@ function scanBlocks(source: string, budget: Budget, foot: Foot): Block[] {
     spend(budget);
     const line = lines[i]!;
 
-    if (line.trim() === MANAGED_MARK) {
+    if (line.trim() === MANAGED_MARK || keptMark(line)) {
       out.push({ kind: "managedMarker", text: line.trim() });
       i += 1;
       continue;
@@ -416,7 +506,10 @@ function readList(
     const m = line.match(ITEM)!;
     if (/\d/.test(m[2]!) !== ordered) break; // a different kind of list starts
 
-    const parts = [m[3]!];
+    // A bulleted item may open with a checklist’s box. A numbered one keeps
+    // what it says as its words.
+    const box = ordered ? null : BOX.exec(m[3]!);
+    const parts = [box ? m[3]!.slice(box[0].length) : m[3]!];
     i += 1;
     // Lazy continuation: an indented, non-item line belongs to this item.
     while (
@@ -437,7 +530,11 @@ function readList(
     }
     spend(budget);
     const text = parts.length > 1 ? parts.join("").trimEnd() : parts[0]!;
-    items.push({ spans: scanSpans(text, budget), children: [] });
+    items.push({
+      spans: scanSpans(text, budget),
+      children: [],
+      ...(box ? { checked: box[1] !== " " } : {}),
+    });
   }
 
   return [{ kind: "list", ordered, start: startNum, items }, i];

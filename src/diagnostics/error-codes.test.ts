@@ -12,6 +12,12 @@ const rust = readFileSync(
 );
 const workspace = readFileSync(new URL("../app/useWorkspace.ts", import.meta.url), "utf8");
 const tutorial = readFileSync(new URL("../tutorial/useTutorial.ts", import.meta.url), "utf8");
+/** Where a play's sheets, outline and scripts are read and written, all toasted by App.tsx. */
+const shownByTheWorkspace = [
+  "useWorkspace.ts",
+  "use-material-sessions.ts",
+  "use-outline-session.ts",
+].map((name) => [name, readFileSync(new URL(`../app/${name}`, import.meta.url), "utf8")] as const);
 
 /** A template literal's text from just past its opening backtick, `${…}` as "X". */
 function readTemplate(src: string, i: number): [string, number] {
@@ -124,6 +130,23 @@ describe("error codes", () => {
     expect(named("Practice is still opening")).toEqual(["E-PRACTICE"]);
   });
 
+  it("pass no error on in the system's words without saying where it arose", () => {
+    // A bare String(e) reaches App.tsx as a sentence no phrase knows, so it is
+    // counted as E-WORKSPACE: a sheet or the outline that iCloud held
+    // online-only was, on a Mac, and could not be told from any other fault.
+    const bare = shownByTheWorkspace.flatMap(([name, source]) =>
+      source
+        .split("\n")
+        .map((line, i) => [`${name}:${i + 1}`, line] as const)
+        .filter(([, line]) => /setError\(\s*(String\(|`\$\{e|e\.message|e\))/.test(line))
+        .map(([at]) => at),
+    );
+    expect(bare).toEqual([]);
+    // What a sheet showed raw: coded by where it arose now, never E-WORKSPACE.
+    const icloud = new Error("This file is in iCloud and has not finished downloading yet.");
+    expect(raisedError(icloud, "E-VAULT-READ").code).toBe("E-VAULT-READ");
+  });
+
   it("code an error passed on in the system's words by its cause, else by where", () => {
     expect(raisedError(new Error("Permission denied (os error 13)"), "E-PLAY-OPEN")).toEqual({
       title: "Error: Permission denied (os error 13)",
@@ -156,8 +179,8 @@ describe("error codes", () => {
       [".docx export failed: Error: No pages selected.", "E-OTHER"],
       [".odt export failed: TypeError: x is undefined", "E-OTHER"],
       ["Fountain export failed: Permission denied (os error 13)", "E-OTHER"],
-      ["“Hamlet” couldn't be saved to “Act One”, so it is kept in Versions.", "E-SAVE"],
-      ["Your version couldn't be kept in Versions, so nothing was replaced.", "E-VERSIONS"],
+      ["“Hamlet” couldn't be saved to “Act One”, so it is kept in Version History.", "E-SAVE"],
+      ["Your version couldn't be kept in Version History, so nothing was replaced.", "E-VERSIONS"],
       ["Couldn't save the change — the play changed on disk.", "E-CHANGED-ON-DISK"],
       [
         "The scenes changed while that change was being saved, so it wasn't made. Make it again.",

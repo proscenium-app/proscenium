@@ -1,0 +1,54 @@
+- banner:
+  - button "Help & Tutorials"
+  - button "Feedback"
+- main:
+  - heading "sample-vault" [level=1]
+  - textbox "Search plays"
+  - button "New Play"
+  - button "Import a Draft…"
+  - heading "Plays" [level=2]
+  - paragraph: 2 plays · sample-vault
+  - paragraph: Your plays live in a folder on this Mac only. They will not appear on other devices.
+  - table "Plays":
+    - 'row "The Lighthouse 1 page Status for The Lighthouse: Drafting <date> More actions for “The Lighthouse”"':
+      - cell "The Lighthouse":
+        - button "The Lighthouse"
+        - textbox "Logline for The Lighthouse"
+      - cell "1 page"
+      - 'cell "Status for The Lighthouse: Drafting"':
+        - 'button "Status for The Lighthouse: Drafting" [expanded]': Drafting
+      - cell "<date>"
+      - cell "More actions for “The Lighthouse”":
+        - button "More actions for “The Lighthouse”"
+    - 'row "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull. 2 pages Status for The Weight of Water: Drafting <date> More actions for “The Weight of Water”"':
+      - cell "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull.":
+        - button "The Weight of Water"
+        - textbox "Logline for The Weight of Water"
+      - cell "2 pages"
+      - 'cell "Status for The Weight of Water: Drafting"':
+        - 'button "Status for The Weight of Water: Drafting"': Drafting
+      - cell "<date>"
+      - cell "More actions for “The Weight of Water”":
+        - button "More actions for “The Weight of Water”"
+    - row "Play Progress Status Modified Actions":
+      - columnheader "Play"
+      - columnheader "Progress"
+      - columnheader "Status"
+      - columnheader "Modified"
+      - columnheader "Actions"
+- contentinfo:
+  - button "/dev/sample-vault"
+- status
+- alert
+- menu "Status for The Lighthouse":
+  - menuitemradio "No Status"
+  - menuitemradio "Idea"
+  - menuitemradio "Outlining"
+  - menuitemradio "Drafting" [checked]
+  - menuitemradio "Revising"
+  - menuitemradio "Workshop"
+  - menuitemradio "Submitted"
+  - menuitemradio "Produced"
+  - menuitemradio "Shelved"
+  - separator
+  - menuitem "Edit Statuses…"

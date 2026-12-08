@@ -208,7 +208,13 @@
 }
 
 /* Capitalize Character Names in Directions… (CastNamesSheet.tsx): each name
-   found, with its line around it. */
+   found, with its line around it. Each row keeps the sheet's inset itself
+   (docs/engineering/design-system.md#UI-76), so the rule under All Names and
+   the list's scroller still run the sheet's whole width. */
+.castnames__empty {
+  margin: 0;
+  padding: var(--s-6) var(--s-7);
+}
 .castnames__all,
 .castnames__row {
   display: flex;
@@ -221,7 +227,7 @@
   cursor: pointer;
 }
 .castnames__all {
-  padding-bottom: var(--s-3);
+  padding: 0 var(--s-7) var(--s-3);
   border-bottom: 1px solid var(--rule);
 }
 .castnames__list {
@@ -232,7 +238,7 @@
   overflow-y: auto;
 }
 .castnames__row {
-  padding: var(--s-2) 0;
+  padding: var(--s-2) var(--s-7);
 }
 .castnames__line {
   color: var(--ink-2);

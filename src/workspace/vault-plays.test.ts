@@ -111,31 +111,67 @@ it("imports keep the exact source before publishing the play file", async () => 
   );
 });
 
-it("a play begun blank starts with its title page and its Characters page as pages of their own, in a Front Matter folder above the script", async () => {
+it("a play begun blank starts with its title page and its Characters & Setting page as pages of their own, in a Front Matter folder above the script", async () => {
   // docs/app/keeping-work/storage-and-file-format.md#STOR-195: the binder lists
-  // the play's pages from its first minute.
+  // the play's pages from its first minute. The second is the page most
+  // submissions ask for: the characters, then where and when.
   const { dir } = await scaffoldPlayInVault("Fresh", NOW);
-  const { CHARACTERS_PAGE_FILE, TITLE_PAGE_FILE } = await import("../layout/page-files");
+  const { TITLE_PAGE_FILE } = await import("../layout/page-files");
+  const { scaffoldById } = await import("../layout/scaffolds");
   expect(store.get(`${dir}/Front Matter/Title Page.md`)).toBe(TITLE_PAGE_FILE);
-  expect(store.get(`${dir}/Front Matter/Characters.md`)).toBe(CHARACTERS_PAGE_FILE);
+  expect(store.get(`${dir}/Front Matter/Characters & Setting.md`)).toBe(
+    scaffoldById("characters-setting")!.text({ speakers: [] }),
+  );
+  expect(store.get(`${dir}/Front Matter/Characters & Setting.md`)).toBe(
+    "<!-- proscenium:align=center -->\n\n## CHARACTERS\n\n**{cast}**\n\n<!-- proscenium:align=center -->\n\n## SETTING\n",
+  );
+  expect(store.has(`${dir}/Front Matter/Characters.md`)).toBe(false);
   const play = JSON.parse(store.get(`${dir}/${dir}.proscenium`)!);
-  expect(play.binder.map((item: { path: string }) => item.path).slice(0, 2)).toEqual([
+  // One "Characters" in the binder: the page. The sheets' folder is Character
+  // Notes (docs/app/organizing/workspace-model.md#WORK-60).
+  expect(play.binder.map((item: { path: string }) => item.path)).toEqual([
     "Front Matter",
     "Fresh.fountain",
+    "Character Notes",
+    "Notes",
   ]);
   const folder = play.binder[0];
   expect(folder.children.map((c: { path: string }) => c.path)).toEqual([
     "Front Matter/Title Page.md",
-    "Front Matter/Characters.md",
+    "Front Matter/Characters & Setting.md",
   ]);
   const script = play.binder[1];
   expect(play.scripts[script.id].frontMatter).toEqual({ folder: folder.id });
+  // In acts and scenes, as the editor saves it: the scene title in capitals.
+  expect(store.get(`${dir}/Fresh.fountain`)).toBe(
+    "Title: Fresh\nCredit: a play by\n\n# ACT ONE\n\n## SCENE 1\n\nA bare stage.\n",
+  );
+  // Nothing on disk for the folders the binder shows before a file lands.
+  expect([...store.keys()].some((key) => key.startsWith(`${dir}/Character Notes`))).toBe(false);
   // The play file is still written last: a half-made folder never lists as a play.
   const order = [...store.keys()];
-  for (const page of ["Title Page", "Characters"])
+  for (const page of ["Title Page", "Characters & Setting"])
     expect(order.indexOf(`${dir}/Front Matter/${page}.md`)).toBeLessThan(
       order.indexOf(`${dir}/${dir}.proscenium`),
     );
+});
+
+it("a play begun blank as one continuous play is its title page alone, which opens on one empty stage direction (docs/app/organizing/workspace-model.md#WORK-109)", async () => {
+  const { dir } = await scaffoldPlayInVault(
+    "Closing Time",
+    NOW,
+    undefined,
+    undefined,
+    null,
+    undefined,
+    "continuous",
+  );
+  expect(store.get(`${dir}/Closing Time.fountain`)).toBe(
+    "Title: Closing Time\nCredit: a play by\n",
+  );
+  // Its pages and folders are a blank play's, whichever its shape.
+  expect(store.has(`${dir}/Front Matter/Title Page.md`)).toBe(true);
+  expect(store.has(`${dir}/Front Matter/Characters & Setting.md`)).toBe(true);
 });
 
 it("a play begun from a script keeps the pages its title page says, and no folder is made for them", async () => {
@@ -499,6 +535,6 @@ describe("a new play (docs/app/keeping-work/storage-and-file-format.md#STOR-D3)"
     const plays = await discoverPlays();
     expect(plays.find((p) => p.dir === listed.dir)?.status).toBe("in rehearsal");
     expect(plays.find((p) => p.dir === bare.dir)?.status).toBeUndefined();
-    expect(plays.find((p) => p.dir === plain.dir)?.status).toBe("idea");
+    expect(plays.find((p) => p.dir === plain.dir)?.status).toBe("Idea");
   });
 });

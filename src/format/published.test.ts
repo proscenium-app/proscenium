@@ -5,8 +5,13 @@ import { readFileSync } from "node:fs";
 import nspell from "nspell";
 import { FormatRegistry } from "./registry";
 import { paginateDoc, paginateFrontMatter } from "../layout";
+import { parse } from "../fountain";
 import type { BlockNode, Doc } from "../fountain/model";
 import { canonicalLanguage, spellingLanguage } from "../workspace/language";
+import { SAMPLE_PLAY } from "../workspace/sample-play";
+import { COURIER_PRIME, TIMES_NEW_ROMAN, faceOf } from "./faces";
+import { textWidthIn } from "./measure";
+import { elementColumnIn, textBlockWidthIn } from "./spec";
 
 const registry = FormatRegistry.withBuiltins();
 const block = (type: BlockNode["type"], text: string, dual = false): BlockNode => ({
@@ -17,12 +22,94 @@ const block = (type: BlockNode["type"], text: string, dual = false): BlockNode =
 const doc = (...content: BlockNode[]): Doc => ({ type: "doc", content });
 
 test("Guild samples use a 14.4-point pitch and Modern has upright block directions", () => {
-  for (const id of ["dg-modern", "dg-traditional", "dg-musical"]) {
+  for (const id of ["dg-modern", "dg-modern-times", "dg-traditional", "dg-musical"]) {
     const spec = registry.get(id)!;
     expect(spec.type.size * spec.type.lineHeight).toBeCloseTo(14.4);
   }
   expect(registry.get("dg-modern")!.elements.action.fontStyle).toBe("regular");
   expect(registry.get("dg-musical")!.elements.lyric.indentFromMargin).toBe(0.4);
+});
+
+test("docs/app/formatting/formats-and-layout.md#FMT-211: Guild Modern in Times New Roman is the sample's own face on Modern's page", () => {
+  const modern = registry.get("dg-modern")!;
+  const times = registry.get("dg-modern-times")!;
+  expect(times.name).toBe("Dramatists Guild — Modern (Times New Roman)");
+  expect(faceOf(times)).toBe(TIMES_NEW_ROMAN);
+  expect(times.type).toEqual({ family: TIMES_NEW_ROMAN.family, size: 12, lineHeight: 1.2 });
+  // The sample's 14.4-point pitch, cue, parenthetical and direction columns
+  // and blank rows are Modern's already: every field but the face is Modern's.
+  expect({ ...times, id: modern.id, name: modern.name, type: modern.type }).toEqual(modern);
+  expect(faceOf(modern)).toBe(COURIER_PRIME);
+});
+
+test("docs/app/formatting/formats-and-layout.md#FMT-211: Times New Roman lands where the sample sets it, a blank row between speeches", () => {
+  const spec = registry.get("dg-modern-times")!;
+  const play = doc(
+    block("character", "Boss"),
+    block(
+      "dialogue",
+      "The harbour office keeps its ledgers in a tin box under the stairs, and the tide tables on a nail by the door, where anyone who wants them can read them.",
+    ),
+    block("character", "Eva"),
+    block("dialogue", "Then I'll read them."),
+    block("action", "She opens the box and spills the ledgers on the floor."),
+    block("character", "Boss"),
+    block("parenthetical", "into the telephone"),
+    block("dialogue", "Not now."),
+  );
+  const layout = paginateDoc(play, spec);
+  expect(layout.maxRows).toBe(45);
+  const lines = layout.pages[0].lines;
+  const fromEdge = (type: string) => [
+    ...new Set(lines.filter((l) => l.type === type).map((l) => l.xIn + 1.5)),
+  ];
+  // The sample, measured from its PDF: cues and directions at 4.03 inches,
+  // parentheticals at 3.53, speech at 1.53 (the whole page 0.03 to the right).
+  expect(fromEdge("character")).toEqual([4]);
+  expect(fromEdge("action")).toEqual([4]);
+  expect(fromEdge("parenthetical")).toEqual([3.5]);
+  expect(fromEdge("dialogue")).toEqual([1.5]);
+  expect(lines.map((l) => `${l.row} ${l.type}`)).toEqual([
+    "0 character",
+    "1 dialogue",
+    "2 dialogue",
+    "4 character",
+    "5 dialogue",
+    "7 action",
+    "8 action",
+    "10 character",
+    "11 parenthetical",
+    "12 dialogue",
+  ]);
+  // Each line is measured in Times New Roman: it fits its column, and the
+  // next line's first word would not have.
+  const width = elementColumnIn(spec, "dialogue").widthIn;
+  const [first, second] = lines.filter((l) => l.type === "dialogue");
+  expect(textWidthIn(spec, first.text.trimEnd())).toBeLessThanOrEqual(width);
+  expect(textWidthIn(spec, `${first.text}${second.text.split(" ")[0]}`)).toBeGreaterThan(width);
+});
+
+test("docs/app/formatting/formats-and-layout.md#FMT-211: the sample play in Times New Roman fits every line to its column and takes fewer lines than in Courier", () => {
+  const { doc: play, frontMatter } = parse(SAMPLE_PLAY);
+  const times = registry.get("dg-modern-times")!;
+  const modern = registry.get("dg-modern")!;
+  const inTimes = paginateDoc(play, times, { frontMatter });
+  const inCourier = paginateDoc(play, modern, { frontMatter });
+  const count = (pages: typeof inTimes.pages) => pages.flatMap((p) => p.lines).length;
+  expect(count(inTimes.pages)).toBeLessThan(count(inCourier.pages));
+  expect(inTimes.pages.length).toBeLessThanOrEqual(inCourier.pages.length);
+  for (const page of inTimes.pages) {
+    expect(page.pageNumber === 1 ? page.header : page.header?.right).toBe(
+      page.pageNumber === 1 ? null : `${page.pageNumber}.`,
+    );
+    for (const line of page.lines) {
+      const style = times.elements[line.type].fontStyle ?? "regular";
+      expect(line.row).toBeLessThan(45);
+      expect(
+        line.xIn + textWidthIn(times, line.text.trimEnd(), style, line.runs),
+      ).toBeLessThanOrEqual(textBlockWidthIn(times) + 1e-9);
+    }
+  }
 });
 
 test("House makes cues scannable and distinguishes readable directions from speech", () => {

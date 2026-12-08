@@ -43,6 +43,7 @@ import {
   PopupButton,
   Segmented,
 } from "../ui";
+import { swallowed } from "../diagnostics/report";
 
 /** Which way the board runs, a view preference kept app-wide like the outline's. */
 export type BoardFlow = "across" | "down";
@@ -51,7 +52,8 @@ const FLOW_KEY = "proscenium:boardFlow";
 function readFlow(): BoardFlow {
   try {
     return localStorage.getItem(FLOW_KEY) === "down" ? "down" : "across";
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return "across";
   }
 }
@@ -84,7 +86,8 @@ export function CorkboardView({
     setFlowState(next);
     try {
       localStorage.setItem(FLOW_KEY, next);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* a preference that won't persist still works this session */
     }
   };

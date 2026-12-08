@@ -18,10 +18,16 @@
 // layout migration, which runs under plain Bun with no Tauri around it.
 import { split as splitFrontMatter } from "../workspace/front-matter";
 import type { BinderItemType } from "../workspace/play-file";
-import { SCHEMAS, normalizeType } from "./schema";
+import { CHARACTER_FOLDERS, SCHEMAS, normalizeType } from "./schema";
 
-/** Directory name → the type whose conventional home it is. */
-const BY_DIR = new Map<string, BinderItemType>(SCHEMAS.map((s) => [s.dir.toLowerCase(), s.type]));
+/**
+ * Directory name → the type whose conventional home it is. A character's are
+ * two: a new play's Character Notes and an older play's Characters.
+ */
+const BY_DIR = new Map<string, BinderItemType>([
+  ...SCHEMAS.map((s): [string, BinderItemType] => [s.dir.toLowerCase(), s.type]),
+  ...CHARACTER_FOLDERS.map((dir): [string, BinderItemType] => [dir.toLowerCase(), "character"]),
+]);
 
 function dirOf(path: string): string {
   const i = path.lastIndexOf("/");

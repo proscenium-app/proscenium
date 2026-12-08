@@ -27,7 +27,7 @@ fn owned_dir(base: &Path, practice: bool) -> Result<PathBuf, String> {
         if std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) {
             return Err("The tutorial folder is a symbolic link. Practice was not opened.".into());
         }
-        create_dir_durable(&path).map_err(|e| e.to_string())?;
+        create_dir_durable(&path).map_err(crate::telemetry::report::refused)?;
     }
     Ok(path)
 }
@@ -38,7 +38,7 @@ pub fn tutorials_root(
     authority: State<'_, Authority>,
 ) -> Result<FolderGrant, String> {
     authority.grant(&owned_dir(
-        &store::app_data_dir(&app).map_err(|e| e.to_string())?,
+        &store::app_data_dir(&app).map_err(crate::telemetry::report::refused)?,
         true,
     )?)
 }
@@ -74,11 +74,13 @@ fn write(path: &Path, content: &str, expected: &str, preserve: bool) -> Result<S
     if content.len() > 1_048_576 {
         return Err("Tutorial progress is too large.".into());
     }
-    let value: serde_json::Value = serde_json::from_str(content).map_err(|e| e.to_string())?;
+    let value: serde_json::Value =
+        serde_json::from_str(content).map_err(crate::telemetry::report::refused)?;
     if value.get("version").and_then(|v| v.as_u64()) != Some(1) {
         return Err("This tutorial progress needs a different version of Proscenium.".into());
     }
-    let _lock = FileLock::try_at(&path.with_extension("lock")).map_err(|e| e.to_string())?;
+    let _lock = FileLock::try_at(&path.with_extension("lock"))
+        .map_err(crate::telemetry::report::refused)?;
     let previous = read(path)?;
     if previous.hash != expected {
         return Err("Tutorial progress changed in another window. Choose Reload Saved Tutorial Progress in Help.".into());
@@ -97,26 +99,29 @@ fn write(path: &Path, content: &str, expected: &str, preserve: bool) -> Result<S
                 &format!("progress-preserved-{key}.json"),
                 "tutorial progress",
             )
-            .map_err(|e| e.to_string())?;
+            .map_err(crate::telemetry::report::refused)?;
             if backup.exists() {
-                if std::fs::read(&backup).map_err(|e| e.to_string())? != old.as_bytes() {
+                if std::fs::read(&backup).map_err(crate::telemetry::report::refused)?
+                    != old.as_bytes()
+                {
                     return Err(
                         "The preserved progress could not be verified. Progress was not reset."
                             .into(),
                     );
                 }
             } else {
-                store::write_atomic(&backup, old.as_bytes()).map_err(|e| e.to_string())?;
+                store::write_atomic(&backup, old.as_bytes())
+                    .map_err(crate::telemetry::report::refused)?;
             }
         }
     }
-    store::write_atomic(path, content.as_bytes()).map_err(|e| e.to_string())?;
+    store::write_atomic(path, content.as_bytes()).map_err(crate::telemetry::report::refused)?;
     Ok(crate::vault::sha256_hex(content.as_bytes()))
 }
 
 #[tauri::command]
 pub fn tutorials_read(app: AppHandle) -> Result<Progress, String> {
-    let base = store::app_data_dir(&app).map_err(|e| e.to_string())?;
+    let base = store::app_data_dir(&app).map_err(crate::telemetry::report::refused)?;
     read(&owned_dir(&base, false)?.join("progress.json"))
 }
 
@@ -127,7 +132,7 @@ pub fn tutorials_write(
     expected: String,
     preserve: Option<bool>,
 ) -> Result<String, String> {
-    let base = store::app_data_dir(&app).map_err(|e| e.to_string())?;
+    let base = store::app_data_dir(&app).map_err(crate::telemetry::report::refused)?;
     write(
         &owned_dir(&base, false)?.join("progress.json"),
         &content,
@@ -144,7 +149,7 @@ pub(crate) fn valid_id(id: &str) -> bool {
 }
 
 fn root(app: &AppHandle) -> Result<PathBuf, String> {
-    let data = store::app_data_dir(app).map_err(|e| e.to_string())?;
+    let data = store::app_data_dir(app).map_err(crate::telemetry::report::refused)?;
     owned_dir(&data, false)
 }
 
@@ -182,20 +187,20 @@ pub fn tutorials_session(
     id: String,
     create: bool,
 ) -> Result<FolderGrant, String> {
-    let play = session(&root(&app)?, &id, create).map_err(|e| e.to_string())?;
+    let play = session(&root(&app)?, &id, create).map_err(crate::telemetry::report::refused)?;
     authority.grant(play.parent().ok_or("Missing tutorial session folder")?)
 }
 
 #[tauri::command]
 pub fn tutorials_sessions(app: AppHandle) -> Result<Vec<String>, String> {
     let base = root(&app)?;
-    let sessions = under(&base, "sessions").map_err(|e| e.to_string())?;
+    let sessions = under(&base, "sessions").map_err(crate::telemetry::report::refused)?;
     if !sessions.exists() {
         return Ok(vec![]);
     }
     let mut found = vec![];
-    for item in std::fs::read_dir(sessions).map_err(|e| e.to_string())? {
-        let item = item.map_err(|e| e.to_string())?;
+    for item in std::fs::read_dir(sessions).map_err(crate::telemetry::report::refused)? {
+        let item = item.map_err(crate::telemetry::report::refused)?;
         let id = item.file_name().to_string_lossy().into_owned();
         if valid_id(&id) && session(&base, &id, false).is_ok() {
             found.push(id);
@@ -226,10 +231,11 @@ pub fn tutorials_reserve_copy(state: crate::ManagerState<'_>, name: String) -> R
         return Err("Choose a play name.".into());
     }
     let vault = crate::current_vault(&state)?;
-    let dir = resolve_under(vault.root(), &name, "practice copy").map_err(|e| e.to_string())?;
+    let dir = resolve_under(vault.root(), &name, "practice copy")
+        .map_err(crate::telemetry::report::refused)?;
     std::fs::create_dir(&dir)
         .and_then(|()| sync_dir(vault.root()))
-        .map_err(|e| e.to_string())
+        .map_err(crate::telemetry::report::refused)
 }
 
 fn copy_file(
@@ -282,8 +288,8 @@ pub async fn tutorials_copy_file(
     destination: String,
 ) -> Result<(), String> {
     let base = root(&app)?;
-    let source =
-        practice_source(&base, id.as_deref(), legacy.as_deref()).map_err(|e| e.to_string())?;
+    let source = practice_source(&base, id.as_deref(), legacy.as_deref())
+        .map_err(crate::telemetry::report::refused)?;
     let target = crate::current_vault(&state)?;
     // A test build's gate, as on any vault write (selftest_fixture.rs).
     #[cfg(feature = "selftest")]
@@ -292,7 +298,8 @@ pub async fn tutorials_copy_file(
         Some(&target.root().join(&destination)),
     )
     .await?;
-    copy_file(&source, target.as_ref(), &relative, &destination).map_err(|e| e.to_string())
+    copy_file(&source, target.as_ref(), &relative, &destination)
+        .map_err(crate::telemetry::report::refused)
 }
 
 #[tauri::command]
@@ -303,7 +310,7 @@ pub fn tutorials_trash(
     note: Option<String>,
 ) -> Result<(), String> {
     let base = root(&app)?;
-    let play = session(&base, &id, false).map_err(|e| e.to_string())?;
+    let play = session(&base, &id, false).map_err(crate::telemetry::report::refused)?;
     if crate::current_vault(&state).is_ok_and(|v| {
         play.parent()
             .is_some_and(|parent| v.root().starts_with(parent))
@@ -315,10 +322,12 @@ pub fn tutorials_trash(
         std::sync::Arc::new(SelfWrites::default()),
         Some(base.join("trash")),
     )
-    .map_err(|e| e.to_string())?;
+    .map_err(crate::telemetry::report::refused)?;
     // Where a delete goes to Proscenium’s Trash, what the page says of the
     // practice goes with it.
-    vault.trash(&id, note.as_deref()).map_err(|e| e.to_string())
+    vault
+        .trash(&id, note.as_deref())
+        .map_err(crate::telemetry::report::refused)
 }
 
 #[cfg(test)]

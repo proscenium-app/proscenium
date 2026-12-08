@@ -21,7 +21,7 @@
     - treeitem "Front Matter" [expanded] [level=1]
     - group "Front Matter":
       - treeitem "Title Page" [level=2]
-      - treeitem "Characters" [level=2]
+      - treeitem "Characters & Setting" [level=2]
     - treeitem "Lamplight Rename “Lamplight” Actions for “Lamplight”" [level=1] [selected]:
       - text: Lamplight
       - button "Rename “Lamplight”"
@@ -30,8 +30,8 @@
       - treeitem "ACT ONE 1" [expanded] [level=2]
       - group "Scenes in ACT ONE":
         - treeitem "SCENE 1 1" [level=3] [selected]
-    - treeitem "Characters" [expanded] [level=1]
-    - group "Characters": Empty
+    - treeitem "Character Notes" [expanded] [level=1]
+    - group "Character Notes": Empty
     - treeitem "Notes" [expanded] [level=1]
     - group "Notes": Empty
     - treeitem "Drafts" [expanded] [level=1]
@@ -55,6 +55,7 @@
   - 'img "Scene navigation: 1 page. On screen: <scene>"'
 - contentinfo:
   - button "<plays>\\Lamplight"
+  - 'button "Running time: under a minute"': under a minute
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%

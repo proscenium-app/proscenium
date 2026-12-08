@@ -66,7 +66,12 @@
       "correctness": {
         // Every dependency list in the tree is deliberate and says why in its
         // comment; a mechanical fix changes when effects run.
-        "useExhaustiveDependencies": "warn",
+        "useExhaustiveDependencies": {
+          "level": "warn",
+          // The workspace's error setter notes each error where it is raised
+          // and is as stable as the setter it wraps (src/app/useWorkspace.ts).
+          "options": { "hooks": [{ "name": "useNotedError", "stableResult": true }] }
+        },
         // React's own rule, off with the React domain until named: a component
         // made inside another is a new one each render, so React takes its
         // nodes down and puts new ones up every time, and on an iPad a tap

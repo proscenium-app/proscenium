@@ -148,6 +148,7 @@
   /* Written on the block itself by its place; these hold where it has none. */
   --place-rows: 0;
   --place-cell: 0;
+  --box-width: 0;
 }
 .frontpage-editor--sheet .prose > [data-place-rows]:not([data-place-beside]) {
   margin-top: calc(var(--place-rows) * var(--fmt-line));
@@ -166,6 +167,69 @@
 }
 .frontpage-editor--sheet .prose > [data-place-beside][style*="text-align: right"] {
   align-self: flex-end;
+}
+/* A text box (docs/app/formatting/formats-and-layout.md#FMT-216): as many
+   cells wide as it says, never wider than the page, and its cell pulled in so
+   all of it stands on the page, as the layout sets it. Its words wrap at its
+   width and align across it; its border is drawn half a cell and half a row
+   outside its words, and keeps a blank row from the lines above and below. */
+.frontpage-editor--sheet .prose > [data-text-box] {
+  position: relative;
+  align-self: flex-start;
+  width: min(calc(var(--box-width) * 1ch), 100%);
+}
+.frontpage-editor--sheet .prose > [data-text-box]:not([data-box-width]) {
+  width: 50%;
+}
+.frontpage-editor--sheet .prose > [data-text-box][data-place-cell] {
+  margin-left: min(
+    calc(var(--place-cell) * 1ch),
+    calc(100% - min(calc(var(--box-width) * 1ch), 100%))
+  );
+}
+.frontpage-editor--sheet .prose > [data-text-box] > * {
+  margin: 0;
+}
+.frontpage-editor--sheet .prose > [data-text-box] > * + * {
+  margin-top: calc(var(--page-gap-rows) * var(--fmt-line));
+}
+.frontpage-editor--sheet .prose > [data-box-border]::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--fmt-line) * -0.5) -0.5ch;
+  border: 1px solid currentColor;
+  pointer-events: none;
+}
+.frontpage-editor--sheet .prose > * + [data-box-border]:not([data-place-beside]),
+.frontpage-editor--sheet .prose > [data-box-border] + *:not([data-place-beside]) {
+  margin-top: max(var(--fmt-line), calc(var(--page-gap-rows) * var(--fmt-line)));
+}
+.frontpage-editor--sheet .prose > * + [data-box-border][data-place-rows]:not([data-place-beside]),
+.frontpage-editor--sheet .prose > [data-box-border] + [data-place-rows]:not([data-place-beside]) {
+  margin-top: max(var(--fmt-line), calc(var(--place-rows) * var(--fmt-line)));
+}
+/* Where a box stands, shown while the writer is in it or a pointer is over
+   it; nothing of it prints. */
+.frontpage-editor--sheet .prose > [data-text-box]::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--fmt-line) * -0.5) -0.5ch;
+  outline: 1px dashed transparent;
+  pointer-events: none;
+}
+.frontpage-editor--sheet .prose > [data-box-border]::after {
+  outline-offset: 2px;
+}
+.frontpage-editor--sheet .prose > .pagebox--current::after {
+  outline-color: var(--rule-strong);
+}
+.frontpage-editor--sheet .prose > [data-box-border].pagebox--current::after {
+  outline-color: var(--accent-text);
+}
+@media (hover: hover) {
+  .frontpage-editor--sheet .prose > [data-text-box]:hover::after {
+    outline-color: var(--rule-strong);
+  }
 }
 /* A page with a head starts at the top of its sheet. The rule under the head
    takes no row of the page: it is drawn in the gap above the page's own first
@@ -191,18 +255,25 @@
   margin-top: calc(var(--place-rows) * var(--fmt-line));
 }
 /* Beside a component that is selected (the contents, the cast): the button
-   that opens what can be set on it
-   (docs/app/formatting/formats-and-layout.md#FMT-184). It stands just past
-   the component's first line and never prints. */
-.pagecomponent-btn {
+   that opens what can be set on it, and on the cast Turn into Text, in sight
+   (docs/app/formatting/formats-and-layout.md#FMT-184). They stand just past
+   the component's first line and never print. */
+.pagecomponent-tools {
   position: absolute;
   z-index: 1;
   display: flex;
   align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  white-space: nowrap;
+}
+.pagecomponent-btn {
+  display: flex;
+  flex: none;
+  align-items: center;
   justify-content: center;
   width: var(--h-regular);
   height: var(--h-regular);
-  margin-left: var(--s-2);
   padding: 0;
   border: 0;
   border-radius: var(--r-control);
@@ -232,6 +303,40 @@
   color: var(--ash);
   cursor: grab;
   touch-action: none;
+}
+/* A text box's sides, dragged to size it
+   (docs/app/formatting/formats-and-layout.md#FMT-216): a thin bar on each
+   edge while the writer is in the box, wider under a finger. Neither prints. */
+.pagebox-side {
+  position: absolute;
+  z-index: 1;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: var(--r-chip);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.pagebox-side::before {
+  content: "";
+  position: absolute;
+  inset: 25% 2px;
+  border-radius: var(--r-chip);
+  background: var(--accent-text);
+  opacity: 0.55;
+}
+@media (hover: hover) {
+  .pagebox-side:hover::before {
+    opacity: 1;
+  }
+}
+@media (pointer: coarse) {
+  .pagebox-side {
+    width: 24px;
+    margin-left: -12px;
+  }
+  .pagebox-side::before {
+    inset: 25% 10px;
+  }
 }
 .pageblock-grip--held {
   color: var(--accent-text);

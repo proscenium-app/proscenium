@@ -17,14 +17,9 @@
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  background: #e9dfca;
+  background: var(--findbar);
   border-bottom: 0.5px solid var(--rule);
   font-family: var(--font-ui);
-}
-@media all {
-  :where(:root[data-theme="dark"]) .findbar {
-    background: #2a2622;
-  }
 }
 /* A row that wraps keeps its lines off the next row: with no padding, a
    wrapped Replace… sat a pixel above the Replace field, two 22px targets with

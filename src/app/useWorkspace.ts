@@ -29,19 +29,30 @@ import { useMaterialSessions, type MaterialGate, type OpenMaterial } from "./use
 export type { MaterialGate, OpenMaterial } from "./use-material-sessions";
 import { joinPath, matchingPath, pathKey } from "../storage/path-key";
 import { flatten } from "../workspace/binder";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { flushSync } from "react-dom";
 import type { Editor } from "@tiptap/core";
 import { revertReviewedFile } from "../review/revert";
 import type { RawPlayDetails } from "./RawPlaySheet";
 import { recoverBinderMoves } from "../workspace/binder-relocation";
 import {
+  CLOUD_FAST_MS,
   CLOUD_IDLE,
   CLOUD_LOOKING,
   cloudDownloader,
   type CloudDownloader,
   type CloudState,
 } from "../workspace/cloud-download";
+import { isStillDownloading } from "../workspace/cloud-words";
+import type { OpeningWait } from "./CloudWait";
 import { reviewRecoveryFiles } from "../storage/recover-sessions";
 import { BufferRecovery, type RecoveryBuffer } from "../storage/buffer-recovery";
 import { canonicalLanguage, DEFAULT_PLAY_LANGUAGE } from "../workspace/language";
@@ -73,6 +84,13 @@ import {
 import { scriptRedline } from "../editor/redline-doc";
 import { sceneStarts } from "../editor/scene-starts";
 import { recallCaret, rememberCaret } from "./caret-memory";
+import {
+  type ComingBack,
+  restoreScriptPlace,
+  scriptToTop,
+  takeScriptPlace,
+  type ScriptPlace,
+} from "./script-place";
 import { recallScript, rememberScript, scriptToOpen } from "./script-memory";
 import { oneAtATime, type Line } from "./one-at-a-time";
 import {
@@ -92,6 +110,7 @@ import { defaultVersionPrint, withVersionPrint, type VersionPrint } from "../lay
 import { titlePageOf, withVersionLine } from "../layout/page-files";
 import { detailValue } from "./play-details";
 import { useFormatRegistry } from "./formats/use-formats";
+import { fontNotice, useInstalledFont } from "./formats/installed-fonts";
 import { settingsStore } from "../ui/settings-store";
 import { theTrash } from "../ui/system-words";
 import { announce } from "../ui/announce";
@@ -107,6 +126,8 @@ import {
   readPageFile,
   writePageFile,
   scenePageMap,
+  playRunningTime,
+  type PlayRunningTime,
   contentsBothFor,
   contentsFor,
   listsCast,
@@ -116,7 +137,7 @@ import {
   type LayoutResult,
   type ScenePageMap,
 } from "../layout";
-import { pdfExported, raisedError, type ShownError } from "../diagnostics";
+import { noteRaised, pdfExported, raisedError, type ShownError } from "../diagnostics";
 import { revalidateFiles } from "../storage/revalidate";
 import { writeState } from "../storage/own-writes";
 import { watcherHealth } from "../storage/ipc";
@@ -126,7 +147,7 @@ import { tutorials, type ExportFileType, type PracticeSource } from "../storage/
 import type { TrashEntry } from "../storage/ipc";
 import { playNote, putBackEntry, type PutBackOutcome } from "../workspace/trash";
 import { anonymousFrontMatter, anonymousMeta } from "../pdf/anonymous";
-import { pageRangeLabel, type FrontSheet } from "../pdf/plan";
+import { exportBaseName, type FrontSheet } from "../pdf/plan";
 import { sidesDoc, sidesNames } from "../pdf/sides";
 import {
   AutosaveScheduler,
@@ -188,6 +209,7 @@ import {
   playsFolderHint as hintFor,
   playsFolderRefusal,
   providerKind,
+  providerName,
   samePath,
   wherePlaysLiveSentence,
   reconcileCards,
@@ -249,7 +271,16 @@ import {
   type BufferLease,
   type MaterialBuffer,
   type ParkedWords,
+  type PlayShape,
 } from "../workspace";
+import { swallowed } from "../diagnostics/report";
+import {
+  NO_TAGS,
+  tagsOfContent,
+  taggableItems,
+  withOpenTags,
+  type PageTags,
+} from "../workspace/play-tags";
 
 /**
  * The one status line. `unsaved`: the disk refused a save, and the words are
@@ -301,7 +332,8 @@ async function isListed(path: string): Promise<boolean> {
         entries.map((e) => e.name),
       ) !== undefined
     );
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return true;
   }
 }
@@ -319,7 +351,8 @@ async function modifiedMsOf(path: string): Promise<number | null> {
       entries.filter((e) => !e.isDir).map((e) => e.name),
     );
     return entries.find((e) => e.name === match)?.modifiedMs ?? null;
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }
@@ -343,6 +376,8 @@ function baseName(p: string): string {
   const i = p.lastIndexOf("/");
   return i < 0 ? p : p.slice(i + 1);
 }
+/** A script file's name without its folder or extension: what an export is named for. */
+export const scriptFileBase = (p: string) => baseName(p).replace(/\.fountain$/, "");
 
 /** App-level (non-canonical) chrome preference: page view vs galley. */
 const PAGE_VIEW_KEY = "proscenium:pageView";
@@ -565,11 +600,17 @@ export interface Workspace {
   backToVault: () => void;
   /**
    * `script` seeds the new play's one .fountain — a draft, or the sample.
-   * `keep` is written beside it: the `.fdx` it was made from.
+   * `keep` is written beside it: the `.fdx` it was made from. `shape`: how a
+   * play begun blank begins (docs/app/organizing/workspace-model.md#WORK-109).
    */
-  createPlay: (title: string, script?: string, keep?: KeptFile) => void;
+  createPlay: (title: string, script?: string, keep?: KeptFile, shape?: PlayShape) => void;
   /** The same, awaitable; resolves to whether the play was made and opened. */
-  createPlayFrom: (title: string, script?: string, keep?: KeptFile) => Promise<boolean>;
+  createPlayFrom: (
+    title: string,
+    script?: string,
+    keep?: KeptFile,
+    shape?: PlayShape,
+  ) => Promise<boolean>;
   /** Open a play of the Plays folder by its folder's name, with a script in front. */
   /** `inFolder`: the Plays folder the play was found in, checked when its turn comes. */
   openPlayByDir: (dirName: string, script: string | null, inFolder?: string) => Promise<boolean>;
@@ -596,6 +637,19 @@ export interface Workspace {
    * and offers no first play meanwhile.
    */
   cloudDownload: CloudState;
+  /**
+   * An open waiting on its file, for the card on the desk
+   * (docs/app/keeping-work/storage-and-file-format.md#STOR-210), and its Cancel.
+   */
+  openingWait: OpeningWait | null;
+  cancelOpening: () => void;
+  /**
+   * Where the writer can keep the Plays folder's files on this computer
+   * (docs/app/keeping-work/storage-and-file-format.md#STOR-212), and the sync
+   * service's name for what is coming down.
+   */
+  keepDownloaded: "finder" | "explorer" | null;
+  cloudWhere: string;
   /** The last Plays folder has been tried: what opens from Finder can be routed. */
   booted: boolean;
   /** Edit a play's dashboard metadata (status / logline) from the picker. */
@@ -679,7 +733,7 @@ export interface Workspace {
   recoveryOffer: RecoveryOffer | null;
   /** Put the offered words back into the script, through the guarded write. */
   recoverOffer: () => Promise<boolean>;
-  /** Decline them. They stay in Versions. */
+  /** Decline them. They stay in Version History. */
   discardOffer: () => void;
   // Versions (docs/app/keeping-work/storage-and-file-format.md#STOR-D10)
   /**
@@ -737,6 +791,12 @@ export interface Workspace {
   savePlayLanguage: (language: string, forScript: string | null) => Promise<boolean>;
   /** Non-fatal format-load problems (bad user files, unknown ids). */
   formatWarnings: string[];
+  /**
+   * Where the format names a font installed on a computer that is not set
+   * here, what it is set in instead and why
+   * (docs/app/formatting/formats-and-layout.md#FMT-203).
+   */
+  fontNotice: { short: string; long: string } | null;
   /** Page view (engine page breaks) vs continuous galley. */
   paginated: boolean;
   setPaginated: (on: boolean) => void;
@@ -761,7 +821,7 @@ export interface Workspace {
    * (docs/app/formatting/formats-and-layout.md#FMT-185).
    */
   versionPrint: VersionPrint;
-  /** Play Version…: the version, where else it prints, a title page line; whether it was kept. */
+  /** Draft Label…: the version, where else it prints, a title page line; whether it was kept. */
   savePlayVersion: (
     text: string,
     print: VersionPrint | undefined,
@@ -784,7 +844,7 @@ export interface Workspace {
     kind: string;
     text: string;
   }) => Promise<Record<string, string> | null>;
-  /** Take out page keys a script with a folder of pages still holds, kept in Versions first. */
+  /** Take out page keys a script with a folder of pages still holds, kept in Version History first. */
   settleLeftKeys: () => Promise<void>;
   /** A new page in the open script's folder, `at` choosing its place; its id, or null. */
   addFrontPage: (
@@ -823,6 +883,8 @@ export interface Workspace {
   sceneCount: number;
   /** Where each scene sits in the paginated script, and how long it runs. */
   scenePages: ScenePageMap;
+  /** How long the play and each scene run, from the words (layout/running-time.ts). */
+  runningTime: PlayRunningTime | null;
   /** The open script has words and no scene line, so its one card is the whole play. */
   wholeScript: boolean;
   /** Speakers kept off the printed cast page despite speaking. */
@@ -834,7 +896,7 @@ export interface Workspace {
    * character name to paginate that character's SIDES instead, or an actor's
    * cue names for the sides of every role they play.
    * `anonymous` lays out the copy without the writer's name
-   * (docs/app/formatting/formats-and-layout.md#FMT-143). */
+   * (docs/app/formatting/formats-and-layout.md#FMT-207). */
   layoutForExport: (
     sidesFor?: string | readonly string[] | null,
     anonymous?: boolean,
@@ -846,7 +908,7 @@ export interface Workspace {
    * saves the file (the default) or prints it: the same bytes either way.
    * `anonymous` leaves the writer's name and contact details out. `type` is
    * the file: a PDF (the default), or a .docx or .odt for a word processor
-   * (docs/app/formatting/formats-and-layout.md#FMT-145); printing is always
+   * (docs/app/formatting/formats-and-layout.md#FMT-224); printing is always
    * the PDF. */
   exportScript: (opts?: {
     pages?: number[] | null;
@@ -856,10 +918,16 @@ export interface Workspace {
     to?: "file" | "print";
     type?: ExportFileType;
   }) => void;
-  /** File › Export Fountain…: the open script and its pages before the script
-   * as one .fountain, saved where the writer chooses
-   * (docs/app/formatting/formats-and-layout.md#FMT-171). */
+  /** The export screen's .fountain: the open script and its pages as one
+   * .fountain, saved where the writer chooses
+   * (docs/app/formatting/formats-and-layout.md#FMT-225). */
   exportFountain: () => void;
+  /**
+   * The words Export .fountain would save, as the play stands in memory: the
+   * export screen shows them before anything is written
+   * (docs/app/formatting/formats-and-layout.md#FMT-221). Null with no script open.
+   */
+  fountainText: () => string | null;
   exporting: boolean;
   /** Success message (e.g. "Exported …"); the happy-path toast. */
   notice: string | null;
@@ -867,6 +935,8 @@ export interface Workspace {
   // materials — several can be open at once, one per pane, so
   // everything here is keyed by BINDER ID rather than there being one of each.
   openMaterials: Record<string, OpenMaterial>;
+  /** Every page's tags, by binder id, for the binder's tag bar (docs/app/organizing/workspace-model.md#WORK-100). */
+  pageTags: PageTags;
   /** `base`: the version the words were written on (MaterialEditor). True when they landed. */
   saveMaterial: (id: string, fullContent: string, base?: string) => Promise<boolean>;
   /** One front-matter field of an open sheet, applied to the sheet as it is when written. */
@@ -1051,6 +1121,13 @@ export interface DraftView {
 /** What a play's rename, copy or addition came to: the play's folder, or why not. */
 export type PlayOpResult = { ok: true; dir: string } | { ok: false; said: string; taken?: boolean };
 
+/**
+ * How long an open waiting on a file the vault gave up on waits before it
+ * reads again, though the download passes still name the file
+ * (docs/app/keeping-work/storage-and-file-format.md#STOR-210).
+ */
+const CLOUD_RETRY_MS = 5000;
+
 export function useWorkspace(): Workspace {
   const [practicing, setPracticing] = useState(false);
   const practiceRef = useRef(false);
@@ -1074,6 +1151,7 @@ export function useWorkspace(): Workspace {
   const [vaultRoot, setVaultRoot] = useState<string | null>(null);
   /** Who keeps the Plays folder (docs/app/keeping-work/storage-and-file-format.md#STOR-D11), detected when it opens. */
   const [playsProviders, setPlaysProviders] = useState<string[]>([]);
+  const [keepDownloaded, setKeepDownloaded] = useState<"finder" | "explorer" | null>(null);
   const [plays, setPlays] = useState<VaultPlay[]>([]);
   const playsRef = useRef(plays);
   playsRef.current = plays;
@@ -1138,7 +1216,8 @@ export function useWorkspace(): Workspace {
   const [conflictCopies, setConflictCopies] = useState<string[]>([]);
   /** Versions pinned because a write could not land (docs/app/keeping-work/storage-and-file-format.md#STOR-D9). */
   const [preserved, setPreserved] = useState<string[]>([]);
-  const [error, setError] = useState<string | ShownError | null>(null);
+  const [error, setErrorState] = useState<string | ShownError | null>(null);
+  const setError = useNotedError(setErrorState);
   const [view, setViewState] = useState<ScriptView>("editor");
   const [cards, setCards] = useState<SceneCard[]>([]);
   /** Read inside async callbacks that must not close over a stale `cards`. */
@@ -1310,7 +1389,8 @@ export function useWorkspace(): Workspace {
   const [paginated, setPaginatedState] = useState<boolean>(() => {
     try {
       return localStorage.getItem(PAGE_VIEW_KEY) !== "0";
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return true;
     }
   });
@@ -1334,12 +1414,18 @@ export function useWorkspace(): Workspace {
     () => versionPrint ?? defaultVersionPrint(formatAsRegistered.spec),
     [versionPrint, formatAsRegistered],
   );
-  const resolvedFormat = useMemo(
-    () => ({
-      ...formatAsRegistered,
-      spec: withVersionPrint(formatAsRegistered.spec, versionPrint, frontMatter.version),
-    }),
-    [formatAsRegistered, versionPrint, frontMatter.version],
+  // A font installed on the computer, read and measured where the format
+  // names one: once it is, or once it is let go of, the spec is a new one, and
+  // everything laid out with it is laid out again
+  // (docs/app/formatting/formats-and-layout.md#FMT-202).
+  const scriptFont = useInstalledFont(formatAsRegistered.spec.type.family);
+  const resolvedFormat = useMemo(() => {
+    const spec = withVersionPrint(formatAsRegistered.spec, versionPrint, frontMatter.version);
+    return { ...formatAsRegistered, spec: scriptFont.version ? { ...spec } : spec };
+  }, [formatAsRegistered, versionPrint, frontMatter.version, scriptFont.version]);
+  const scriptFontNotice = useMemo(
+    () => fontNotice(formatAsRegistered.spec.type.family, scriptFont.state),
+    [formatAsRegistered.spec.type.family, scriptFont.state],
   );
   const formatWarnings = useMemo(() => {
     const all = registry.warnings.map((w) => `${w.source}: ${w.message}`);
@@ -1392,6 +1478,43 @@ export function useWorkspace(): Workspace {
    */
   const cloudRef = useRef<CloudDownloader | null>(null);
   const [cloud, setCloud] = useState<CloudState>(CLOUD_IDLE);
+  const cloudNowRef = useRef<CloudState>(CLOUD_IDLE);
+  cloudNowRef.current = cloud;
+  /*
+   * An open waiting on its file (docs/app/keeping-work/storage-and-file-format.md#STOR-210):
+   * what the card on the desk says. A play's open and a script's each number
+   * their own; Cancel ends whichever is waiting.
+   */
+  const [openingWait, setOpeningWait] = useState<OpeningWait | null>(null);
+  const playOpenSeqRef = useRef(0);
+  /**
+   * Ends the wait of the play open now waiting on its play file: Cancel goes
+   * back to the Plays screen at once, while the read is still out. A PC's read
+   * of a file OneDrive keeps online waits for as long as the download takes.
+   */
+  const playOpenCancelRef = useRef<(() => void) | null>(null);
+  /**
+   * Until a file the vault gave up on is down: once the download passes no
+   * longer name it, or after a few seconds where they name nothing (an iPad's
+   * count files, they never name one), so the read is tried again. Resolves
+   * early when `live` stops holding: the writer cancelled, or went elsewhere.
+   */
+  const untilDown = useCallback(
+    (path: string, live: () => boolean) =>
+      new Promise<void>((resolve) => {
+        cloudRef.current?.nudge();
+        const began = Date.now();
+        const look = () => {
+          const waited = Date.now() - began;
+          const named = cloudNowRef.current.pending.includes(path);
+          if (!live() || waited >= CLOUD_RETRY_MS || (!named && waited >= CLOUD_FAST_MS))
+            return resolve();
+          window.setTimeout(look, 250);
+        };
+        window.setTimeout(look, 250);
+      }),
+    [],
+  );
   const lookForPlaysRef = useRef<() => void>(() => {});
   const rescanRef = useRef<(() => void) | null>(null);
   // The play file read and taken up whole, as a change of it from outside is;
@@ -1404,6 +1527,33 @@ export function useWorkspace(): Workspace {
   );
   /** A look at the Plays folder again, for a play that came or went (handleExternalChange). */
   const playsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /**
+   * The Plays screen's looks at the folder, numbered as they begin, and the
+   * newest one shown: a look that answers after a newer one was shown read
+   * the folder before it, and does not put back what that one replaced.
+   */
+  const playsLooksRef = useRef({ begun: 0, shown: 0 });
+  /**
+   * A row's status or logline the writer changed, from the press until its
+   * write is done: a look that read the play file before the write keeps the
+   * writer's change on its row (docs/app/organizing/workspace-model.md#WORK-105).
+   * A PC's watcher once heard the app's own last write, looked, and put the
+   * status before back on the row while the next pick was being written.
+   */
+  const rowEditsRef = useRef(new Map<string, { status?: string; logline?: string }>());
+  /** The Plays folder's plays for the Plays screen, or null when a newer look was shown first. */
+  const lookAtPlays = useCallback(async (): Promise<VaultPlay[] | null> => {
+    const looks = playsLooksRef.current;
+    const look = ++looks.begun;
+    const found = await discoverPlays();
+    if (look < looks.shown) return null;
+    looks.shown = look;
+    const edits = rowEditsRef.current;
+    return found.map((p) => {
+      const edit = edits.get(p.dir);
+      return edit ? { ...p, ...edit } : p;
+    });
+  }, []);
   // The ledger, and the script writer, read from callbacks that must not
   // re-bind every time an entry lands.
   const ledgerRef = useRef<LedgerEntry[]>([]);
@@ -1539,6 +1689,8 @@ export function useWorkspace(): Workspace {
   // write to localStorage.
   const caretPendingRef = useRef<{ path: string; pos: number } | null>(null);
   const caretTimerRef = useRef<number | null>(null);
+  /** The place each script was left at this session, by play and script (script-place.ts). */
+  const scriptPlacesRef = useRef(new Map<string, ScriptPlace>());
 
   // --- editor / autosave (unit F) ---
   const loadDocIntoEditor = useCallback((doc: Doc) => {
@@ -1575,8 +1727,13 @@ export function useWorkspace(): Workspace {
    * Focus is taken only if nothing else holds it. On a fresh open that means the
    * writer can just start typing; during a reload while they are mid-sentence in
    * a background write it means their focus is left alone.
+   *
+   * `back` is a script opened in place of another of the play's
+   * (docs/app/organizing/workspace-model.md#WORK-99): the place the writer left
+   * it at this session, view and caret, or "top" for one with no place yet,
+   * which opens at its top unless a caret is remembered from before.
    */
-  const restoreCaret = useCallback((path: string, settled?: () => void) => {
+  const restoreCaret = useCallback((path: string, settled?: () => void, back?: ComingBack) => {
     const editor = editorRef.current;
     // Every retained attempt has a Practice Play.fountain. Its remembered
     // cursor belongs to that play, not to the shared filename.
@@ -1584,12 +1741,16 @@ export function useWorkspace(): Workspace {
       practiceRef.current && vaultRootRef.current === practiceRootRef.current && playIdRef.current
         ? `practice:${playIdRef.current}/${path}`
         : path;
-    const pos = editor ? recallCaret(key, editor.state.doc.content.size) : null;
+    // A place held for a script that has changed since is not that place.
+    const held =
+      editor && back && back !== "top" && back.size === editor.state.doc.content.size ? back : null;
+    const pos = held ? held.caret : editor ? recallCaret(key, editor.state.doc.content.size) : null;
+    const toTop = back !== undefined && !held && pos === null;
     const generation = workspaceGenRef.current;
     const loadedDoc = editor?.state.doc;
     let selection = editor?.state.selection;
     const place = (moveCaret: boolean) => {
-      if (pos === null) return;
+      if (pos === null && !toTop) return;
       const live = editorRef.current;
       if (
         !live ||
@@ -1602,6 +1763,10 @@ export function useWorkspace(): Workspace {
       )
         return;
       try {
+        if (pos === null) {
+          scriptToTop(live.view);
+          return;
+        }
         if (moveCaret) {
           live.chain().setTextSelection(pos).setMeta("addToHistory", false).run();
           selection = live.state.selection;
@@ -1613,10 +1778,15 @@ export function useWorkspace(): Workspace {
         // a hidden subtree does nothing.
         const active = document.activeElement;
         if (!live.view.hasFocus() && (!active || active === document.body)) {
-          live.commands.focus();
+          // A held view may stand away from the caret, which the editor's own
+          // focus would scroll back to a frame later: the view's focus does not.
+          if (held) live.view.focus();
+          else live.commands.focus();
         }
-        scrollPosIntoView(live.view, pos, { center: true });
-      } catch {
+        if (held) restoreScriptPlace(live.view, held);
+        else scrollPosIntoView(live.view, pos, { center: true });
+      } catch (caught) {
+        swallowed(caught);
         /* a position the document no longer has: leave the writer at the top */
       }
     };
@@ -1630,7 +1800,7 @@ export function useWorkspace(): Workspace {
     // after it moves every line below the first page break, the caret's with
     // them. Then the script is where the writer left it, and says so
     // (`settled`, which launch waits on before it shows the play).
-    if (pos !== null) setTimeout(() => place(true), 0);
+    if (pos !== null || toTop) setTimeout(() => place(true), 0);
     setTimeout(() => {
       if (scriptPathRef.current !== path) return;
       const finish = () => {
@@ -1649,7 +1819,7 @@ export function useWorkspace(): Workspace {
    * and that check only holds if nothing is awaited between it and this.
    */
   const applyLoaded = useCallback(
-    (path: string, content: string) => {
+    (path: string, content: string, back?: ComingBack) => {
       scriptOnDiskRef.current = content;
       // What the writer is about to look at becomes the review baseline, so a
       // later change from outside can be diffed and undone.
@@ -1670,7 +1840,7 @@ export function useWorkspace(): Workspace {
         author: fm.authors?.join(", ") ?? "",
       });
       loadDocIntoEditor(parsed.doc);
-      restoreCaret(path, () => setPlaySettled(true));
+      restoreCaret(path, () => setPlaySettled(true), back);
     },
     [loadDocIntoEditor, restoreCaret],
   );
@@ -1779,7 +1949,8 @@ export function useWorkspace(): Workspace {
       // Contended: adopt disk truth so the next tick starts from a hash that
       // can actually succeed. Never keep the expectation that just failed.
       if (committed.data) void takePlayFromDiskRef.current(playPath);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* best-effort (docs/app/keeping-work/storage-and-file-format.md#STOR-107) — never blocks opening */
     }
   }, []);
@@ -1945,7 +2116,8 @@ export function useWorkspace(): Workspace {
     try {
       const content = serialize({ frontMatter: frontMatterRef.current, doc });
       return await versions.snapshot(playId, sid, reason, content);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return null;
     }
   }, []);
@@ -2033,8 +2205,8 @@ export function useWorkspace(): Workspace {
       // In Versions now, so the recovery snapshot has nothing left to guard.
       void recoveryRef.current?.saved({ playId, scriptId: sid });
       setPreserved((p) => [...p, kept]);
-      if (!failed) return { safe: true, message: "Unsaved edits were kept in Versions." };
-      const keptWhy = `“${title}” couldn't be saved, so its unsaved words were kept in Versions.`;
+      if (!failed) return { safe: true, message: "Unsaved edits were kept in Version History." };
+      const keptWhy = `“${title}” couldn't be saved, so its unsaved words were kept in Version History.`;
       // Its refusal said the words were here and would save: say why they went.
       const refused = refusedRef.current.get(`script:${sid}`);
       if (!refused) return { safe: true, message: keptWhy };
@@ -2048,7 +2220,7 @@ export function useWorkspace(): Workspace {
   /**
    * Look for a recovery snapshot left by a run that stopped before a flush
    * could land it, and act on the policy (recovery-policy.ts): delete one the
-   * file already agrees with; otherwise keep its words in Versions, pinned, and
+   * file already agrees with; otherwise keep its words in Version History, pinned, and
    * offer them when they are newer than the file. Nothing is applied here.
    *
    * Every abandoned owner is independent of the new editor's recovery file.
@@ -2076,7 +2248,8 @@ export function useWorkspace(): Workspace {
       const queue = offers.map((offer) => ({ ...offer, playId, scriptId, title: titleOf(item) }));
       recoveryQueueRef.current = queue;
       setRecoveryOffer(queue.shift() ?? null);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* Every old owner stays intact; new typing has its own recovery file. */
     }
   }, []);
@@ -2130,25 +2303,55 @@ export function useWorkspace(): Workspace {
       // Asking for the script that is already open cancels an open still reading.
       if (item.id === activeScriptIdRef.current) {
         openPendingRef.current = false;
+        setOpeningWait((w) => (w?.kind === "script" ? null : w));
         return;
       }
       openPendingRef.current = true;
+      // The card on the desk, should the read take more than a moment
+      // (docs/app/keeping-work/storage-and-file-format.md#STOR-210). Beside a
+      // script already open it covers nothing: what is typed there while the
+      // read is out is kept (settled below), so the writer keeps writing.
+      const path = item.path;
+      setOpeningWait({
+        seq,
+        kind: "script",
+        title: titleOf(item),
+        path,
+        stuck: false,
+        aside: activeScriptIdRef.current !== null,
+      });
+      const done = () => setOpeningWait((w) => (w?.kind === "script" && w.seq === seq ? null : w));
 
       let loaded: { hash: string; content: string };
-      try {
-        loaded = await vault.read(item.path);
-      } catch (e) {
-        // A read can fail for a reason that is not "the file is broken": on iOS
-        // the bytes may still be in iCloud (docs/engineering/cross-platform.md#PLAT-D103). Nothing
-        // points at this script yet, so the one open is still whole; tell the
-        // writer, because the alternative is a blank page and silence.
-        if (latest()) {
+      for (;;) {
+        try {
+          loaded = await vault.read(path);
+          break;
+        } catch (e) {
+          if (!latest()) return done();
+          // Still in the cloud: the read waited as long as it may. Nothing is
+          // wrong with the script, so nothing is red: the card says it is still
+          // coming, and the open reads again once it is down, for as long as
+          // the writer waits (docs/app/keeping-work/storage-and-file-format.md#STOR-210).
+          if (isStillDownloading(e)) {
+            setOpeningWait((w) =>
+              w?.kind === "script" && w.seq === seq ? { ...w, stuck: true } : w,
+            );
+            await untilDown(path, latest);
+            if (!latest()) return done();
+            continue;
+          }
+          // A read can fail for a reason that is not "the file is broken" (docs/engineering/cross-platform.md#PLAT-D103).
+          // Nothing points at this script yet, so the one open is still whole;
+          // tell the writer, because the alternative is a blank page and silence.
           openPendingRef.current = false;
+          done();
           setError(raisedError(e, "E-SCRIPT-OPEN"));
           setPlaySettled(true);
+          return;
         }
-        return;
       }
+      done();
       if (!latest()) return;
       // The script being left keeps its words before its buffer is replaced —
       // settled after the read, so what was typed while it was out is kept too.
@@ -2161,7 +2364,7 @@ export function useWorkspace(): Workspace {
         setError(
           settled.why === "still-changing"
             ? `“${settled.title}” was still changing, so it stays open for now.`
-            : `“${settled.title}” couldn't be saved or kept in Versions, so it stays open. Copy anything you need before switching.`,
+            : `“${settled.title}” couldn't be saved or kept in Version History, so it stays open. Copy anything you need before switching.`,
         );
         return;
       }
@@ -2173,22 +2376,32 @@ export function useWorkspace(): Workspace {
       const vaultPath = current.path;
 
       // The swap. Nothing is awaited from here until the session is in place.
+      // The script left keeps the place the writer left it at, view and caret,
+      // for the way back; the one opened takes up its own
+      // (docs/app/organizing/workspace-model.md#WORK-99).
+      const leftId = activeScriptIdRef.current;
+      const leftView = editorRef.current?.isDestroyed === false ? editorRef.current.view : null;
+      const left = leftId && leftView ? takeScriptPlace(leftView) : null;
+      if (left) scriptPlacesRef.current.set(`${playIdRef.current}:${leftId}`, left);
+      const backKey = `${playIdRef.current}:${current.id}`;
+      const back = scriptPlacesRef.current.get(backKey) ?? "top";
+      scriptPlacesRef.current.delete(backKey);
       writingVersionsRef.current?.reset(current.id); // first save of a session snapshots
       scriptPathRef.current = vaultPath;
       setScriptPathState(vaultPath);
       activeScriptIdRef.current = current.id;
-      applyLoaded(vaultPath, loaded.content);
+      applyLoaded(vaultPath, loaded.content, back);
       const session = new DocumentSession(vaultPath, loaded.hash);
       sessionRef.current = session;
       writeFailedRef.current = null;
       // The script left behind has nothing waiting to save: settling it above
-      // landed its words or kept them in Versions, and said which.
+      // landed its words or kept them in Version History, and said which.
       forgetRefused((key) => key.startsWith("script:"));
       setOpenScriptKey(`${playIdRef.current}:${current.id}`);
       // The play opens on this script next time (script-memory.ts).
       if (playIdRef.current) rememberScript(playIdRef.current, current.id);
       // Recovery snapshots follow the open script. An offer belongs to the
-      // script it was made for; its words are in Versions whatever happens.
+      // script it was made for; its words are in Version History whatever happens.
       setRecoveryOffer((o) => (o?.scriptId === current.id ? o : null));
       const playId = playIdRef.current;
       if (playId) {
@@ -2239,8 +2452,35 @@ export function useWorkspace(): Workspace {
       checkRecovery,
       forgetRefused,
       sayQuitNote,
+      untilDown,
     ],
   );
+
+  /**
+   * Cancel on the card: the open waiting on its file ends, and the writer is
+   * where they were (docs/app/keeping-work/storage-and-file-format.md#STOR-210).
+   * A script's open is simply no longer the latest; a play's goes back to the
+   * Plays screen, which its open had left.
+   */
+  const openingWaitRef = useRef<OpeningWait | null>(null);
+  openingWaitRef.current = openingWait;
+  const cancelOpening = useCallback(() => {
+    const w = openingWaitRef.current;
+    if (w?.kind === "script") {
+      openSeqRef.current++;
+      openPendingRef.current = false;
+      // The binder goes back to the script still open: the one asked for was
+      // selected at the click, and never opened.
+      if (activeScriptIdRef.current) setActiveId(activeScriptIdRef.current);
+      // What a launch waits on before it shows the play (settings/launch.ts).
+      setPlaySettled(true);
+    }
+    if (w?.kind === "play") {
+      playOpenSeqRef.current++;
+      playOpenCancelRef.current?.();
+    }
+    setOpeningWait(null);
+  }, []);
 
   const selectItem = useCallback(
     (item: BinderItem) => {
@@ -2445,7 +2685,7 @@ export function useWorkspace(): Workspace {
   // Then reset every per-workspace surface back to blank.
   //
   // Resolves false, and clears nothing, when words could be kept nowhere: not
-  // saved, not in Versions, not in a recovery copy. The
+  // saved, not in Version History, not in a recovery copy. The
   // script switch and the quit already refuse in that state; leaving used to
   // clear the buffers and say so afterwards, when the words were gone.
   const teardownWorkspace = useCallback(
@@ -2460,7 +2700,7 @@ export function useWorkspace(): Workspace {
       // Leaving cannot be refused the way a script switch is, so words that could
       // be kept nowhere else are in the recovery snapshot now, and the message
       // says so. Open sheets and the outline scratchpad come first: what they
-      // hold lands, or is kept in Versions — leaving used to drop both.
+      // hold lands, or is kept in Version History — leaving used to drop both.
       let transition: WorkspaceSettlement;
       try {
         transition = await settleWorkspaceDocuments({
@@ -2548,13 +2788,13 @@ export function useWorkspace(): Workspace {
       forgetRefused(() => true);
       if (!settled.safe) {
         setError(
-          `“${settled.title}” couldn't be kept in Versions. If Proscenium could write a recovery copy, it offers the words when the script next opens.`,
+          `“${settled.title}” couldn't be kept in Version History. If Proscenium could write a recovery copy, it offers the words when the script next opens.`,
         );
       } else if (settled.message) setError(settled.message);
       else if (keptAway.length) {
         const cause = saveProblem(keptAway[0].refusal, keptAway[0].subject);
         setError({
-          title: `What was typed in ${keptAway.map(({ subject }) => `“${subject.name}”`).join(", ")} is kept in Versions, because it couldn't be saved.`,
+          title: `What was typed in ${keptAway.map(({ subject }) => `“${subject.name}”`).join(", ")} is kept in Version History, because it couldn't be saved.`,
           detail: cause.title,
           code: cause.code,
         });
@@ -2593,7 +2833,7 @@ export function useWorkspace(): Workspace {
         const kept: KeptAtQuit[] = [];
         const lost: string[] = [];
         let problem: SaveProblem | null = null;
-        /** Words that did not land: kept in Versions, or kept nowhere, and why, when the disk said. */
+        /** Words that did not land: kept in Version History, or kept nowhere, and why, when the disk said. */
         const account = (key: string, subject: SaveSubject, inVersions: boolean) => {
           const refused = refusedRef.current.get(key);
           if (inVersions) {
@@ -2691,7 +2931,7 @@ export function useWorkspace(): Workspace {
       changesRef.current = changes;
       // A new play: what the last one's quiet saves held is kept now, under its own id.
       writingVersionsRef.current?.flush();
-      // Words the last quit kept in Versions because they could not be saved:
+      // Words the last quit kept in Version History because they could not be saved:
       // said the first time the play is open again, once its script has opened
       // (quit-note.ts, `sayQuitNote`). A note nobody can read is removed.
       quitNoteRef.current = null;
@@ -2827,8 +3067,15 @@ export function useWorkspace(): Workspace {
       // Who keeps it, for the one sentence (docs/app/keeping-work/storage-and-file-format.md#STOR-D11).
       void vault
         .folderFacts(opened.root)
-        .then((f) => vaultRootRef.current === opened.root && setPlaysProviders(f.providers))
-        .catch(() => setPlaysProviders([]));
+        .then((f) => {
+          if (vaultRootRef.current !== opened.root) return;
+          setPlaysProviders(f.providers);
+          setKeepDownloaded(f.keepDownloaded ?? null);
+        })
+        .catch(() => {
+          setPlaysProviders([]);
+          setKeepDownloaded(null);
+        });
       setPlays(found);
       setMode("picker");
       if (found.length > 0) {
@@ -2863,6 +3110,9 @@ export function useWorkspace(): Workspace {
     async (play: VaultPlay, focusScript: string | null = null) => {
       const base = vaultRootRef.current;
       if (!base) return;
+      const seq = ++playOpenSeqRef.current;
+      const live = () => seq === playOpenSeqRef.current;
+      const done = () => setOpeningWait((w) => (w?.kind === "play" && w.seq === seq ? null : w));
       try {
         if (!(await teardownWorkspace())) return;
         const opened = await vault.open(joinPath(base, play.dir), play.id);
@@ -2875,7 +3125,37 @@ export function useWorkspace(): Workspace {
         // by extension, so a mismatch never hides a play; the app adopts the
         // name it finds and renames it to match the folder (docs/app/keeping-work/storage-and-file-format.md#STOR-D4).
         let file = (await resolvePlayFile(play.dir)) ?? play.file;
-        let loaded = await readPlayFile(file);
+        // The card on the desk, should the read take more than a moment
+        // (docs/app/keeping-work/storage-and-file-format.md#STOR-210).
+        setOpeningWait({
+          seq,
+          kind: "play",
+          title: play.title,
+          path: file,
+          stuck: false,
+          aside: false,
+        });
+        // A read the writer cancels is not waited for: it ends in the vault
+        // whenever its file comes, and nothing takes it up.
+        const cancelled = new Promise<null>((resolve) => {
+          playOpenCancelRef.current = () => resolve(null);
+        });
+        const readUnlessCancelled = () => Promise.race([readPlayFile(file), cancelled]);
+        let read = await readUnlessCancelled();
+        // Still in the cloud: said, and read again once it is down, for as
+        // long as the writer waits. Cancel goes back to the Plays screen.
+        while (read?.status === "unreadable" && isStillDownloading(read.message) && live()) {
+          setOpeningWait((w) => (w?.kind === "play" && w.seq === seq ? { ...w, stuck: true } : w));
+          await untilDown(file, live);
+          if (live()) read = await readUnlessCancelled();
+        }
+        if (live()) playOpenCancelRef.current = null;
+        done();
+        if (!live() || !read) {
+          await openAny(base);
+          return;
+        }
+        let loaded = read;
         if (loaded.status !== "valid" && loaded.status !== "unsupported") {
           // Keep the original bytes protected and visible; the Plays folder
           // remains the active scope while this raw-file sheet is open.
@@ -2906,7 +3186,8 @@ export function useWorkspace(): Workspace {
           try {
             await vault.rename(file, wanted);
             file = wanted;
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             /* keep the name we found; the play still opens */
           }
         }
@@ -2927,13 +3208,14 @@ export function useWorkspace(): Workspace {
           void followRenameRef.current(follow?.id ?? null, play.dir);
         }
       } catch (e) {
+        done();
         // Opening changed the native root before reading/recovering metadata.
         // Return it to the Plays folder before the writer can select again.
         await openAny(base).catch(() => {});
         setError(raisedError(e, "E-PLAY-OPEN"));
       }
     },
-    [teardownWorkspace, loadPlay, openAny, followCloud],
+    [teardownWorkspace, loadPlay, openAny, followCloud, untilDown],
   );
 
   const backToVault = useCallback(async () => {
@@ -2962,7 +3244,8 @@ export function useWorkspace(): Workspace {
         facts,
         nesting && open ? { path: open, plays: playsRef.current.length } : null,
       );
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return null;
     }
   }, []);
@@ -2971,13 +3254,19 @@ export function useWorkspace(): Workspace {
   const canListFolder = useCallback(async (path: string): Promise<boolean> => {
     try {
       return (await vault.folderFacts(path)).listable;
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return true;
     }
   }, []);
 
   const createPlay = useCallback(
-    async (title: string, script?: string, keep?: KeptFile): Promise<boolean> => {
+    async (
+      title: string,
+      script?: string,
+      keep?: KeptFile,
+      shape?: PlayShape,
+    ): Promise<boolean> => {
       const base = vaultRootRef.current;
       if (!base) return false;
       let published: string | null = null;
@@ -2999,6 +3288,7 @@ export function useWorkspace(): Workspace {
           // Settings › General: the first status in the list, or none (docs/app/preferences-and-help/settings.md#SET-7).
           settingsStore.getSnapshot().playStatuses[0] ?? null,
           keep,
+          shape,
         );
         published = dir;
         // The scaffold saves an import's original before its discovery signal.
@@ -3097,7 +3387,8 @@ export function useWorkspace(): Workspace {
         try {
           await openAny(path);
           return true;
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           /* readable a moment ago; the panel is the way in now */
         }
       }
@@ -3144,17 +3435,29 @@ export function useWorkspace(): Workspace {
   // Optimistic: patch the in-memory row immediately, then persist + re-scan.
   const updatePlay = useCallback(
     async (dir: string, patch: { status?: string; logline?: string }) => {
+      const edits = rowEditsRef.current;
+      const edit = { ...edits.get(dir), ...patch };
+      edits.set(dir, edit);
+      // Kept on the row until its write is done, unless a later change of
+      // the same row has taken its place by then.
+      const done = () => {
+        if (edits.get(dir) === edit) edits.delete(dir);
+      };
       setPlays((ps) => ps.map((p) => (p.dir === dir ? { ...p, ...patch } : p)));
       try {
         const file = plays.find((p) => p.dir === dir)?.file ?? playFileName(dir);
         const ok = await updatePlayMeta(dir, file, patch, new Date().toISOString());
-        if (ok) setPlays(await discoverPlays());
-        else setError("Couldn't save the change — the play changed on disk.");
+        done();
+        if (ok) {
+          const found = await lookAtPlays();
+          if (found) setPlays(found);
+        } else setError("Couldn't save the change — the play changed on disk.");
       } catch (e) {
+        done();
         setError(raisedError(e, "E-PLAY-SETTINGS"));
       }
     },
-    [plays],
+    [plays, lookAtPlays],
   );
 
   const openFolder = useCallback(async () => {
@@ -3265,7 +3568,8 @@ export function useWorkspace(): Workspace {
         // inside this call (and a bookmark iOS renewed gets re-persisted there).
         const last = await settings.reopenLastVault();
         if (last) await line(() => openAny(last));
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* last folder gone — remain on the empty overlay */
       } finally {
         // Files opened from Finder wait for this: where a play goes depends on
@@ -3372,7 +3676,7 @@ export function useWorkspace(): Workspace {
     }
     const unsaved = session.dirty;
     if (unsaved && kept === null && sid) {
-      // Not in Versions. Retire this recovery owner after keeping these words;
+      // Not in Version History. Retire this recovery owner after keeping these words;
       // continued typing gets a new file and cannot overwrite the only copy.
       const recovered = (await recoveryRef.current?.writeNow()) === true;
       if (!stillOpen() || session.editCount !== edits) return;
@@ -3380,7 +3684,7 @@ export function useWorkspace(): Workspace {
         // Kept nowhere: the buffer is the only copy, and it stays rather than being
         // replaced by the file on disk. The banner stays with it.
         setError(
-          "The unsaved words couldn't be kept in Versions or as a recovery copy, so they stay in the editor. Copy anything you need, then choose again.",
+          "The unsaved words couldn't be kept in Version History or as a recovery copy, so they stay in the editor. Copy anything you need, then choose again.",
         );
         return;
       }
@@ -3425,7 +3729,8 @@ export function useWorkspace(): Workspace {
       let theirs: { content: string; hash: string } | null = null;
       try {
         theirs = await vault.read(path);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         // Gone, or there and unreadable here — bytes that are not text, or a
         // download that has not finished. Only gone is safe to write over: the
         // folder listing counts a file whose bytes are still in iCloud.
@@ -3440,9 +3745,12 @@ export function useWorkspace(): Workspace {
         try {
           const pinned = await versions.snapshot(playId, sid, "pre-keep", theirs.content);
           setPreserved((p) => [...p, pinned]);
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           // Ours would replace the only copy of theirs. Both stay as they are.
-          setError("The other version couldn't be kept in Versions, so nothing was replaced.");
+          setError(
+            "The other version couldn't be kept in Version History, so nothing was replaced.",
+          );
           return;
         }
         // Replace exactly what was just kept. If the file changes again
@@ -3573,7 +3881,7 @@ export function useWorkspace(): Workspace {
    *   change. `redo` returns null when the page's scenes are no longer the ones
    *   the change named: the typing stays, the change is not made, the writer
    *   is told.
-   * - Without `redo` (a whole script put back), the page is kept in Versions
+   * - Without `redo` (a whole script put back), the page is kept in Version History
    *   first, then replaced.
    */
   const writeScriptDoc = useCallback(
@@ -3657,7 +3965,7 @@ export function useWorkspace(): Workspace {
         }
         if (!pinned) {
           setError(
-            "What was typed while the script was being replaced couldn't be kept in Versions, so it stays on the page.",
+            "What was typed while the script was being replaced couldn't be kept in Version History, so it stays on the page.",
           );
           autosaveRef.current?.schedule();
           return null;
@@ -3790,7 +4098,7 @@ export function useWorkspace(): Workspace {
             setError(
               settled.why === "still-changing"
                 ? `“${settled.title}” was still changing, so nothing was moved to ${theTrash()}.`
-                : `“${settled.title}” couldn't be saved or kept in Versions, so nothing was moved to ${theTrash()}.`,
+                : `“${settled.title}” couldn't be saved or kept in Version History, so nothing was moved to ${theTrash()}.`,
             );
             return undefined;
           }
@@ -3969,7 +4277,8 @@ export function useWorkspace(): Workspace {
       if (filed.length) {
         setNewlyFiled((prev) => new Set([...prev, ...filed]));
       }
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* the next pass tries again; the binder keeps what it had (docs/app/keeping-work/storage-and-file-format.md#STOR-107) */
     }
   }, [runBinderOp]);
@@ -4036,7 +4345,8 @@ export function useWorkspace(): Workspace {
         async () => {
           try {
             return (await vault.read(last.path)).content;
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             return null;
           }
         },
@@ -4054,7 +4364,8 @@ export function useWorkspace(): Workspace {
       if (!last || !entries.every((e) => e.revertable && e.status !== "reverted")) return false;
       try {
         return (await vault.read(last.path)).hash === last.afterHash;
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return false;
       }
     },
@@ -4074,7 +4385,8 @@ export function useWorkspace(): Workspace {
         const theirs = (await vault.read(path)).content;
         const ours = (await vault.read(dir + original)).content;
         return { theirs, ours };
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return null;
       }
     },
@@ -4115,9 +4427,10 @@ export function useWorkspace(): Workspace {
               target.endsWith(".fountain") ? "fountain" : "md",
             );
             setPreserved((p) => [...p, pinned]);
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             setError(
-              "The version there now couldn't be kept in Versions, so nothing was replaced.",
+              "The version there now couldn't be kept in Version History, so nothing was replaced.",
             );
             return false;
           }
@@ -4263,7 +4576,7 @@ export function useWorkspace(): Workspace {
             if (result !== "saved") {
               setError(
                 result === "unpreserved"
-                  ? "The version there now couldn't be kept in Versions, so nothing was replaced."
+                  ? "The version there now couldn't be kept in Version History, so nothing was replaced."
                   : "That file changed since this entry was recorded. Review its latest words before putting it back.",
               );
               return false;
@@ -4479,7 +4792,8 @@ export function useWorkspace(): Workspace {
             if (await vault.exists(item.path)) {
               saved.push({ path: item.path, content: (await vault.read(item.path)).content });
             }
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             /* unreadable is not fatal — it only costs this file its undo */
           }
         } else {
@@ -4492,7 +4806,8 @@ export function useWorkspace(): Workspace {
               for (const row of files)
                 if (await vault.exists(row.path))
                   saved.push({ path: row.path, content: (await vault.read(row.path)).content });
-            } catch {
+            } catch (caught) {
+              swallowed(caught);
               // One of them could not be read: none is put back by halves.
               wholeFolder = false;
               saved.length = 0;
@@ -4842,7 +5157,8 @@ export function useWorkspace(): Workspace {
       takeWrittenRef.current(base, committed);
       refreshLanguage((revision) => revision + 1);
       return true;
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return false;
     }
   }, []);
@@ -4988,6 +5304,90 @@ export function useWorkspace(): Workspace {
   }, [openMaterials, openKeyNow, setFrontPages]);
   const pagesHeardRef = useRef(() => setPagesHeard((n) => n + 1));
 
+  // --- the play's tags, for the binder (docs/app/organizing/workspace-model.md#WORK-100) ---
+  /**
+   * Each page's tags as last read, by play and path, so a binder change (a
+   * row dragged, a page added) reads only the pages it has not read: a tag
+   * lives in its page's front matter, and the binder holds only paths.
+   */
+  const tagCacheRef = useRef(new Map<string, readonly string[]>());
+  /** Paths heard to change from outside since the last read: read again. */
+  const tagsHeardRef = useRef(new Set<string>());
+  const [tagsHeard, setTagsHeard] = useState(0);
+  const [tagsRead, setTagsRead] = useState<PageTags>(NO_TAGS);
+  const taggable = useMemo(() => taggableItems(binder), [binder]);
+  // The open pages as they are when a read lands, which may be later than it began.
+  const openNowRef = useRef(openMaterials);
+  openNowRef.current = openMaterials;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the pages, and a change heard, are the causes
+  useEffect(() => {
+    const playId = playRef.current?.data.id ?? "";
+    if (!taggable.length) {
+      setTagsRead(NO_TAGS);
+      return;
+    }
+    let stale = false;
+    const generation = workspaceGenRef.current;
+    const heard = tagsHeardRef.current;
+    tagsHeardRef.current = new Set();
+    const cache = tagCacheRef.current;
+    void Promise.all(
+      taggable.map(async (item) => {
+        const key = `${playId}\n${pathKey(item.path)}`;
+        // A page an editor holds is read as the store knows it.
+        const held = materials.record(item.id);
+        if (held) return [item.id, tagsOfContent(held.content)] as const;
+        const known = cache.get(key);
+        if (known && !heard.has(pathKey(item.path))) return [item.id, known] as const;
+        try {
+          const tags = tagsOfContent((await vault.read(item.path)).content);
+          cache.set(key, tags);
+          return [item.id, tags] as const;
+        } catch (caught) {
+          // Not readable yet (still coming down, or moved away and not yet
+          // back): no tags for now, and nothing kept, so the next read of the
+          // binder reads it again. Kept as none, a page moved out and back
+          // came back without its tags whenever its file was heard gone
+          // before it was heard returned.
+          swallowed(caught);
+          cache.delete(key);
+          return [item.id, [] as readonly string[]] as const;
+        }
+      }),
+    ).then((pairs) => {
+      if (stale || generation !== workspaceGenRef.current) return;
+      const read = new Map(pairs.filter(([, tags]) => tags.length > 0));
+      setTagsRead(withOpenTags(read, openNowRef.current));
+    });
+    return () => {
+      stale = true;
+    };
+  }, [taggable, tagsHeard]);
+  const tagsHeardNowRef = useRef((path: string) => {
+    tagsHeardRef.current.add(pathKey(path));
+    setTagsHeard((n) => n + 1);
+  });
+  /**
+   * A file heard to change that no row holds now (a page on its way back
+   * from a move, say): what was read of it before is no longer what it says,
+   * so the row that takes the path again reads it afresh.
+   */
+  const tagsForgetRef = useRef((path: string) => {
+    const at = `\n${pathKey(path)}`;
+    for (const key of tagCacheRef.current.keys())
+      if (key.endsWith(at)) tagCacheRef.current.delete(key);
+  });
+  // An open page's tags as its store holds them now: Edit Tags writes there,
+  // and the chip comes and goes with the page's own, and stays right once the
+  // page is closed.
+  useEffect(() => {
+    const playId = playRef.current?.data.id ?? "";
+    for (const open of Object.values(openMaterials))
+      tagCacheRef.current.set(`${playId}\n${pathKey(open.item.path)}`, tagsOfContent(open.content));
+    setTagsRead((was) => withOpenTags(was, openMaterials));
+  }, [openMaterials]);
+  const pageTags = tagsRead;
+
   // --- pages after the script (docs/app/formatting/formats-and-layout.md#FMT-174) ---
   /** Pages read for one script's Back Matter folder: installed if it is still the one open. */
   const setBackPages = useCallback(
@@ -5045,7 +5445,7 @@ export function useWorkspace(): Workspace {
    * page is written as a file in a folder of its own, and only then do the
    * keys leave the script (docs/app/formatting/formats-and-layout.md#FMT-169).
    * In an order that cannot lose a word: the
-   * script is kept in Versions as it is; each file is created, never written
+   * script is kept in Version History as it is; each file is created, never written
    * over; the folder and the script's claim on it are one write of the play
    * file; the script is written without the keys last, by its own autosave.
    * `edited` is the page whose words start it, with those words in its file.
@@ -5067,7 +5467,7 @@ export function useWorkspace(): Workspace {
         if (edited && !files.some((file) => file.kind === edited.kind)) return null;
         if ((await snapshotBuffer("pre-apply")) === null) {
           setError(
-            "The script couldn't be kept in Versions first, so its pages were left in its title page.",
+            "The script couldn't be kept in Version History first, so its pages were left in its title page.",
           );
           return null;
         }
@@ -5316,6 +5716,12 @@ export function useWorkspace(): Workspace {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cards, resolvedFormat.spec, layoutMetaShown],
   );
+  // How long it runs, from the words: the same parse, never the pages.
+  const runningTime = useMemo(
+    () => playRunningTime(docRef.current),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cards],
+  );
   // Whether the one card is the whole script, which no scene line divides
   // (docs/app/organizing/workspace-model.md#WORK-93): read from the parse the
   // cards were made from, when they were, so the two cannot disagree.
@@ -5499,7 +5905,7 @@ export function useWorkspace(): Workspace {
   );
 
   /**
-   * Play Version… (docs/app/formatting/formats-and-layout.md#FMT-185): the
+   * Draft Label… (docs/app/formatting/formats-and-layout.md#FMT-185): the
    * version written to the script's title page as `Version:`, where else it
    * prints to the play file when the writer chose (`print`; undefined leaves
    * it as it is), and, with `titleLine`, a line for it on a title page that is
@@ -5593,7 +5999,8 @@ export function useWorkspace(): Workspace {
     setPaginatedState(on);
     try {
       localStorage.setItem(PAGE_VIEW_KEY, on ? "1" : "0");
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* chrome preference only — losing it is harmless */
     }
   }, []);
@@ -5617,7 +6024,7 @@ export function useWorkspace(): Workspace {
         const kept = await snapshotBuffer("pre-apply");
         if (kept === null) {
           setError(
-            "What the script holds now couldn't be kept in Versions, so nothing was replaced.",
+            "What the script holds now couldn't be kept in Version History, so nothing was replaced.",
           );
           return false;
         }
@@ -5681,7 +6088,7 @@ export function useWorkspace(): Workspace {
     return true;
   }, [applyScriptText]);
 
-  /** Decline the offered words. They were kept in Versions before being offered. */
+  /** Decline the offered words. They were kept in Version History before being offered. */
   const discardOffer = useCallback(async () => {
     const offer = recoveryOfferRef.current;
     if (!offer) return;
@@ -5690,15 +6097,18 @@ export function useWorkspace(): Workspace {
       try {
         await versions.snapshot(offer.playId, offer.scriptId, "recovery", offer.words);
         await recovery.remove(offer.playId, offer.scriptId, offer.owner);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         // Nowhere else to keep them: the offer stays up rather than let them go.
-        setError("Those changes couldn't be kept in Versions, so they're still being offered.");
+        setError(
+          "Those changes couldn't be kept in Version History, so they're still being offered.",
+        );
         return;
       }
     }
     if (recoveryOfferRef.current?.owner !== offer.owner) return;
     setRecoveryOffer(recoveryQueueRef.current.shift() ?? null);
-    setNotice("Discarded — the changes are kept in Versions if you want them back.");
+    setNotice("Discarded — the changes are kept in Version History if you want them back.");
   }, []);
 
   // --- Versions (docs/app/keeping-work/storage-and-file-format.md#STOR-D10) ---
@@ -5719,7 +6129,7 @@ export function useWorkspace(): Workspace {
    * Pull back an earlier state: the current buffer becomes a version first
    * (`pre-restore`), then the version's content replaces the script through the
    * same guarded path every other write uses — the conflict floor holds and the
-   * cards re-reconcile. Restoring is itself undoable from Versions.
+   * cards re-reconcile. Restoring is itself undoable from Version History.
    */
   const restoreVersion = useCallback(
     async (name: string): Promise<boolean> => {
@@ -5814,7 +6224,7 @@ export function useWorkspace(): Workspace {
    * The script a draft was saved from takes the draft's words: opened first
    * when it is not in front, what it holds kept as a version (`pre-restore`),
    * then written through the same guarded path as a version's restore, so it
-   * is undone from Versions (docs/app/keeping-work/storage-and-file-format.md#STOR-205).
+   * is undone from Version History (docs/app/keeping-work/storage-and-file-format.md#STOR-205).
    */
   const restoreDraft = useCallback(
     async (id: string): Promise<boolean> => {
@@ -5833,11 +6243,11 @@ export function useWorkspace(): Workspace {
         const ok = await applyScriptText(content, session);
         if (ok)
           setNotice(
-            `“${titleOf(source)}” holds the draft “${titleOf(item)}” now. What it held is in Versions.`,
+            `“${titleOf(source)}” holds the draft “${titleOf(item)}” now. What it held is in Version History.`,
           );
         return ok;
       } catch (e) {
-        setError(String(e));
+        setError(raisedError(e, "E-VERSIONS"));
         return false;
       }
     },
@@ -5895,13 +6305,11 @@ export function useWorkspace(): Workspace {
   );
 
   /**
-   * The front matter as an export takes it: words still on their way from a
-   * page's editor sent to its file first, and each page as the store holds it
-   * now, not as the page view last drew it.
+   * The front matter with each page as the store holds it now, not as the
+   * page view last drew it, and the contents a page of it lists, as the
+   * layout was given them.
    */
-  const frontMatterNow = useCallback(async (): Promise<FrontMatter> => {
-    await flushAllMaterials();
-    // With the contents a page of it lists, as the layout was given them.
+  const frontMatterHeld = useCallback((): FrontMatter => {
     const listed = listedRef.current;
     const fm = listed ? { ...frontMatterRef.current, ...listed } : frontMatterRef.current;
     if (!fm.pages && !fm.backPages) return fm;
@@ -5914,7 +6322,28 @@ export function useWorkspace(): Workspace {
       ...(fm.pages ? { pages: fm.pages.map(asHeld) } : {}),
       ...(fm.backPages ? { backPages: fm.backPages.map(asHeld) } : {}),
     };
-  }, [flushAllMaterials, materialRecord]);
+  }, [materialRecord]);
+
+  /**
+   * The front matter as an export takes it: words still on their way from a
+   * page's editor sent to its file first, then as the store holds it.
+   */
+  const frontMatterNow = useCallback(async (): Promise<FrontMatter> => {
+    await flushAllMaterials();
+    return frontMatterHeld();
+  }, [flushAllMaterials, frontMatterHeld]);
+
+  /** The .fountain an export would write, from what is in memory now. */
+  const fountainText = useCallback((): string | null => {
+    const doc = docRef.current;
+    if (!doc || !scriptPathRef.current) return null;
+    const fm = frontMatterHeld();
+    return fountainWithPages(
+      { frontMatter: withoutPageKeys(fm), doc },
+      frontPageList(fm),
+      backPageList(fm),
+    );
+  }, [frontMatterHeld]);
 
   const exportScript = useCallback(
     async (opts?: {
@@ -5947,14 +6376,7 @@ export function useWorkspace(): Workspace {
         // can never be mistaken for (or overwrite) the full script beside it.
         // A print job carries the same name into the queue.
         const anonymous = !!opts?.anonymous;
-        const parts = [
-          // An actor's roles joined by "&": a slash is no character of a file's name.
-          sidesFor.length ? `${sidesFor.join(" & ")} sides` : "",
-          pages ? pageRangeLabel(pages) : "",
-          anonymous ? "anonymous" : "",
-        ].filter(Boolean);
-        const slice = parts.length ? ` (${parts.join(", ")})` : "";
-        const name = baseName(scriptPath).replace(/\.fountain$/, "") + slice;
+        const name = exportBaseName(scriptFileBase(scriptPath), { sidesFor, pages, anonymous });
         const args = {
           doc: sidesFor.length ? sidesDoc(doc, sidesFor) : doc,
           spec: resolvedFormat.spec,
@@ -6016,7 +6438,7 @@ export function useWorkspace(): Workspace {
 
   /**
    * The open script as one Fountain file with its pages before the script in
-   * it, for any Fountain app (docs/app/formatting/formats-and-layout.md#FMT-171).
+   * it, for any Fountain app (docs/app/formatting/formats-and-layout.md#FMT-225).
    * Its title page is the script's as it is written once its pages are files:
    * pages still in the title page's keys go out as pages, not as those keys too.
    * No report event, as for a .docx or .odt.
@@ -6063,18 +6485,29 @@ export function useWorkspace(): Workspace {
   const lookForPlaysSoon = useCallback(() => {
     if (playsTimerRef.current) clearTimeout(playsTimerRef.current);
     const root = vaultRootRef.current;
+    // Still on the Plays screen, and the vault still open at the Plays folder:
+    // a play being opened has the vault at its own folder before it is the
+    // play open, and a look then listed that folder, found no plays in it and
+    // left "No plays here yet" under the open, for as long as its file took
+    // to come down from the cloud (docs/app/keeping-work/storage-and-file-format.md#STOR-210).
+    const onPlaysFolder = () =>
+      playDirRef.current === null &&
+      vaultRootRef.current === root &&
+      !!root &&
+      !!activeRootRef.current &&
+      samePath(activeRootRef.current, root);
     playsTimerRef.current = setTimeout(() => {
       playsTimerRef.current = null;
-      if (playDirRef.current !== null || vaultRootRef.current !== root) return;
-      void discoverPlays()
+      if (!onPlaysFolder()) return;
+      void lookAtPlays()
         .then((found) => {
-          if (playDirRef.current === null && vaultRootRef.current === root) setPlays(found);
+          if (found && onPlaysFolder()) setPlays(found);
         })
         .catch(() => {
           /* unreadable for now: the next change, or the next look, lists them */
         });
     }, PLAYS_SETTLE_MS);
-  }, []);
+  }, [lookAtPlays]);
   lookForPlaysRef.current = lookForPlaysSoon;
 
   /**
@@ -6167,6 +6600,15 @@ export function useWorkspace(): Workspace {
         ).some((item) => pathKey(item.path) === pathKey(eventPath))
       )
         pagesHeardRef.current();
+      // A page's file changed: its tags are read again for the binder, and
+      // one no row holds yet is read afresh once a row takes its path.
+      if (
+        taggableItems(playRef.current?.data.binder ?? []).some(
+          (item) => pathKey(item.path) === pathKey(eventPath),
+        )
+      )
+        tagsHeardNowRef.current(eventPath);
+      else tagsForgetRef.current(eventPath);
       // The bytes may be unchanged during an external case/NFC rename. Still
       // reconcile so every open buffer follows the disk's actual spelling.
       if (e.relPath !== eventPath && affectsBinder(e.relPath)) {
@@ -6230,7 +6672,8 @@ export function useWorkspace(): Workspace {
               before,
             });
             if (entry && gen === workspaceGenRef.current) setLedger((prev) => [...prev, entry]);
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             /* unreadable right now: nothing to record, and nothing is gated */
           } finally {
             if (recordingRef.current.get(key) === left) recordingRef.current.delete(key);
@@ -6442,7 +6885,8 @@ export function useWorkspace(): Workspace {
       const current = async () => {
         try {
           return (await vault.read(path)).content;
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           return null;
         }
       };
@@ -6457,7 +6901,8 @@ export function useWorkspace(): Workspace {
         // page alone changes no element of the script.
         if (read && scriptRedline(read.before, read.after).changes > 0)
           next = { ids: burst.map((e) => e.id), texts: read };
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* a script we cannot read carries no marks */
       }
       if (dead) return;
@@ -6789,8 +7234,10 @@ export function useWorkspace(): Workspace {
     enterPlay: (play) => line(() => enterPlay(play)),
     playSettled,
     backToVault: () => void line(() => backToVault()),
-    createPlay: (title, script, keep) => void line(() => createPlay(title, script, keep)),
-    createPlayFrom: (title, script, keep) => line(() => createPlay(title, script, keep)),
+    createPlay: (title, script, keep, shape) =>
+      void line(() => createPlay(title, script, keep, shape)),
+    createPlayFrom: (title, script, keep, shape) =>
+      line(() => createPlay(title, script, keep, shape)),
     openPlayByDir: (dirName, script, inFolder) =>
       line(() => openPlayByDir(dirName, script, inFolder)),
     adoptPlaysFolder: (path) => line(() => adoptPlaysFolder(path)),
@@ -6803,6 +7250,12 @@ export function useWorkspace(): Workspace {
     },
     lookingBelow: vaultRoot !== null && foldersBelow === null,
     cloudDownload: cloud,
+    openingWait,
+    cancelOpening,
+    keepDownloaded,
+    // The service that keeps the Plays folder, by name; an iPad's folder in
+    // iCloud Drive before its facts have come.
+    cloudWhere: providerName(playsProviders[0] ?? "icloud"),
     booted,
     updatePlay: (dir, patch) => void updatePlay(dir, patch),
     root,
@@ -6887,6 +7340,7 @@ export function useWorkspace(): Workspace {
     playLanguage: playRef.current?.data.settings.language ?? DEFAULT_PLAY_LANGUAGE,
     savePlayLanguage,
     formatWarnings,
+    fontNotice: scriptFontNotice,
     paginated,
     setPaginated,
     layoutMeta: layoutMetaShown,
@@ -6912,6 +7366,7 @@ export function useWorkspace(): Workspace {
     castAppearances,
     castWeights,
     scenePages,
+    runningTime,
     sceneCount: cards.length,
     wholeScript: wholeScriptNow,
     castHidden,
@@ -6920,10 +7375,12 @@ export function useWorkspace(): Workspace {
     layoutForExport,
     exportScript: (opts) => void exportScript(opts),
     exportFountain: () => void exportFountain(),
+    fountainText,
     exporting,
     notice,
     dismissNotice: () => setNotice(null),
     openMaterials,
+    pageTags,
     saveMaterial,
     setMaterialField,
     editMaterialTags,
@@ -6989,4 +7446,31 @@ export function useWorkspace(): Workspace {
     restoreDraft,
     workingCopy,
   };
+}
+
+/**
+ * The workspace's error setter, noting each error where it is raised, so its
+ * report carries the stack there rather than the toast's
+ * (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8). Stable as the
+ * setter it wraps; biome.jsonc names it so.
+ */
+function useNotedError(
+  set: Dispatch<SetStateAction<string | ShownError | null>>,
+): Dispatch<SetStateAction<string | ShownError | null>> {
+  return useCallback(
+    (next: SetStateAction<string | ShownError | null>) => {
+      if (typeof next !== "function") {
+        if (next) noteRaised(typeof next === "string" ? next : next.title);
+        set(next);
+        return;
+      }
+      // Noting twice is harmless: a note already made is kept.
+      set((prev) => {
+        const shown = next(prev);
+        if (shown) noteRaised(typeof shown === "string" ? shown : shown.title);
+        return shown;
+      });
+    },
+    [set],
+  );
 }

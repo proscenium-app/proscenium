@@ -21,6 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { Menu, type MenuAnchor, type MenuEntry } from "../ui";
 import { spellState, wordAt, type SpellMenuState } from "./spellcheck";
+import { swallowed } from "../diagnostics/report";
 
 const GAP = 4;
 
@@ -29,7 +30,8 @@ function wordMoved(editor: Editor, menu: SpellMenuState): boolean {
   try {
     const now = wordAt(editor.view, menu.from);
     return Math.abs(now.left - menu.wordAt.left) >= 1 || Math.abs(now.top - menu.wordAt.top) >= 1;
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return true; // a position the page no longer draws
   }
 }

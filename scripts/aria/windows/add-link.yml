@@ -1,0 +1,111 @@
+- banner:
+  - button "Hide the binder" [pressed]
+  - button "All Plays"
+  - button "Untitled 8"
+  - tablist "What this pane shows":
+    - tab "Script"
+    - tab "Board"
+    - tab "Outline"
+    - tab "Cast"
+    - tab "Changes"
+  - button "Open another surface in this pane"
+  - button "Help & Tutorials"
+  - button "Feedback"
+  - button "Split side by side"
+  - button "Hide the inspector" [pressed]
+- navigation "Binder":
+  - text: The Weight of Water
+  - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
+  - tree "Binder items":
+    - treeitem "The Weight of Water" [level=1]
+    - treeitem "Characters" [expanded] [level=1]
+    - group "Characters":
+      - treeitem "Mara" [level=2]
+      - treeitem "Jonah" [level=2]
+    - treeitem "Research" [expanded] [level=1]
+    - group "Research":
+      - treeitem "1953 North Sea Flood" [level=2]
+      - treeitem "Untitled" [level=2]
+      - treeitem "Untitled 2" [level=2]
+      - treeitem "Untitled 3" [level=2]
+      - treeitem "Untitled 4" [level=2]
+      - treeitem "Untitled 5" [level=2]
+      - treeitem "Untitled 6" [level=2]
+      - treeitem "Untitled 7" [level=2]
+      - treeitem "Untitled 8 Rename “Untitled 8” Actions for “Untitled 8”" [level=2] [selected]:
+        - text: Untitled 8
+        - button "Rename “Untitled 8”"
+        - button "Actions for “Untitled 8”"
+    - treeitem "Notes" [expanded] [level=1]
+    - group "Notes":
+      - treeitem "Structure" [level=2]
+    - treeitem "Loglines" [expanded] [level=1]
+    - group "Loglines":
+      - treeitem "Logline" [level=2]
+  - button "New"
+  - text: in Research
+- separator "Resize the binder"
+- main "Play":
+  - list "Open in this pane":
+  - button "Add a surface to this pane"
+  - textbox "File name"
+  - button "Edit Tags"
+  - status
+  - button "Source"
+  - toolbar "Formatting":
+    - 'button "Paragraph style: Body Text"': Body Text
+    - button "Bold"
+    - button "Italic"
+    - button "Underline"
+    - button "Inline code":
+      - img
+    - button "Link":
+      - img
+    - button "Bulleted list":
+      - img
+    - button "Numbered list":
+      - img
+    - button "Checklist":
+      - img
+    - button "Insert table":
+      - img
+    - button "Insert divider":
+      - img
+  - paragraph: Read the review in the paper
+- separator "Resize the inspector"
+- complementary "Inspector":
+  - tablist "Inspector":
+    - tab "Sheet" [selected]
+    - tab "Comments"
+  - button "Open as a pane"
+  - text: Sheet
+  - heading "Untitled 8" [level=2]
+  - text: Research/Untitled 8.md
+  - paragraph: A document is a blank page — it carries no front matter to edit. The whole file is yours.
+- contentinfo:
+  - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
+  - text: <save status>
+  - button "Zoom out"
+  - 'button "Zoom: 100%"': 100%
+  - button "Zoom in"
+- status
+- alert
+- dialog "Add Link":
+  - heading "Add Link" [level=2]
+  - text: Address
+  - textbox "Address"
+  - paragraph
+  - button "Cancel"
+  - button "Add Link" [disabled]
+  - status
+  - alert

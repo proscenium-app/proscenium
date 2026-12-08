@@ -3,7 +3,7 @@
 
 /**
  * The Changes surface — one timeline of the play: the writer's own sittings,
- * from Versions, and what arrived in this folder from somewhere else, each as
+ * from Version History, and what arrived in this folder from somewhere else, each as
  * something you can read, step through, keep, or undo
  * (docs/app/keeping-work/storage-and-file-format.md#STOR-119).
  *
@@ -77,7 +77,7 @@ import type { SavedCopy } from "../storage/ipc";
 import type { RecoveryCopiesState } from "./RecoveryCopies";
 import { useAnnouncedStatus } from "../ui/use-announced-status";
 import { announce, ensureAnnouncer } from "../ui/announce";
-import { moveToTrash, theTrash, trashKeepsIt } from "../ui/system-words";
+import { moveToTrash, systemWords, theTrash, trashKeepsIt } from "../ui/system-words";
 import { ChangeStatus, useChangeStatus, type StatusSink } from "./status";
 import { touchedSceneNames } from "./locate";
 import { wordStats } from "./redline";
@@ -114,7 +114,7 @@ export interface ChangesViewProps {
   onTrashOther: (path: string) => Promise<boolean>;
   /** The writer's own versions of every document, for their sittings (docs/app/keeping-work/storage-and-file-format.md#STOR-119). */
   history?: HistorySource;
-  /** Show this first — Versions… asks for the writer's own versions of one document. A new object asks again. */
+  /** Show this first — Version History… asks for the writer's own versions of one document. A new object asks again. */
   focus?: { who: Who; docId: string | null } | null;
   /** The request above was acted on, so a later visit shows everything again. */
   onFocusHandled?: () => void;
@@ -265,7 +265,7 @@ export function ChangesView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [copyKey]);
 
-  // Versions… opens here on the writer's own versions of what was in front.
+  // Version History… opens here on the writer's own versions of what was in front.
   useEffect(() => {
     if (!focus) return;
     setWho(focus.who);
@@ -278,7 +278,7 @@ export function ChangesView({
 
   // The writer's half: every document's versions, read again whenever one is kept.
   const [generation, setGeneration] = useState(0);
-  /** Versions… asked: say what it found once the list is read. */
+  /** Version History… asked: say what it found once the list is read. */
   const [sayCount, setSayCount] = useState(false);
   const [loaded, setLoaded] = useState(0);
   useEffect(() => {
@@ -360,7 +360,7 @@ export function ChangesView({
   };
 
   /*
-   * What Versions… found, said once the list is read after it asked, and
+   * What Version History… found, said once the list is read after it asked, and
    * said with what the entry it opens on says as it is read (status.ts): two
    * messages at one moment are one heard.
    */
@@ -528,9 +528,16 @@ export function ChangesView({
           />
         ))}
         <div className="changes__bar">
+          {/* Where each change was made, in the words its row says it in
+              (docs/app/keeping-work/storage-and-file-format.md#STOR-119). This
+              device keeps its own versions, so a writer's sittings are the
+              ones made on this Mac; anything else (another device, another app,
+              a sync) its row calls "Changed somewhere else". The filter read
+              All · Mine · From Outside, which named neither: a change the
+              writer made on their iPad is theirs too, and is under the other. */}
           <Segmented
             size="small"
-            label="Whose changes"
+            label="Where the changes were made"
             value={who}
             onChange={(v) => {
               setWho(v);
@@ -538,8 +545,8 @@ export function ChangesView({
             }}
             options={[
               { id: "all", label: "All" },
-              { id: "mine", label: "Mine" },
-              { id: "outside", label: "From Outside" },
+              { id: "mine", label: `On This ${systemWords().machine}` },
+              { id: "outside", label: "Somewhere Else" },
             ]}
           />
           {docs.length > 1 && (
@@ -607,7 +614,7 @@ export function ChangesView({
             {!timeline.length && (
               <p className="changes__hint">
                 {who === "mine"
-                  ? "No versions of your own here yet."
+                  ? `Nothing here has changed on this ${systemWords().machine} yet.`
                   : who === "outside"
                     ? "Nothing here has changed somewhere else."
                     : "Nothing here yet."}
@@ -979,7 +986,7 @@ function BurstDetail({
           title={`Revert ${burst.entries.length > 1 ? "these changes" : "this change"} to ${title}?`}
           body={`${
             stats ? `${wordsSaid(stats.added, stats.removed)}: ` : ""
-          }${title} goes back to how you had it. What it says now is kept in Versions, and the change stays in the list as put back.`}
+          }${title} goes back to how you had it. What it says now is kept in Version History, and the change stays in the list as put back.`}
           confirmLabel={busy ? "Reverting…" : "Revert"}
           destructive
           onConfirm={() => {
@@ -1162,7 +1169,7 @@ function OtherVersionRow({
       {confirming === "keep" && (
         <Alert
           title="Keep this version instead?"
-          body="It replaces the file it is a copy of. The replaced text is kept in Versions."
+          body="It replaces the file it is a copy of. The replaced text is kept in Version History."
           confirmLabel="Keep this one"
           onCancel={() => setConfirming(null)}
           onConfirm={() => {

@@ -34,7 +34,8 @@
  * strip: it sticks to the top of the scroller and carries one hairline.
  */
 /*
- * The two strips over the sheet — the find bar and the element bar — take
+ * The strips over and under the sheet — the find bar, the element bar and
+ * the page map at the pane's foot — take
  * their width from OUTSIDE, never from what they hold
  * (docs/app/writing/editor-ux.md#EDIT-171). The element bar was once the
  * widest thing on the desk — 963px, most of it hidden shortcut badges — and
@@ -50,11 +51,13 @@
  * mount's 1rem each side). When the page is wider than the pane, they keep to
  * the pane's width and stick sideways too, so they stay in view as the page
  * scrolls. Inside that width, ElementBar.tsx picks the richest fit that shows
- * on one row, and the find bar wraps.
+ * on one row, and the find bar wraps. The page map was as wide as the sheet,
+ * so in a pane narrower than the page its last scenes ran off the pane with it.
  */
 .elementbar,
 .frontedit-bar,
-.findbar {
+.findbar,
+.rts {
   --strip-room: calc(100cqw - 2rem);
   --strip-least: min(var(--strip-room), calc(var(--fmt-page-width) * var(--ui-scale)));
   left: 1rem;
@@ -319,8 +322,8 @@ span.formatting-icon {
   /* Clips the inter-sheet band back to the paper's width (see .pgchrome__band). */
   overflow: hidden;
   box-shadow:
-    0 1px 2px rgba(90, 74, 54, 0.3),
-    0 10px 30px -14px rgba(90, 74, 54, 0.42);
+    0 1px 2px rgba(var(--desk-shade), 0.3),
+    0 10px 30px -14px rgba(var(--desk-shade), 0.42);
   color: var(--ink);
 }
 /* At night the warm shadow is LIGHTER than the desk: a pale halo down both
@@ -330,6 +333,15 @@ span.formatting-icon {
   :where(:root[data-theme="dark"]) .play-page {
     box-shadow: none;
   }
+}
+/* By day too, once the column is cut into sheets: the page view is ONE column
+   of paper with the desk drawn across it between sheets (.pgchrome__band), and
+   a shadow on the column ran on down both sides of every gap. The desk beside
+   the sheets was shaded and the gap was not, so each gap read as a paler strip
+   edged with a line (docs/engineering/design-system.md#UI-46). The sheets lie
+   flat on the desk, and the paper's own colour is their edge. */
+.play-page.is-paginated {
+  box-shadow: none;
 }
 /* The first block hugs the top margin — no leading gutter at the page top. */
 .play-page .tiptap > .pl:first-child,
@@ -459,6 +471,14 @@ span.formatting-icon {
   display: block;
   white-space: pre;
   line-height: var(--fmt-line);
+}
+/* A text box's border (docs/app/formatting/formats-and-layout.md#FMT-216),
+   where the engine puts it: a border, so forced colours keep it. */
+.frontsheet__box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  pointer-events: none;
 }
 /* A detail the play does not have yet, said where it will print
    (docs/app/formatting/formats-and-layout.md#FMT-180): on the sheet in the
@@ -1433,15 +1453,26 @@ span.formatting-icon {
   align-items: center;
   gap: var(--s-1);
   padding: 0 10px;
-  background: #e4dac6;
+  background: var(--band);
   border-top: 0.5px solid var(--rule);
   margin-top: auto;
 }
-@media all {
-  :where(:root[data-theme="dark"]) .rts {
-    background: #221f1c;
-  }
+/* With the pane scrolling sideways under a scroll bar drawn over its foot (the
+   Mac's take no room), the strip stands on a band of its ground as tall as the
+   scroll bar, and the bar lies over the band (RunningTimeStrip.tsx). Under the
+   bar, the scenes were darkened and a press on one moved the page sideways. */
+.rts.is-over-scrollbar {
+  height: 30px;
+  padding-bottom: 16px;
 }
+/*
+ * Every segment is drawn at full strength, at least 3:1 against the strip's
+ * ground in both schemes (WCAG 2.2's 1.4.11 for a part of the interface;
+ * docs/engineering/design-system.md#UI-31). They were drawn at 75% and lit to
+ * full on hover, and by day a cream scene was the strip's own colour (1.0:1):
+ * a play of unmarked scenes showed an empty strip with one ringed outline
+ * in it, which read as a scroll bar's thumb that would not move.
+ */
 .rts__seg {
   position: relative;
   height: 6px;
@@ -1450,9 +1481,19 @@ span.formatting-icon {
   padding: 0;
   border: none;
   border-radius: 0;
-  opacity: 0.75;
   cursor: pointer;
-  transition: opacity var(--motion);
+  transition: height var(--motion);
+}
+/* The press lands anywhere up the strip's height over a segment, not only on
+   its 6px bar. */
+.rts__seg::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 14px;
+  transform: translateY(-50%);
 }
 .rts__seg:first-of-type {
   border-radius: var(--r-pill) 0 0 var(--r-pill);
@@ -1462,14 +1503,14 @@ span.formatting-icon {
 }
 @media (hover: hover) {
   .rts__seg:hover {
-    opacity: 1;
+    height: 8px;
   }
 }
-/* The caret's scene: a 2px marker straight through it, so "where am I" is
-   readable at a glance without changing the scene's own hue. */
+/* The scene on screen stands taller than the rest, so "where am I" reads in
+   any hue and without colour. It was a 1px ring of the accent, which on a
+   cream scene by day was the only part of the segment that showed. */
 .rts__seg.is-here {
-  opacity: 1;
-  box-shadow: inset 0 0 0 1px var(--accent-text);
+  height: 10px;
 }
 /* Where in that scene (docs/app/preferences-and-help/settings.md#SET-45): a
    line standing up through the segment at the share of the scene read so
@@ -1483,32 +1524,123 @@ span.formatting-icon {
   transform: translate(-50%, -50%);
   background: var(--accent-text);
   border-radius: var(--r-pill);
-  box-shadow: 0 0 0 1px #e4dac6;
+  box-shadow: 0 0 0 1px var(--band);
   pointer-events: none;
 }
-@media all {
-  :where(:root[data-theme="dark"]) .rts__place {
-    box-shadow: 0 0 0 1px #221f1c;
-  }
-}
+/* The tick between acts: ash, 4.9:1 by day and 6:1 at night. At 30% of the
+   ink it was 1.8:1 and 2.7:1. */
 .rts__tick {
   width: 2px;
   height: 10px;
   flex: none;
   margin: 0 2px;
-  background: rgba(31, 41, 51, 0.3);
+  background: var(--ash);
   border-radius: var(--r-pill);
 }
+/*
+ * A scene the writer gave no colour (cream, the colour of the strip itself by
+ * day) is drawn as the writer's choice in Settings › Appearance says
+ * (docs/app/preferences-and-help/settings.md#SET-49), the scene on screen
+ * included:
+ *
+ * - Accent: every scene in the accent.
+ * - Soft accent: every scene in the accent mixed toward the strip's ground.
+ * - Progress (the default): the accent up to the writer's place, grey after.
+ *   The scene on screen is the softer accent, filled with the accent as far
+ *   as the place in it (`.rts__fill`).
+ * - Quiet: every scene grey.
+ * - Scene colors: a scene the writer gave a colour in that colour, and one
+ *   with none an outline in grey.
+ *
+ * Each draws the strip as no other does, wherever the writer is and whatever
+ * the play's colours, so a choice always shows: the scene on screen was the
+ * accent in every style, so with the first scene on screen Progress was
+ * Quiet, and a play of uncoloured scenes drew Scene colors as Quiet. Only
+ * Progress can meet another, at the ends of what it measures: at the play's
+ * last line it is Accent, and in a play of one scene, at its first line, Soft
+ * accent. Only Scene colors draws a card's colour: in the other four the strip
+ * (RunningTimeStrip.tsx) draws every scene as one with none.
+ *
+ * The accent is --accent-text, which holds 4.5:1 on the desk and every
+ * surface lighter than it by day, and on every surface darker than the
+ * lightest card at night, for every accent and whatever the Mac's is
+ * (system-accent.ts), so it holds 3:1 on the strip
+ * (docs/engineering/design-system.md#UI-31). Gilt's gold is 2.0:1 there by
+ * day, so by day gilt's scenes are its bronze. The softer
+ * accent is the most of the ground that keeps every accent 3:1 on every
+ * backdrop's strip: a fifth by day and three tenths at night (3.3:1 and 3.5:1
+ * at worst, over the four accents and a sweep of the Mac's). The grey is
+ * 3.3:1 by day and 3.8:1 at night. Every backdrop holds Muslin's luminance,
+ * so one value serves them all. The Settings previews carry the same
+ * attribute and read these same properties.
+ */
+[data-strip-style] {
+  --strip-accent: var(--accent-text);
+  --strip-soft: color-mix(in srgb, var(--accent-text) 80%, var(--band));
+  --strip-grey: #77756f;
+}
 @media all {
-  :where(:root[data-theme="dark"]) .rts__tick {
-    background: rgba(255, 255, 255, 0.3);
+  :where(:root[data-theme="dark"]) [data-strip-style] {
+    --strip-soft: color-mix(in srgb, var(--accent-text) 70%, var(--band));
+    --strip-grey: #7d7a74;
   }
 }
-/* The card hues, exactly as the board draws them. Cream is the only one that
-   needs its own value here: the card's own cream is the paper it sits on. */
-.rts__seg--cream {
-  background: var(--hue-cream);
+[data-strip-style="accent"] {
+  --strip-before: var(--strip-accent);
+  --strip-here: var(--strip-accent);
+  --strip-after: var(--strip-accent);
 }
+[data-strip-style="softer"] {
+  --strip-before: var(--strip-soft);
+  --strip-here: var(--strip-soft);
+  --strip-after: var(--strip-soft);
+}
+[data-strip-style="progress"] {
+  --strip-before: var(--strip-accent);
+  --strip-here: var(--strip-soft);
+  --strip-after: var(--strip-grey);
+}
+[data-strip-style="quiet"] {
+  --strip-before: var(--strip-grey);
+  --strip-here: var(--strip-grey);
+  --strip-after: var(--strip-grey);
+}
+[data-strip-style="colors"] {
+  --strip-before: transparent;
+  --strip-here: transparent;
+  --strip-after: transparent;
+}
+.rts__seg--cream {
+  background: var(--strip-after);
+}
+.rts__seg--cream.is-before {
+  background: var(--strip-before);
+}
+.rts__seg--cream.is-here {
+  background: var(--strip-here);
+}
+/* The outline is drawn inside the scene's own box, so the strip keeps its
+   shape; a preview scene given a colour covers it with its fill. */
+[data-strip-style="colors"] .rts__seg--cream,
+[data-strip-style="colors"] .stripswatch__seg {
+  box-shadow: inset 0 0 0 1px var(--strip-grey);
+}
+/* Progress's scene on screen, filled with the accent as far as the place in
+   it; the place mark, where it is shown, stands at the fill's edge. */
+.rts__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--strip-accent);
+  border-top-left-radius: inherit;
+  border-bottom-left-radius: inherit;
+  pointer-events: none;
+}
+/* The card hues, as the board draws them, where that is 3:1 on the strip.
+   Amber by day is 2.2:1, so it is drawn a darker ochre (3.7:1). The strip
+   draws them in Scene colors alone; Settings' preview of that style reads
+   these same rules. */
 .rts__seg--oxide {
   background: var(--oxide);
 }
@@ -1522,10 +1654,38 @@ span.formatting-icon {
   background: var(--moss);
 }
 .rts__seg--amber {
-  background: var(--amber);
+  background: #946519;
 }
 .rts__seg--ash {
   background: var(--ash);
+}
+@media all {
+  :where(:root[data-theme="dark"]) .rts__seg--amber {
+    background: var(--amber);
+  }
+}
+/* Under forced colours (Windows' contrast themes) a background is the
+   theme's own, so every segment, tick and mark vanished into the strip. They
+   take the theme's colours: text for the scenes and ticks, the highlight for
+   the scene on screen and the place in it. */
+@media (forced-colors: active) {
+  .rts .rts__seg,
+  .rts .rts__tick {
+    forced-color-adjust: none;
+    background: CanvasText;
+    box-shadow: none;
+  }
+  .rts .rts__seg.is-here,
+  .rts .rts__place {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .rts .rts__place {
+    box-shadow: 0 0 0 1px Canvas;
+  }
+  .rts .rts__fill {
+    display: none;
+  }
 }
 /* A notes page turned on and not written yet (docs/app/formatting/formats-and-layout.md#FMT-167): a sheet that says where
    its words go. Drawn on the page alone; print never sees it. */

@@ -102,6 +102,7 @@ import { fileURLToPath } from "node:url";
 import { apiOf, appOf, makeProfile, profileDue } from "./app-store-connect.mjs";
 import { holdHostBench } from "./host-bench.mjs";
 import { iosEnv } from "./ios-xcode.mjs";
+import { IOS_SYMBOLS_ENV, makeTable, FILE as NAMES_FILE } from "./name-table.mjs";
 import { commandsMissingFrom } from "./ipad/plugin-commands.mjs";
 import { dropStaleSwift } from "./ipad/stale-swift.mjs";
 import { readAltool } from "./release-app-store.mjs";
@@ -559,8 +560,10 @@ async function build() {
         "--",
         "--no-default-features",
       ],
-      // The iPad's Xcode, which has the SDK the App Store asks for (scripts/ios-xcode.mjs).
-      { cwd: ROOT, env: iosEnv() },
+      // The iPad's Xcode, which has the SDK the App Store asks for
+      // (scripts/ios-xcode.mjs), and the Rust's line tables, which Xcode's
+      // dSYM of the app takes in as it links (scripts/name-table.mjs).
+      { cwd: ROOT, env: iosEnv({ ...process.env, ...IOS_SYMBOLS_ENV }) },
     );
   } finally {
     spawnSync("git", ["checkout", "--", ...WRITTEN], { cwd: ROOT, stdio: "ignore" });
@@ -584,6 +587,18 @@ async function build() {
       `the app lacks the plugin's ${lacking.join(", ")}: nothing names the file that holds them`,
     );
   const plist = join(apps, archived, "Info.plist");
+  // The name table, made from the archive's dSYM of the app and put beside its
+  // executable before the export signs it (scripts/name-table.mjs).
+  step("the name table, from the archive's dSYM");
+  const executable = capture("/usr/libexec/PlistBuddy", ["-c", "Print :CFBundleExecutable", plist]);
+  const dsym = join(ARCHIVE, "dSYMs", `${archived}.dSYM`);
+  if (!existsSync(dsym)) fail(`the archive holds no ${dsym}`);
+  await makeTable({
+    kind: "apple",
+    exe: join(apps, archived, executable),
+    symbols: [dsym],
+    out: join(apps, archived, NAMES_FILE),
+  });
   spawnSync("/usr/libexec/PlistBuddy", ["-c", "Delete :ProsceniumVersion", plist], {
     stdio: "ignore",
   });

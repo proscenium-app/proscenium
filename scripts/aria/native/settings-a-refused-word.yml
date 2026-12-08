@@ -15,10 +15,7 @@
     - heading "Writing" [level=3]
     - heading "SCRIPT" [level=4]
     - none
-      - switch "Show scene navigation strip"
-    - paragraph
-    - none
-      - switch "Show your place in the scene"
+      - switch "Show running time"
     - paragraph
     - none
       - switch "Capitalize as you type"

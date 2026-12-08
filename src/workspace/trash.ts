@@ -19,6 +19,7 @@ import { restoreSubtree } from "./binder-rebase";
 import { titleFromFileName } from "./filename";
 import { commitPlay, readPlayFile, type BinderItem, type ScriptData } from "./play-file";
 import type { VaultPlay } from "./vault-plays";
+import { swallowed } from "../diagnostics/report";
 
 /** What the page says of a delete, kept beside it in Proscenium’s Trash. */
 export interface TrashNote {
@@ -94,7 +95,8 @@ export function noteOf(entry: Pick<TrashEntry, "note">): TrashNote | null {
     const note: unknown = JSON.parse(entry.note);
     if (!record(note) || note.v !== 1 || typeof note.title !== "string") return null;
     return note as unknown as TrashNote;
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }
@@ -194,7 +196,8 @@ async function restoreRow(
       (prior) => restoreSubtree(prior ?? loaded.data, item, row.parentId, row.index, row.scripts),
       nowIso,
     );
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* filed by the play's next open instead */
   }
 }

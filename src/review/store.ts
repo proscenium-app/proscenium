@@ -27,6 +27,7 @@
  */
 import { playStore } from "../storage";
 import { pathKey } from "../storage/path-key";
+import { swallowed } from "../diagnostics/report";
 
 export const BASELINE_DIR = "changes/baseline";
 export const BEFORE_DIR = "changes/before";
@@ -80,7 +81,8 @@ export function openChanges(playId: string) {
   async function read(rel: string): Promise<string | null> {
     try {
       return await playStore.read(playId, rel);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return null;
     }
   }
@@ -88,7 +90,8 @@ export function openChanges(playId: string) {
   async function write(rel: string, content: string): Promise<void> {
     try {
       await playStore.write(playId, rel, content);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       // Every caller here is recording a convenience. Never fail the read, the
       // save, or the change it describes over one.
     }
@@ -179,7 +182,8 @@ export function openChanges(playId: string) {
         // the ledger's next rewrite leaves these out of the file too.
         if (e.revertable && e.stats?.added === 0 && e.stats?.removed === 0) continue;
         out.push(e);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* skip */
       }
     }

@@ -13,7 +13,7 @@ and paginator, so a formatting change has one source of truth.
 | Title, cast and opening pages | [Front matter](formats-and-layout.md#EDIT-D103) |
 | Production notes before the script | [Production notes](formats-and-layout.md#FMT-D110) |
 | PDF export and reading order | [PDF structure](formats-and-layout.md#EDIT-D104) |
-| Anonymous copies for blind readings | [Anonymous copies](formats-and-layout.md#FMT-D108) |
+| Anonymous copies for blind submissions | [Anonymous copies](formats-and-layout.md#FMT-D108) |
 | .docx and .odt for word processors | [Word-processor documents](formats-and-layout.md#FMT-D109) |
 | Play language | [Language contract](formats-and-layout.md#FMT-D106) |
 | Creating and editing formats | [Format designer](formats-and-layout.md#SET-D104) |

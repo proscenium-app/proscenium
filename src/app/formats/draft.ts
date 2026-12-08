@@ -19,6 +19,8 @@ import type { BlockType } from "../../fountain/model";
 import {
   FORMAT_ELEMENT_KEYS,
   REQUIRED_FORMAT_ELEMENTS,
+  faceOf,
+  installedFontNamed,
   validateFormatSpec,
   type ElementAlign,
   type ElementFontStyle,
@@ -293,6 +295,104 @@ export function checkDraft(draft: FormatDraft): DraftCheck {
   return { spec: { ...result.spec, id: draft.id, name: draft.name.trim() }, errors };
 }
 
+/* ── A character's name beside the speech ───────────────────────────────── */
+
+/**
+ * The values the beside switch sets, as they were before it set them: what
+ * turning it off puts back.
+ */
+export interface BesideBefore {
+  character: Pick<ElementDraft, "indentFromMargin" | "fullWidth" | "maxWidth" | "align" | "suffix">;
+  dialogueIndent: string;
+  parenthetical: Pick<ElementDraft, "indentFromMargin" | "runInNext">;
+}
+
+/** The cue's column when the format gives it none: Stage UK's, 13 cells of Courier. */
+const BESIDE_CUE_WIDTH = "1.3";
+/** The air between the cue's column and the speech's. */
+const BESIDE_GAP_IN = 0.2;
+
+/**
+ * The name beside its speech, "JANE: Hello." on one line
+ * (docs/app/formatting/formats-and-layout.md#FMT-217). The paginator puts a
+ * speech beside its cue only when the cue's column ends where the speech's
+ * begins (docs/app/formatting/formats-and-layout.md#FMT-128), so one switch sets them
+ * together: the cue at the margin in a column of its own, the speech and its
+ * directions starting just past it, a one-line direction run into the speech,
+ * and a colon after the name unless the format already prints something there.
+ * Returns what it changed, for `besideOff`.
+ */
+export function besideOn(d: FormatDraft): BesideBefore {
+  const c = d.elements.character;
+  const speech = d.elements.dialogue;
+  const direction = d.elements.parenthetical;
+  const before: BesideBefore = {
+    character: {
+      indentFromMargin: c.indentFromMargin,
+      fullWidth: c.fullWidth,
+      maxWidth: c.maxWidth,
+      align: c.align,
+      suffix: c.suffix,
+    },
+    dialogueIndent: speech.indentFromMargin,
+    parenthetical: {
+      indentFromMargin: direction.indentFromMargin,
+      runInNext: direction.runInNext,
+    },
+  };
+  const width = !c.fullWidth && Number(c.maxWidth) > 0 ? c.maxWidth.trim() : BESIDE_CUE_WIDTH;
+  c.besideNext = true;
+  c.indentFromMargin = "0";
+  c.fullWidth = false;
+  c.maxWidth = width;
+  c.align = "left";
+  if (!c.suffix) c.suffix = ":";
+  const past = Math.round((Number(width) + BESIDE_GAP_IN) * 100) / 100;
+  const indent = Number(speech.indentFromMargin);
+  if (!(indent >= past)) speech.indentFromMargin = text(past);
+  direction.indentFromMargin = speech.indentFromMargin;
+  direction.runInNext = true;
+  return before;
+}
+
+/**
+ * The name above its speech again. What the switch changed comes back as it
+ * was; a format that came with its names beside (Stage UK) sets the name over
+ * the speech, in the speech's column, with nothing printed after it.
+ */
+export function besideOff(d: FormatDraft, before: BesideBefore | null): void {
+  const c = d.elements.character;
+  const speech = d.elements.dialogue;
+  const direction = d.elements.parenthetical;
+  c.besideNext = false;
+  if (before) {
+    Object.assign(c, before.character);
+    speech.indentFromMargin = before.dialogueIndent;
+    Object.assign(direction, before.parenthetical);
+    return;
+  }
+  c.indentFromMargin = speech.indentFromMargin;
+  c.fullWidth = true;
+  c.maxWidth = "";
+  c.suffix = "";
+  direction.runInNext = false;
+}
+
+/* ── The title page ─────────────────────────────────────────────────────── */
+
+/** Where a separate title page's title starts, as a share of the paper's height. */
+export const TITLE_HEIGHTS: { value: number; label: string; words: string }[] = [
+  { value: 0.25, label: "A quarter of the way down", words: "Title a Quarter Down" },
+  { value: 1 / 3, label: "A third of the way down", words: "Title a Third Down" },
+  { value: 0.5, label: "Halfway down", words: "Title Halfway Down" },
+];
+
+/** A title height in a writer's words: a named one, or "38% of the way down". */
+export function titleHeightLabel(fraction: number): string {
+  const named = TITLE_HEIGHTS.find((h) => Math.abs(h.value - fraction) < 1e-6);
+  return named ? named.label : `${Math.round(fraction * 100)}% of the way down`;
+}
+
 /* ── What changed, in words ─────────────────────────────────────────────── */
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -315,6 +415,7 @@ export function changedParts(from: FormatDraft, to: FormatDraft): string[] {
   }
   if (!same(from.pagination, to.pagination)) out.push("page breaks");
   if (!same(from.dualDialogue, to.dualDialogue)) out.push("dual dialogue");
+  if (!same(from.frontMatter, to.frontMatter)) out.push("the title page");
   return out;
 }
 
@@ -322,4 +423,165 @@ export function changedParts(from: FormatDraft, to: FormatDraft): string[] {
 export function listInWords(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/* ── A copy named for its change ────────────────────────────────────────── */
+
+const STYLE_WORDS: Record<ElementFontStyle, string> = {
+  regular: "Regular",
+  italic: "Italic",
+  bold: "Bold",
+  "bold-italic": "Bold Italic",
+};
+
+const lines = (value: string) => `${value.trim()} ${Number(value) === 1 ? "Line" : "Lines"}`;
+
+/** The face a family sets, by the name the Face menu gives it. */
+function faceName(family: string): string {
+  return installedFontNamed(family) ?? faceOf({ type: { family } }).name;
+}
+
+function elementWords(label: string, from: ElementDraft, to: ElementDraft): string[] {
+  const out: string[] = [];
+  if (from.indentFromMargin !== to.indentFromMargin)
+    out.push(`${label} Indent ${to.indentFromMargin.trim()} in`);
+  if (from.fullWidth !== to.fullWidth || (!to.fullWidth && from.maxWidth !== to.maxWidth))
+    out.push(to.fullWidth ? `${label} Full Width` : `${label} Width ${to.maxWidth.trim()} in`);
+  if (from.align !== to.align)
+    out.push(
+      to.align === "center"
+        ? `${label} Centered`
+        : `${label} Aligned ${to.align === "left" ? "Left" : "Right"}`,
+    );
+  if (from.textTransform !== to.textTransform)
+    out.push(
+      to.textTransform === "uppercase" ? `${label} in Capitals` : `${label} Not in Capitals`,
+    );
+  if (from.fontStyle !== to.fontStyle) out.push(`${label} ${STYLE_WORDS[to.fontStyle]}`);
+  if (from.spacingBefore !== to.spacingBefore)
+    out.push(`${label} Space Before ${lines(to.spacingBefore)}`);
+  if (from.spacingAfter !== to.spacingAfter)
+    out.push(`${label} Space After ${lines(to.spacingAfter)}`);
+  if (from.capitalizeCastNames !== to.capitalizeCastNames)
+    out.push(to.capitalizeCastNames ? "Names in Capitals as Typed" : "Names as Typed");
+  if (from.parenWrap !== to.parenWrap)
+    out.push(to.parenWrap ? `${label} in Parentheses` : `${label} Not in Parentheses`);
+  if (from.suffix !== to.suffix)
+    out.push(
+      to.suffix.trim()
+        ? `${label} Followed by ${to.suffix.trim()}`
+        : `${label} Followed by Nothing`,
+    );
+  if (from.startsNewPage !== to.startsNewPage)
+    out.push(to.startsNewPage ? `${label} on a New Page` : `${label} Not on a New Page`);
+  // What the designer has no field for, should it ever differ.
+  if (!out.length && !same(from, to)) out.push(`Own ${label}`);
+  return out;
+}
+
+function slotWords(part: "Header" | "Footer", from: SlotsDraft, to: SlotsDraft): string[] {
+  const out: string[] = [];
+  if (
+    from.left !== to.left ||
+    from.center !== to.center ||
+    from.right !== to.right ||
+    from.position !== to.position
+  )
+    out.push(`Own ${part}`);
+  if (from.suppressOnFirstPage !== to.suppressOnFirstPage)
+    out.push(`${part} ${to.suppressOnFirstPage ? "Hidden" : "Shown"} on First Page`);
+  return out;
+}
+
+/**
+ * A change to a format in a few words, for the name of the copy it makes
+ * (docs/app/formatting/formats-and-layout.md#FMT-213): "Times New Roman",
+ * "A4", "11 pt", "Left Margin 1.25 in", "Character Centered". Each part in the
+ * designer's own words, in the order the designer shows them.
+ */
+export function changeWords(from: FormatDraft, to: FormatDraft): string[] {
+  const out: string[] = [];
+  if (from.type.family !== to.type.family) out.push(faceName(to.type.family));
+  if (from.type.size !== to.type.size) out.push(`${to.type.size.trim()} pt`);
+  if (from.type.lineHeight !== to.type.lineHeight)
+    out.push(`Line Height ${to.type.lineHeight.trim()}`);
+  if (from.page.size !== to.page.size) out.push(to.page.size === "a4" ? "A4" : "US Letter");
+  for (const side of ["left", "right", "top", "bottom"] as const)
+    if (from.page.margins[side] !== to.page.margins[side])
+      out.push(
+        `${side[0].toUpperCase()}${side.slice(1)} Margin ${to.page.margins[side].trim()} in`,
+      );
+  out.push(...slotWords("Header", from.header, to.header));
+  out.push(...slotWords("Footer", from.footer, to.footer));
+  // The beside switch moves three elements at once: one change, named once.
+  const beside = from.elements.character.besideNext !== to.elements.character.besideNext;
+  if (beside)
+    out.push(to.elements.character.besideNext ? "Names Beside Speeches" : "Names Above Speeches");
+  const moved = new Set<string>(beside ? ["character", "dialogue", "parenthetical"] : []);
+  for (const key of REQUIRED_FORMAT_ELEMENTS)
+    if (!moved.has(key))
+      out.push(...elementWords(ELEMENT_LABELS[key], from.elements[key], to.elements[key]));
+  const p = from.pagination;
+  const q = to.pagination;
+  if (p.continuedMarker !== q.continuedMarker)
+    out.push(`Continued Marker ${q.continuedMarker.trim()}`.trim());
+  if (p.repeatCharacterOnSplit !== q.repeatCharacterOnSplit)
+    out.push(
+      q.repeatCharacterOnSplit ? "Name Repeated After a Break" : "Name Not Repeated After a Break",
+    );
+  if (
+    p.minDialogueLinesBeforeBreak !== q.minDialogueLinesBeforeBreak ||
+    p.minDialogueLinesAfterBreak !== q.minDialogueLinesAfterBreak ||
+    p.minActionLinesEitherSide !== q.minActionLinesEitherSide
+  )
+    out.push("Own Page Breaks");
+  if (from.dualDialogue.gutterIn !== to.dualDialogue.gutterIn)
+    out.push(`Dual Dialogue Gap ${to.dualDialogue.gutterIn.trim()} in`);
+  const f = from.frontMatter;
+  const g = to.frontMatter;
+  if (f.placement !== g.placement)
+    out.push(g.placement === "inline" ? "Title on Page 1" : "Title Page on Its Own");
+  if (f.titleTopFraction !== g.titleTopFraction)
+    out.push(
+      TITLE_HEIGHTS.find((h) => Math.abs(h.value - g.titleTopFraction) < 1e-6)?.words ??
+        "Own Title Height",
+    );
+  if (f.titleFontStyle !== g.titleFontStyle) out.push(`Title ${STYLE_WORDS[g.titleFontStyle]}`);
+  if (f.contactAlign !== g.contactAlign)
+    out.push(
+      g.contactAlign === "center"
+        ? "Contact Details Centered"
+        : `Contact Details ${g.contactAlign === "left" ? "Left" : "Right"}`,
+    );
+  if (
+    !same(
+      { ...f, placement: 0, titleTopFraction: 0, titleFontStyle: 0, contactAlign: 0 },
+      { ...g, placement: 0, titleTopFraction: 0, titleFontStyle: 0, contactAlign: 0 },
+    )
+  )
+    out.push("Own Title Page");
+  return out;
+}
+
+/**
+ * The name a change to a built-in gives its copy: the name the writer typed,
+ * if the change is its name, or the built-in's, then the change —
+ * "Dramatists Guild — Modern, Times New Roman".
+ */
+export function copyName(from: FormatDraft, to: FormatDraft): string {
+  const typed = to.name.trim();
+  if (typed && typed !== from.name.trim()) return typed;
+  const words = changeWords(from, to);
+  return words.length ? `${from.name}, ${words.join(", ")}` : `${from.name} Copy`;
+}
+
+/**
+ * The name with the usual numbering when it is taken — "X", "X 2", "X 3" —
+ * or null when no number frees it (an id cut short at its length takes the
+ * number off again).
+ */
+export function numberedName(name: string, taken: (name: string) => boolean): string | null {
+  if (!taken(name)) return name;
+  for (let n = 2; n < 1000; n++) if (!taken(`${name} ${n}`)) return `${name} ${n}`;
+  return null;
 }

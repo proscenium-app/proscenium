@@ -19,32 +19,26 @@ export const isPagesName = (name: string) => /\.pages(?:\.zip)?$/i.test(name);
 export const SOURCE_GUIDES = [
   {
     name: "Word",
-    file: ".docx",
     text: "Save a copy as Word Document (.docx). Older .doc files need Save As first.",
   },
   {
     name: "Pages",
-    file: ".pages",
-    text: "Choose your .pages document. Its paragraph styles, emphasis, tables and text boxes carry across, and it stays as it is. If it has a password or tracked changes, choose File › Export To › Word in Pages and bring the .docx here.",
+    text: "Choose your .pages document: its styles, emphasis, tables and text boxes carry across. One with a password or tracked changes needs File › Export To › Word first.",
   },
   {
     name: "Google Docs",
-    file: "Download as Word",
     text: "Choose File › Download › Microsoft Word (.docx). A .gdoc file is only a link to the online document.",
   },
   {
     name: "Final Draft",
-    file: ".fdx",
     text: "Choose your .fdx script. Its named elements carry across without guessing.",
   },
   {
     name: "WriterDuet / WriterSolo",
-    file: "Export as Final Draft",
     text: "Choose File › Export › Final Draft (.fdx), or Fountain. Include the documents you want, in script order. A .wdz project needs this export first.",
   },
   {
     name: "Scrivener",
-    file: "Compile or export",
     text: "Use File › Compile for the whole draft, in Binder order. Choose Final Draft or Fountain for a script, or Word (.docx) or RTF for other drafts. To bring one document, use File › Export › Files. A .scriv project needs this export first.",
   },
 ];

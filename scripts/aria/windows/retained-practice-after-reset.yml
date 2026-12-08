@@ -24,8 +24,8 @@
       - button "Actions for “Practice Play”"
     - group "Scenes in Practice Play":
       - treeitem "SCENE 1 1" [level=2] [selected]
-    - treeitem "Characters" [expanded] [level=1]
-    - group "Characters": Empty
+    - treeitem "Character Notes" [expanded] [level=1]
+    - group "Character Notes": Empty
     - treeitem "Notes" [expanded] [level=1]
     - group "Notes": Empty
   - button "New"

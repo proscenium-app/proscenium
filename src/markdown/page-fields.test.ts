@@ -17,7 +17,9 @@ import {
   fieldValue,
   readPageFile,
 } from "../layout/page-files";
+import { openingParagraphs } from "../layout/opening-prose";
 import { toDoc, toMarkdown, type Node } from "./doc";
+import { keptMark } from "./parse";
 import { FIELD_NAMES, FOOT_MARK, fieldFace, fieldShows, type FieldValues } from "./page-fields";
 
 const asPage = (src: string) => toDoc(src, { pageFile: true });
@@ -239,5 +241,165 @@ test("the contents are said as each row's name and page, never its leader dots (
     lines: ["The acts and scenes, once the script has them"],
     empty: true,
     label: "Contents: empty",
+  });
+});
+
+describe("a line of the app's own that this copy does not know", () => {
+  const later = [
+    "Before.",
+    "",
+    "<!-- proscenium:later rows=1 cell=34 width=24 border beside -->",
+    "",
+    "Inside.",
+    "",
+    "<!-- proscenium:later-end -->",
+    "",
+    "After.",
+    "",
+  ].join("\n");
+
+  test("is kept where it stood, written back byte for byte, in a page and in a note", () => {
+    for (const doc of [asPage(later), toDoc(later)]) {
+      expect(doc.content?.map((node) => node.type)).toEqual([
+        "paragraph",
+        "managedMarker",
+        "paragraph",
+        "managedMarker",
+        "paragraph",
+      ]);
+      expect(toMarkdown(doc)).toBe(later);
+    }
+  });
+
+  test("prints nothing: the page's words alone, in order", () => {
+    expect(openingParagraphs(later).map((p) => p.text)).toEqual(["Before.", "Inside.", "After."]);
+  });
+
+  test("under a line of words it is a line of its own", () => {
+    const doc = asPage("Draft\n<!-- proscenium:later -->");
+    expect(doc.content?.map((node) => node.type)).toEqual(["paragraph", "managedMarker"]);
+    expect(toMarkdown(doc)).toBe("Draft\n\n<!-- proscenium:later -->\n");
+  });
+
+  test("a mark the reader knows, and a comment that is not the app's, are read as before", () => {
+    expect(keptMark("<!-- proscenium:later -->")).toBe(true);
+    expect(keptMark("<!-- proscenium:later=1 -->")).toBe(true);
+    for (const known of [
+      "<!-- proscenium:align=center -->",
+      "<!-- proscenium:place rows=2 -->",
+      "<!-- proscenium:line -->",
+      FOOT_MARK,
+      "<!-- proscenium:head -->",
+    ])
+      expect(keptMark(known)).toBe(false);
+    for (const other of [
+      "<!-- a writer's own note -->",
+      "<!-- proscenium: later -->",
+      "<!-- Proscenium:later -->",
+      "<!-- proscenium:later --> and words",
+    ]) {
+      expect(keptMark(other)).toBe(false);
+      expect(toDoc(other).content?.[0]?.type).toBe("paragraph");
+    }
+    // An alignment with no line under it is shown, as it always was.
+    expect(toDoc("<!-- proscenium:align=center -->").content?.[0]?.type).toBe("paragraph");
+  });
+});
+
+describe("a text box in a page's file (docs/app/formatting/formats-and-layout.md#FMT-216)", () => {
+  const boxed = [
+    "Before.",
+    "",
+    "<!-- proscenium:box beside rows=1 cell=34 width=24 border -->",
+    "",
+    "<!-- proscenium:align=center -->",
+    "",
+    '"A play is a poem standing up."',
+    "",
+    "_after {author}_",
+    "",
+    "<!-- proscenium:box-end -->",
+    "",
+    "After.",
+    "",
+  ].join("\n");
+
+  test("is one block of its paragraphs, written back byte for byte", () => {
+    const doc = asPage(boxed);
+    expect(doc.content?.map((node) => node.type)).toEqual(["paragraph", "textBox", "paragraph"]);
+    expect(doc.content?.[1]).toEqual({
+      type: "textBox",
+      attrs: { placeRows: 1, placeCell: 34, placeBeside: true, boxWidth: 24, boxBorder: true },
+      content: [
+        {
+          type: "paragraph",
+          attrs: { textAlign: "center" },
+          content: [text('"A play is a poem standing up."')],
+        },
+        para(text("after ", italic), field("author", italic)),
+      ],
+    });
+    expect(round(boxed)).toBe(boxed);
+  });
+
+  test("reads its settings in any order, and keeps one it does not know", () => {
+    const src =
+      "<!-- proscenium:box shade=grey width=20 cell=4 -->\n\nWords.\n\n<!-- proscenium:box-end -->\n";
+    expect(asPage(src).content?.[0]?.attrs).toEqual({
+      placeCell: 4,
+      boxWidth: 20,
+      boxExtra: "shade=grey",
+    });
+    expect(round(src)).toBe(
+      "<!-- proscenium:box cell=4 width=20 shade=grey -->\n\nWords.\n\n<!-- proscenium:box-end -->\n",
+    );
+  });
+
+  test("keeps a blank row inside it, and an empty box is its two lines", () => {
+    const rows = [
+      "<!-- proscenium:box width=12 -->",
+      "",
+      "One.",
+      "",
+      "<!-- proscenium:line -->",
+      "",
+      "Two.",
+      "",
+      "<!-- proscenium:box-end -->",
+      "",
+    ].join("\n");
+    expect(asPage(rows).content?.[0]?.content?.map((n) => n.content?.length ?? 0)).toEqual([
+      1, 0, 1,
+    ]);
+    expect(round(rows)).toBe(rows);
+    const empty = "<!-- proscenium:box width=12 -->\n\n<!-- proscenium:box-end -->\n";
+    expect(asPage(empty).content).toEqual([
+      { type: "textBox", attrs: { boxWidth: 12 }, content: [{ type: "paragraph" }] },
+    ]);
+    expect(round(empty)).toBe(empty);
+  });
+
+  test("with a list in it, or no closing line, its lines are kept and its words read in order", () => {
+    for (const src of [
+      "<!-- proscenium:box width=12 -->\n\n- one\n- two\n\n<!-- proscenium:box-end -->\n",
+      "<!-- proscenium:box width=12 -->\n\nWords.\n",
+    ]) {
+      const doc = asPage(src);
+      expect(doc.content?.[0]?.type).toBe("managedMarker");
+      expect(doc.content?.some((node) => node.type === "textBox")).toBe(false);
+      expect(round(src)).toBe(src);
+    }
+  });
+
+  test("a note keeps its two lines and shows its words", () => {
+    expect(toDoc(boxed).content?.map((node) => node.type)).toEqual([
+      "paragraph",
+      "managedMarker",
+      "paragraph",
+      "paragraph",
+      "managedMarker",
+      "paragraph",
+    ]);
+    expect(toMarkdown(toDoc(boxed))).toBe(boxed);
   });
 });

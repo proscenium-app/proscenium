@@ -4,7 +4,7 @@
 
 This contract defines the privacy promise, permitted network traffic, report contents and the controls a writer has over them.
 
-[Privacy promise](#PRIV-D1) · [Network boundary](#PRIV-D2) · [Usage counts](#PRIV-D3) · [Crash reports](#PRIV-D4) · [Diagnostics](#PRIV-D5)
+[Privacy promise](#PRIV-D1) · [Network boundary](#PRIV-D2) · [Usage counts](#PRIV-D3) · [Crash reports](#PRIV-D4) · [Error reports](#PRIV-D8) · [Diagnostics](#PRIV-D5)
 
 ## Requirements
 
@@ -22,7 +22,7 @@ This contract defines the privacy promise, permitted network traffic, report con
   where your files are automatically. Send Feedback sends the words you choose
   to put in its form. It checks for updates, and unless you switch it off it
   sends a few anonymous facts — which version, which features get used, when it
-  crashed — so it can get better. No accounts, no sign-in, no cloud.
+  crashed or met an error — so it can get better. No accounts, no sign-in, no cloud.
 - <a id="PRIV-3"></a> **PRIV-3** The README, product description and release material must state the same privacy boundary.
 - <a id="PRIV-4"></a> **PRIV-4** **The site** writes its own words from the facts below.
 
@@ -193,10 +193,11 @@ ids from the course's own closed list, which a test holds to the Worker's.
 
 <a id="PRIV-27"></a>
 
-**PRIV-27** Sentry receives Rust panics and uncaught JavaScript failures. The reports switch controls them, on by default. No memory dump is made
+**PRIV-27** Sentry receives Rust panics and uncaught JavaScript failures, and the errors the app handles (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8). The reports switch controls them, on by default. No memory dump is made
 or sent. A report contains stack frames and the small set of fields in docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D7.
 It never contains a panic/error message, a file path, source text, local
-variables, a request, a breadcrumb or an attachment. There are no performance
+variables, a request or an attachment. The only breadcrumbs are an error
+report's trail of the app's own steps (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-100). There are no performance
 traces, session replays, profiles, automatic HTTP integrations or AI features.
 
 <a id="PRIV-28"></a>
@@ -204,11 +205,18 @@ traces, session replays, profiles, automatic HTTP integrations or AI features.
 **PRIV-28** The native panic hook reads compiled stack symbols and line numbers without
 reading the panic's message. It never serializes a symbol's source filename.
 JavaScript supplies only validated frames from the app's bundle and a failure
-kind from a closed list. The app drops origins, filenames and paths. Frames
+kind from a closed list. The app drops origins, filenames and paths; a page
+frame says which of the bundle's files it ran in by a number that file's name
+gives, the same in every copy of a release, so the frame is read in the file
+it ran in and never in another one long enough to hold it. Frames
 name a code module, a compiled native function when available, and line/column
-numbers. A failure without a usable stack is not sent; it is not turned into
-a message report. OS aborts, process kills and macOS's own crash handling are
-outside this hook. Proscenium does not enable a dump collector to cover them.
+numbers. A native frame is a function whose code ran: a function inlined into
+another is that one's frame, at the line of the call, and a release build's
+native frame carries no column. A failure without a usable stack is not sent; it is not turned into
+a message report. The hook writes a panic's file from the app's first line,
+before any plugin, window or menu starts, in the folder the app's own
+identifier names, the one its next launch reads. OS aborts, process kills and
+macOS's own crash handling are outside this hook. Proscenium does not enable a dump collector to cover them.
 
 <a id="PRIV-29"></a>
 
@@ -255,6 +263,115 @@ Sources:
 [Sentry envelopes](https://develop.sentry.dev/sdk/envelopes/),
 [Sentry plans and retention](https://sentry.io/pricing/).
 
+<a id="PRIV-D8"></a>
+
+### Error reports
+
+<a id="PRIV-97"></a>
+
+**PRIV-97** Every fault the app meets is reported, as a crash is: an error it
+shows the writer that it did not expect, one it writes to its log and goes on
+from, and a command's refusal that nothing showed. A refusal of the writer's
+choice, or of their computer, is counted and not reported
+(docs/app/keeping-work/privacy-and-telemetry.md#PRIV-108). Each report holds
+as much as this contract lets a report hold, so the cause can be found from the
+report alone. The reports switch
+(docs/app/keeping-work/privacy-and-telemetry.md#PRIV-25) covers them: with it
+off, nothing is kept to send.
+
+<a id="PRIV-98"></a>
+
+**PRIV-98** A report carries the error's code
+(docs/app/keeping-work/privacy-and-telemetry.md#PRIV-34) when the writer was
+shown it; how it was met; the stack where it was raised, by a crash's frame
+rules (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-28), the native
+failure's and the page's when both took part; each one's kind; for a failure
+of the system, its error number and kind (a sharing violation on Windows is
+`32`, `ResourceBusy`); the command that refused and the storage step that
+failed; the surface in front, whether a play or a practice play was open, and
+the Plays folder's provider kind; and the app's last steps before it.
+
+<a id="PRIV-99"></a>
+
+**PRIV-99** Every word a report holds comes from a closed list that the app,
+our service and its tests read from one file, and our service refuses a report
+holding any other. A report never holds the error's message, the writer's
+words, the name of a play, file or folder, a path, or anything that tells one
+person or copy from another. The page hands the app's native side only a code,
+a kind, line and column numbers in the app's own bundle and a command's name:
+the words an error was shown with stay on the page, which uses them only to
+find where it was raised.
+
+<a id="PRIV-100"></a>
+
+**PRIV-100** The trail holds at most 30 steps, each a category and a word
+from its list: a command called or refused, a surface shown, a play opened or
+closed, an error shown by its code, the app launched or reports switched on.
+Each says how long before the report it came, in whole seconds up to a day, and
+how often it repeated; never a time of day, an argument or a path.
+
+<a id="PRIV-101"></a>
+
+**PRIV-101** A copy sends at most one report a day for an error at one place,
+and at most 20 a day in all. It counts them itself, keeping only a hash of
+each place for the day. A refusal because something was not there, or was
+there already, that nothing showed the writer is the app working as it should
+and is not reported, and nor is the computer's own answer that nothing showed:
+a permission refused, a read-only or full disk, a network or drive that did not
+answer. A fault the page shows is reported once, as shown, with the native
+failure behind it. A failure of the page's own code that a catch
+went on from is reported as logged when it is a fault (`TypeError`,
+`RangeError`, `ReferenceError`, `EvalError`, `URIError`, `InternalError`,
+`AggregateError`); a value or a feature that is not there is the fallback the
+catch was written for, and is not. A copy of the alpha track keeps and sends
+none: our service admits only a release's or a published beta's report
+(docs/engineering/services-and-feedback.md#SERV-272).
+
+<a id="PRIV-102"></a>
+
+**PRIV-102** At most 20 error reports wait in app data to be sent, under
+crash files' rules (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-29),
+and Copy Diagnostics lists them. Sentry groups them by where they were raised
+and by code.
+
+<a id="PRIV-108"></a>
+
+**PRIV-108** Each error code is a fault or a refusal, decided in the app beside
+the code itself. A refusal is the app rightly refusing the writer's choice, or
+rightly saying what their computer did: a folder it will not keep plays in
+(`E-FOLDER-REFUSED`), iCloud Drive off (`E-ICLOUD`), a name already taken
+(`E-NAME-TAKEN`), and a save the computer refused (`E-SAVE-LOCKED`,
+`E-SAVE-PERMISSION`, `E-SAVE-NOT-ALLOWED`, `E-SAVE-DISK-FULL`,
+`E-SAVE-READ-ONLY`, `E-SAVE-UNREACHABLE`). A refusal is counted, as every
+error shown is (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-64), for
+what a later design might change, and is never reported: no stack, no state,
+no trail. Every other code is a fault, and a new code takes its side when it is
+made.
+
+<a id="PRIV-109"></a>
+
+**PRIV-109** A native frame names a function only when the build names its
+functions truly, and never with the nearest name the build happens to hold.
+A build without its own debug tables finds, where a frame ran, the nearest
+symbol it has, which may be another function's. So a release build names a
+frame of its own code from the name table it carries, made from its own debug
+tables as it was built (docs/engineering/frame-names.md): of each function,
+where its code lies, its name and the lines of its own code, never a file's
+name. Code two functions share, which a linker's folding or a compiler's
+merge leaves, is named after neither. Once in a run the app asks the build to
+name a private function of its own, with its line; a build that cannot, as
+one whose table is missing or another build's, names no frame of a report or
+a crash. Its reports keep everything else that is true, the page's stack, the
+code, the command, the step, the kind and the system's number, and a failure
+left with no usable stack is not sent
+(docs/app/keeping-work/privacy-and-telemetry.md#PRIV-28). A name Windows
+writes with a `$` for what the compiler made, an `async fn`'s body
+(`vault_read::async_fn$0`), a closure or an `impl` block, is carried in the
+words a Mac's build names the same function in (`vault_read::{{closure}}`,
+`{impl#2}`), since no frame carries a `$`. A Windows build is linked so that
+no two functions share an address, which an optimized link otherwise gives
+functions whose code came out the same.
+
 <a id="PRIV-D5"></a>
 
 ### Diagnostics a writer controls
@@ -275,7 +392,9 @@ Sources:
   - <a id="PRIV-38"></a> **PRIV-38** the settings switches;
   - <a id="PRIV-39"></a> **PRIV-39** the Plays folder's provider kind (iCloud, Dropbox, Syncthing or local) —
     never its path;
-  - <a id="PRIV-40"></a> **PRIV-40** the last 20 error codes with times, and any crash files.
+  - <a id="PRIV-40"></a> **PRIV-40** the last 20 error codes with times, any crash files, and the
+    error reports waiting to be sent, each by its code, how it was met, its
+    command and step and the system's error number.
 
   The writer reads it before pasting it anywhere.
 - <a id="PRIV-41"></a> **PRIV-41** **Send Feedback** (toolbar, Help and About) opens the private feedback sheet.
@@ -335,35 +454,43 @@ service's, so neither can send something this page does not list.
 | `app_launched` | no extra properties | Count how often the app opens each day. | <a id="PRIV-58"></a>PRIV-58 |
 | `play_opened` | `plays`: `1`, `2-5`, `6-20`, `21+` | Guide work on the Plays screen without an exact play count. | <a id="PRIV-59"></a>PRIV-59 |
 | `surface_shown` | `surface`: `script`, `board`, `outline`, `cast`, `changes`, `format-designer` | See which parts of the app get used and which need work. | <a id="PRIV-60"></a>PRIV-60 |
-| `pdf_exported` | `kind`: `whole`, `range`, `sides`; `format`: `dg-modern`, `stage-us-modern`, `stage-uk`, `samuel-french`, `dg-traditional`, `dg-musical`, `sketch-comedy`, `user` | Decide which exports and built-in formats to improve. | <a id="PRIV-61"></a>PRIV-61 |
+| `pdf_exported` | `kind`: `whole`, `range`, `sides`; `format`: `dg-modern`, `dg-modern-times`, `stage-us-modern`, `stage-uk`, `samuel-french`, `dg-traditional`, `dg-musical`, `sketch-comedy`, `user` | Decide which exports and built-in formats to improve. | <a id="PRIV-61"></a>PRIV-61 |
 | `format_saved` | no extra properties | Know whether writers make their own formats. | <a id="PRIV-62"></a>PRIV-62 |
 | `update_installed` | `from`: released version numbers; `to`: released version numbers | Check whether updates arrive and how far behind copies fall. | <a id="PRIV-63"></a>PRIV-63 |
 | `copy_active` | `period`: `day`, `week`, `month`; `installed`: `new`, `recent`, `earlier` | Count how many copies are in use each day, week and month, and how many are new, without anything that tells one copy from another. Each copy sends it at most once a day, once a week and once a month; it remembers when on your computer and never sends that. `installed` says whether the copy first ran in the last 7 days, the last 30, or before. | <a id="PRIV-88"></a>PRIV-88 |
-| `error_shown` | `code`: `E-BOOT`, `E-FOLDER-OPEN`, `E-FOLDER-REFUSED`, `E-FOLDER-ACCESS`, `E-ICLOUD`, `E-PLAY-OPEN`, `E-PLAY-NO-SCRIPT`, `E-PLAY-DETAILS`, `E-PLAY-SETTINGS`, `E-PLAY-TRASH`, `E-IMPORT-OPEN`, `E-SCRIPT-OPEN`, `E-PLAY-MISSING`, `E-PLAY-CREATE`, `E-SAVE`, `E-SAVE-LOCKED`, `E-SAVE-PERMISSION`, `E-SAVE-NOT-ALLOWED`, `E-SAVE-DISK-FULL`, `E-SAVE-READ-ONLY`, `E-SAVE-FOLDER-GONE`, `E-SAVE-UNREACHABLE`, `E-CHANGED-ON-DISK`, `E-VERSIONS`, `E-BINDER`, `E-ACTION-STALE`, `E-VAULT-READ`, `E-VAULT-PERMISSION`, `E-EXPORT-PDF`, `E-EXPORT-FONT`, `E-PRINT`, `E-FORMAT-READ`, `E-FORMAT-IMPORT`, `E-FORMAT-EXPORT`, `E-FORMAT-SAVE`, `E-FORMAT-TRASH`, `E-FORMATS-FOLDER`, `E-REVEAL`, `E-FINDER-OPEN`, `E-UPDATE-RESTART`, `E-WATCH`, `E-PRACTICE`, `E-WORKSPACE`, `E-OTHER` | Fix the errors writers actually meet without collecting error messages. | <a id="PRIV-64"></a>PRIV-64 |
+| `error_shown` | `code`: `E-BOOT`, `E-FOLDER-OPEN`, `E-FOLDER-REFUSED`, `E-FOLDER-ACCESS`, `E-ICLOUD`, `E-PLAY-OPEN`, `E-PLAY-NO-SCRIPT`, `E-PLAY-DETAILS`, `E-PLAY-SETTINGS`, `E-PLAY-TRASH`, `E-IMPORT-OPEN`, `E-SCRIPT-OPEN`, `E-PLAY-MISSING`, `E-PLAY-CREATE`, `E-NAME-TAKEN`, `E-SAVE`, `E-SAVE-LOCKED`, `E-SAVE-PERMISSION`, `E-SAVE-NOT-ALLOWED`, `E-SAVE-DISK-FULL`, `E-SAVE-READ-ONLY`, `E-SAVE-FOLDER-GONE`, `E-SAVE-UNREACHABLE`, `E-CHANGED-ON-DISK`, `E-VERSIONS`, `E-BINDER`, `E-ACTION-STALE`, `E-VAULT-READ`, `E-VAULT-PERMISSION`, `E-EXPORT-PDF`, `E-EXPORT-FONT`, `E-PRINT`, `E-FORMAT-READ`, `E-FORMAT-IMPORT`, `E-FORMAT-EXPORT`, `E-FORMAT-SAVE`, `E-FORMAT-TRASH`, `E-FORMATS-FOLDER`, `E-REVEAL`, `E-FINDER-OPEN`, `E-UPDATE-RESTART`, `E-WATCH`, `E-PRACTICE`, `E-WORKSPACE`, `E-OTHER` | Fix the errors writers actually meet without collecting error messages. | <a id="PRIV-64"></a>PRIV-64 |
 | `tutorial_offered` | `choice`: `shown`, `try`, `see-all`, `skip` | See whether writers take the guided start when it is offered. `shown` is sent once, when the invitation first appears; the others say which of its buttons was chosen. | <a id="PRIV-92"></a>PRIV-92 |
-| `lesson_progress` | `lesson`: `first-exchange`, `format`, `scene-cards`, `characters`, `files`, `export`; `moment`: `started`, `continued`, `finished`, `finished-with-skips` | See which lessons writers start, come back to and finish. Nothing you write in a lesson is sent. | <a id="PRIV-93"></a>PRIV-93 |
-| `lesson_stopped` | `lesson`: `first-exchange`, `format`, `scene-cards`, `characters`, `files`, `export`; `step`: `speaker`, `line`, `speaker-two`, `reply`, `saved`, `emphasis`, `line-break`, `page-break`, `format`, `board`, `scene`, `summary`, `move-scene`, `outline`, `cast`, `characters-page`, `add-character`, `opening-notes`, `document`, `note`, `tags`, `rename`, `export`, `export-range`, `export-opening`, `export-preview` | See which step of a lesson writers leave at, so that step can be made clearer. Sent when you stop a lesson before its end, or open another play during one. | <a id="PRIV-94"></a>PRIV-94 |
+| `lesson_progress` | `lesson`: `first-exchange`, `format`, `scene-cards`, `characters`, `files`, `export`, `submission-format`, `send-out`; `moment`: `started`, `continued`, `finished`, `finished-with-skips` | See which lessons writers start, come back to and finish. Nothing you write in a lesson is sent. | <a id="PRIV-93"></a>PRIV-93 |
+| `lesson_stopped` | `lesson`: `first-exchange`, `format`, `scene-cards`, `characters`, `files`, `export`, `submission-format`, `send-out`; `step`: `speaker`, `line`, `speaker-two`, `reply`, `saved`, `emphasis`, `line-break`, `page-break`, `format`, `board`, `scene`, `summary`, `move-scene`, `outline`, `cast`, `characters-page`, `add-character`, `opening-notes`, `document`, `note`, `tags`, `rename`, `export`, `export-range`, `export-opening`, `export-preview`, `theatre-format`, `format-editor`, `format-copy`, `title-author`, `anonymous`, `anonymous-check`, `export-type`, `export-name` | See which step of a lesson writers leave at, so that step can be made clearer. Sent when you stop a lesson before its end, or open another play during one. | <a id="PRIV-94"></a>PRIV-94 |
 | One crash | `event_id`: a random UUID for that crash, repeated in the envelope | Let Sentry recognize a retry of the same crash. It does not identify a writer, device or session. | <a id="PRIV-65"></a>PRIV-65 |
 | Crash context | `release`: app version; `platform`: javascript (omitted for native, the protocol default); `tags`: app platform, chip, and macOS's or iPadOS's major/minor, or Windows' `10.0.<build>`; `timestamp`: UTC day at midnight, as Unix seconds | Find the affected build and system, and the day it failed. No precise crash time leaves your computer or iPad. | <a id="PRIV-66"></a>PRIV-66 |
 | Crash failure | `level`: fatal; one `exception` with a kind from the closed list and a `stacktrace` | Group failures by where execution stopped. No exception message or value is allowed. | <a id="PRIV-67"></a>PRIV-67 |
-| Each stack frame | `module`: native or webview; optional compiled `function`, `lineno`, `colno` | Locate the failing code. No filename, path, source line, memory address or local variable is sent. | <a id="PRIV-68"></a>PRIV-68 |
+| Each stack frame | `module`: native or webview; optional compiled `function`, `lineno`, `colno`; for a webview frame, `package`: which of the release's own script files it ran in, as a number from 1 to 65535 that the file's name gives | Locate the failing code. No filename, path, source line, memory address or local variable is sent. | <a id="PRIV-68"></a>PRIV-68 |
 | Crash envelope | item `type`: event; byte `length`; event id | Give Sentry the format and size of its single crash event. No other item type is allowed. | <a id="PRIV-69"></a>PRIV-69 |
+| One error report | `event_id`: a random UUID for that report, repeated in the envelope, sent as a crash is | Let Sentry recognize a retry of the same report. It does not identify a writer, device or session. | <a id="PRIV-103"></a>PRIV-103 |
+| Error context | `release`, `platform` and `timestamp` as for a crash, `platform` being javascript when the page's stack comes last; `tags`: app platform, chip, the system's version and `channel` as for usage, and `code`: the error code below of a fault the writer was shown (a refusal's code is never reported), or `none` when nothing was shown; `how`: `shown`, `logged`, `unshown`; `surface`: `starting`, `welcome`, `plays`, `script`, `board`, `outline`, `cast`, `changes`, `format-designer`, `page`; `play`: `none`, `open`, `practice`; `provider`: `none`, `local`, `icloud`, `dropbox`, `onedrive`, `google-drive`, `box`, `syncthing`, `other`; and, when they apply, `command`: one of the app's own commands below; `step`: one of the storage steps below; `io_kind`: a system failure kind below; `os_error`: the system's error number | Find what failed, where, on which system and in what state, without anything of yours. | <a id="PRIV-104"></a>PRIV-104 |
+| Error causes | `level`: error, the protocol default, left out; one or two `exception`s, the native failure's then the page's, each with a kind from the lists below and a `stacktrace` by a crash's frame rules; the last one's `value` says the tags again in fixed words, such as `E-PLAY-OPEN · shown · vault_open · read · os error 32 (ResourceBusy)`; `fingerprint`: Sentry's own grouping and the code | Group each error by where it was raised and by its code. No exception message is allowed: the value says only what the tags say. | <a id="PRIV-105"></a>PRIV-105 |
+| Error trail | `breadcrumbs`: up to 30, each with a `category`: `command`, `refused`, `surface`, `play`, `shown`, `app`; a `message` from that category's list: a command below, a system failure kind below, a surface or play value above, an error code below, or `launched`, `reports-on`; `data`: `before`, whole seconds before the report, up to a day, and `times`, how often it repeated; a `timestamp` that is the report's day at midnight | Know what was done just before, in the app's own words. No time of day, argument or path. | <a id="PRIV-106"></a>PRIV-106 |
 | Feedback | `id`: one random submission UUID; `message`: your text | Store the message once, including when a response is lost, and let you tell us what you need. | <a id="PRIV-70"></a>PRIV-70 |
 | Optional feedback email | `email`: only when you enter it | Reply to you. It is not used for marketing or added to a usage or crash report. | <a id="PRIV-71"></a>PRIV-71 |
 | Optional feedback details | The exact text under View Details, only when Include technical details is checked | Help understand the problem you are reporting. | <a id="PRIV-72"></a>PRIV-72 |
 | Included diagnostic facts | app version/channel, chip, the system's version, accent, built-in format ids or `user`, default format, preference switches, sync-provider kind | Reproduce the setup that matters to your feedback. No play, user-format name, learned word or path appears. | <a id="PRIV-73"></a>PRIV-73 |
-| Included diagnostic history | last 20 error codes with their local times/repeat counts; safe local crash summaries | Understand the failures you chose to show us. These precise local times appear only in details you inspect and include. | <a id="PRIV-74"></a>PRIV-74 |
+| Included diagnostic history | last 20 error codes with their local times/repeat counts; safe local crash summaries; the error reports waiting to be sent, by code, how, command, step and system error | Understand the failures you chose to show us. These precise local times appear only in details you inspect and include. | <a id="PRIV-74"></a>PRIV-74 |
 | What you send through TestFlight | a screenshot you send, with what you write beside it, or a crash report you choose to share; the build, the iPad's model and its iPadOS version. Never your name or email address | Hear what testers of Proscenium for iPad find before its release. It comes to us through Apple, and nothing is sent unless you send it; Apple's own terms cover what TestFlight keeps. | <a id="PRIV-96"></a>PRIV-96 |
-| A browser link you choose | releases, one release version, license, support or privacy | Open the page you requested. These links are not usage events. | <a id="PRIV-75"></a>PRIV-75 |
+| A browser link you choose | releases, one release version, license, support, privacy or the Guide | Open the page you requested. These links are not usage events. | <a id="PRIV-75"></a>PRIV-75 |
 
 <a id="PRIV-76"></a>
 
 **PRIV-76** The failure kinds are `RustPanic` for a native panic and `Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `EvalError`, `URIError`, `AggregateError`, `InternalError`, `UnhandledRejection`, `PageError`, `AbortError`, `DataCloneError`, `InvalidStateError`, `NotFoundError`, `NotAllowedError`, `NotSupportedError`, `SecurityError`, `QuotaExceededError`, `NetworkError`, `TimeoutError`, `InvalidCharacterError`, `HierarchyRequestError`, `IndexSizeError` for a page failure. An unrecognized page failure uses `Error`.
 
+<a id="PRIV-107"></a>
+
+**PRIV-107** An error report's page kinds are `Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `EvalError`, `URIError`, `AggregateError`, `InternalError`, `AbortError`, `DataCloneError`, `InvalidStateError`, `NotFoundError`, `NotAllowedError`, `NotSupportedError`, `SecurityError`, `QuotaExceededError`, `NetworkError`, `TimeoutError`, `InvalidCharacterError`, `HierarchyRequestError`, `IndexSizeError`, `CommandRefused`, `Raised`: a thrown error's own name, `CommandRefused` for a command's refusal, and `Raised` for an error the app raised itself. Its native kinds, and the system failure kinds of `io_kind` and the trail, are `NotFound`, `PermissionDenied`, `ConnectionRefused`, `ConnectionReset`, `HostUnreachable`, `NetworkUnreachable`, `ConnectionAborted`, `NotConnected`, `AddrInUse`, `AddrNotAvailable`, `NetworkDown`, `BrokenPipe`, `AlreadyExists`, `WouldBlock`, `NotADirectory`, `IsADirectory`, `DirectoryNotEmpty`, `ReadOnlyFilesystem`, `StaleNetworkFileHandle`, `InvalidInput`, `InvalidData`, `TimedOut`, `WriteZero`, `StorageFull`, `NotSeekable`, `QuotaExceeded`, `FileTooLarge`, `ResourceBusy`, `ExecutableFileBusy`, `Deadlock`, `CrossesDevices`, `TooManyLinks`, `InvalidFilename`, `ArgumentListTooLong`, `Interrupted`, `Unsupported`, `UnexpectedEof`, `OutOfMemory`, `InProgress`, `Other`, `Uncategorized`, and `RustError` for a native failure that is not the system's. Its storage steps are `read`, `list`, `trash`, `create-dir`, `create-temp`, `write-new`, `replace`, `rename-exclusive`, `exchange`, `finish-exchange`, `sync-dir`, `sync-file`. Its commands are the app's own: `app_info`, `capabilities`, `diagnostics_copy`, `diagnostics_review`, `export_format_file`, `feedback_copy`, `feedback_discard`, `feedback_load`, `feedback_save`, `feedback_send`, `folder_access_retry`, `folder_access_state`, `font_face_file`, `fonts_installed`, `formatting_symbols`, `get_last_vault`, `get_settings`, `import_format_file`, `keyboard_inset`, `leaving_settled`, `list_user_formats`, `open_formats_folder`, `open_guide`, `open_license`, `open_privacy`, `open_release_notes`, `open_support`, `opened_facts`, `opened_read`, `opened_read_binary`, `opened_read_package`, `opens_take`, `page_painted`, `print_export`, `quit_heard`, `quit_now`, `quit_settled`, `recovery_list`, `recovery_read`, `recovery_release`, `recovery_remove`, `recovery_write`, `reveal_plays_folder`, `save_export`, `save_user_format`, `set_buffer_state`, `set_last_vault`, `steady_caret`, `store_read`, `store_remove`, `store_write`, `system_accent`, `telemetry_configured`, `telemetry_error`, `telemetry_page_error`, `telemetry_record`, `telemetry_state`, `trash_list`, `trash_put_back`, `trash_user_format`, `tutorials_copy_file`, `tutorials_read`, `tutorials_reserve_copy`, `tutorials_root`, `tutorials_session`, `tutorials_sessions`, `tutorials_trash`, `tutorials_write`, `update_check`, `update_restart`, `update_settings`, `update_state`, `vault_begin_move`, `vault_cloud_root`, `vault_copy_file`, `vault_create_binary`, `vault_default_root`, `vault_documents_root`, `vault_download`, `vault_exists`, `vault_finish_move`, `vault_folder_below`, `vault_folder_facts`, `vault_list`, `vault_mkdir`, `vault_open`, `vault_pick_folder`, `vault_read`, `vault_read_binary`, `vault_read_saved_copy`, `vault_rename`, `vault_reopen_last`, `vault_reveal`, `vault_rollback_move`, `vault_saved_copies`, `vault_trash`, `vault_write`, `versions_list`, `versions_read`, `versions_snapshot`, `watcher_status`.
+
 <a id="PRIV-77"></a>
 
-**PRIV-77** The built-in format values are `dg-modern`, `stage-us-modern`, `stage-uk`, `samuel-french`, `dg-traditional`, `dg-musical`, `sketch-comedy`, and
-`user` for every format you made. The error code values are `E-BOOT`, `E-FOLDER-OPEN`, `E-FOLDER-REFUSED`, `E-FOLDER-ACCESS`, `E-ICLOUD`, `E-PLAY-OPEN`, `E-PLAY-NO-SCRIPT`, `E-PLAY-DETAILS`, `E-PLAY-SETTINGS`, `E-PLAY-TRASH`, `E-IMPORT-OPEN`, `E-SCRIPT-OPEN`, `E-PLAY-MISSING`, `E-PLAY-CREATE`, `E-SAVE`, `E-SAVE-LOCKED`, `E-SAVE-PERMISSION`, `E-SAVE-NOT-ALLOWED`, `E-SAVE-DISK-FULL`, `E-SAVE-READ-ONLY`, `E-SAVE-FOLDER-GONE`, `E-SAVE-UNREACHABLE`, `E-CHANGED-ON-DISK`, `E-VERSIONS`, `E-BINDER`, `E-ACTION-STALE`, `E-VAULT-READ`, `E-VAULT-PERMISSION`, `E-EXPORT-PDF`, `E-EXPORT-FONT`, `E-PRINT`, `E-FORMAT-READ`, `E-FORMAT-IMPORT`, `E-FORMAT-EXPORT`, `E-FORMAT-SAVE`, `E-FORMAT-TRASH`, `E-FORMATS-FOLDER`, `E-REVEAL`, `E-FINDER-OPEN`, `E-UPDATE-RESTART`, `E-WATCH`, `E-PRACTICE`, `E-WORKSPACE`, `E-OTHER`.
+**PRIV-77** The built-in format values are `dg-modern`, `dg-modern-times`, `stage-us-modern`, `stage-uk`, `samuel-french`, `dg-traditional`, `dg-musical`, `sketch-comedy`, and
+`user` for every format you made. The error code values are `E-BOOT`, `E-FOLDER-OPEN`, `E-FOLDER-REFUSED`, `E-FOLDER-ACCESS`, `E-ICLOUD`, `E-PLAY-OPEN`, `E-PLAY-NO-SCRIPT`, `E-PLAY-DETAILS`, `E-PLAY-SETTINGS`, `E-PLAY-TRASH`, `E-IMPORT-OPEN`, `E-SCRIPT-OPEN`, `E-PLAY-MISSING`, `E-PLAY-CREATE`, `E-NAME-TAKEN`, `E-SAVE`, `E-SAVE-LOCKED`, `E-SAVE-PERMISSION`, `E-SAVE-NOT-ALLOWED`, `E-SAVE-DISK-FULL`, `E-SAVE-READ-ONLY`, `E-SAVE-FOLDER-GONE`, `E-SAVE-UNREACHABLE`, `E-CHANGED-ON-DISK`, `E-VERSIONS`, `E-BINDER`, `E-ACTION-STALE`, `E-VAULT-READ`, `E-VAULT-PERMISSION`, `E-EXPORT-PDF`, `E-EXPORT-FONT`, `E-PRINT`, `E-FORMAT-READ`, `E-FORMAT-IMPORT`, `E-FORMAT-EXPORT`, `E-FORMAT-SAVE`, `E-FORMAT-TRASH`, `E-FORMATS-FOLDER`, `E-REVEAL`, `E-FINDER-OPEN`, `E-UPDATE-RESTART`, `E-WATCH`, `E-PRACTICE`, `E-WORKSPACE`, `E-OTHER`.
 
 <a id="PRIV-78"></a>
 
@@ -383,12 +510,13 @@ directly.
 **PRIV-79** Our service runs on Cloudflare, and crash reports are stored with Sentry.
 Both handle this data only on our behalf. Update checks, downloads and usage
 counts are kept only as daily totals, for two years, with no record of any
-single request. Crash reports are kept for 30 days, and our service keeps no
+single request. Crash and error reports are kept for 30 days, and our service keeps no
 copy of them, only a count per day of each answer it gave one (accepted, or why
 refused), with nothing of the report or your copy. On your Mac, PC or iPad, unsent usage counts wait only in memory, for up to
 seven days, and at most 20 crash records wait until they are sent or replaced
-by newer ones. The app also keeps there, and never sends, the day
-it first ran and the last day, week and month it counted itself as in use.
+by newer ones, as do at most 20 error reports. The app also keeps there, and never sends, the day
+it first ran and the last day, week and month it counted itself as in use, and
+for that day a hash of each place an error was reported from.
 
 <a id="PRIV-80"></a>
 
@@ -402,7 +530,7 @@ saved in the draft.
 
 <a id="PRIV-81"></a>
 
-**PRIV-81** Settings > Privacy turns usage and crash reports off immediately and discards
+**PRIV-81** Settings > Privacy turns usage, crash and error reports off immediately and discards
 queued reports. Update checks have their own switch. Feedback remains available
 with both off. Opening or closing Feedback sends nothing.
 

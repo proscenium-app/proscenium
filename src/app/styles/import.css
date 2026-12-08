@@ -15,20 +15,28 @@
   line-height: 1.55;
   max-width: 72ch;
 }
+/* The drop area: one sentence, the one button, the formats under it, all
+   centred on the field surface a drop lands on. */
 .import-desk__choose {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-4);
   padding: var(--s-7);
-  border: 1px dashed var(--rule-strong);
+  border: 1px solid var(--rule);
   border-radius: 6px;
   background: var(--field);
-}
-.import-desk__choose h3 {
-  font-size: var(--t-head);
+  text-align: center;
 }
 .import-desk__choose p {
-  margin: 0 0 16px;
+  margin: 0;
+}
+.import-desk__drop {
+  font-size: var(--t-head);
+  font-weight: 500;
 }
 .import-desk__choose .import-desk__hint {
-  margin: 16px 0 0;
+  max-width: 48ch;
 }
 .import-desk__hint,
 .import-desk__footnote {
@@ -38,25 +46,23 @@
 .import-desk__footnote {
   margin-right: auto;
 }
-.import-desk__batchhint {
-  margin: var(--s-5) 0 var(--s-7);
-  font-size: var(--t-small);
-  color: var(--ink-2);
-}
+/* Another app's export: a label and its pop-up on one line, and that
+   app's steps under it in the secondary voice. */
 .import-desk__guides {
-  padding-top: var(--s-6);
-  border-top: 0.5px solid var(--rule);
+  margin-top: var(--s-6);
 }
 .import-desk__guidechoice {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--s-5);
-  margin: var(--s-5) 0;
+  gap: var(--s-4);
+  color: var(--ink-2);
 }
 .import-desk__guidance {
-  margin: 0;
-  line-height: 1.55;
+  margin: var(--s-3) 0 0;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+  line-height: 1.5;
 }
 .import-desk__error {
   padding: 12px 16px;

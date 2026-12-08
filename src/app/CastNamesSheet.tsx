@@ -139,11 +139,11 @@ export function CastNamesSheet({
       }
     >
       {!found ? (
-        <p className="castview__empty" role="status">
+        <p className="castview__empty castnames__empty" role="status">
           Reading the play’s dictionary…
         </p>
       ) : found.length === 0 ? (
-        <p className="castview__empty" role="status">
+        <p className="castview__empty castnames__empty" role="status">
           Every character name in the stage directions is already in capitals.
         </p>
       ) : (

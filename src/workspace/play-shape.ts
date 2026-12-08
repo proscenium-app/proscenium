@@ -54,3 +54,28 @@ export function startingBinder(script: BinderItem): BinderItem[] {
     })),
   ];
 }
+
+/**
+ * How a blank play begins (docs/app/organizing/workspace-model.md#WORK-109):
+ * in acts and scenes, or as one continuous play, the ten-minute play's shape.
+ */
+export type PlayShape = "acts" | "continuous";
+
+/**
+ * A new script's text under its title page, as the editor saves it, so the
+ * first save changes nothing nobody typed: a scene title in capitals, as
+ * auto-caps sets it the moment anything is typed, and nothing at all for a
+ * continuous play, whose script opens on one empty stage direction (the
+ * editor's line for a script with no words in it). A play in acts and scenes
+ * starts with one act, one scene and a stage direction, so the board has a
+ * card to land on.
+ */
+export function starterBody(shape: PlayShape = "acts"): string {
+  return shape === "continuous" ? "" : "# ACT ONE\n\n## SCENE 1\n\nA bare stage.\n";
+}
+
+/** A new script's whole text: its title page, then its body. */
+export function starterFountain(title: string, shape: PlayShape = "acts"): string {
+  const body = starterBody(shape);
+  return `Title: ${title}\nCredit: a play by\n${body ? `\n${body}` : ""}`;
+}

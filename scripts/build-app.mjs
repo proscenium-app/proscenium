@@ -62,12 +62,14 @@
  * read that number.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { requireDiskFloor } from "./disk-floor.mjs";
 import { holdHostBench } from "./host-bench.mjs";
+import { FILE as NAMES_FILE, macBuild, makeTable } from "./name-table.mjs";
+import { SYMBOLS_ENV } from "./windows/symbols.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -218,6 +220,26 @@ if (SELFTEST) {
   };
   tauriArgs.push("--config", JSON.stringify(overlay));
 }
+// A Mac build's name table, made from its dSYM before it bundles and carried
+// in its Resources, so its frames are named as a writer's copy names them
+// (scripts/name-table.mjs): after every other configuration, so the store's
+// `files: null` above does not drop it, and before Cargo's own arguments.
+const names = WINDOWS
+  ? null
+  : macBuild({
+      targetDir: join(ROOT, "src-tauri/target"),
+      target: UNIVERSAL ? "universal-apple-darwin" : undefined,
+    });
+if (names) {
+  rmSync(names.out, { force: true });
+  const cargo = tauriArgs.indexOf("--");
+  tauriArgs.splice(
+    cargo < 0 ? tauriArgs.length : cargo,
+    0,
+    "--config",
+    JSON.stringify(names.config),
+  );
+}
 // Cargo's own arguments come last.
 if (SANDBOX) tauriArgs.push("--", "--no-default-features");
 
@@ -259,6 +281,10 @@ const env = {
   // CI skips the AppleScript that arranges the DMG window in Finder: on a
   // desktop it opens Finder windows in front of whatever the person is doing.
   CI: process.env.CI ?? "true",
+  // A build names its own frames from the name table it carries, made from its
+  // line tables as the release's is (scripts/name-table.mjs), so smoke's acts
+  // in the real app hold the names a writer's copy reports.
+  ...(WINDOWS ? SYMBOLS_ENV : names.env),
 };
 
 if (SELFTEST && !WINDOWS) {
@@ -320,7 +346,18 @@ if (WINDOWS) {
       `${conf.productName}_${NUMBERED ?? conf.version}_${chip}-setup.exe`,
     );
     console.log(`build-app: ${installer}`);
-  } else console.log(`build-app: ${join(release, "proscenium.exe")}`);
+  } else {
+    // The test build has no installer: its table is made beside it here, as
+    // the release's installer puts one beside the executable it installs.
+    const exe = join(release, "proscenium.exe");
+    await makeTable({
+      kind: "windows",
+      exe,
+      symbols: [join(release, "proscenium.pdb")],
+      out: join(release, NAMES_FILE),
+    });
+    console.log(`build-app: ${exe}, its name table beside it`);
+  }
   process.exit(0);
 }
 

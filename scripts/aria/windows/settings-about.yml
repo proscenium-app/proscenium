@@ -19,6 +19,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "Front Matter" [expanded] [level=1]
     - group "Front Matter":
@@ -89,11 +97,14 @@
     - text: no color
   - text: Notes · never prints
   - textbox "Notes"
-  - text: On stage MARA 1 Comments here 0 in this scene
+  - text: On stage MARA 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
   - button "Show"
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%
@@ -123,17 +134,15 @@
     - heading "Acknowledgments" [level=4]
     - list:
       - listitem: "Courier Prime: the typeface for scripts, by the Courier Prime Project Authors. SIL Open Font License 1.1."
+      - listitem: "Liberation Serif, Sans and Mono: the typefaces for scripts set in Times New Roman, Arial and Courier New, by Google and Red Hat. SIL Open Font License 1.1."
+      - listitem: "Gelasio: the typeface for scripts set in Georgia, by the Gelasio Project Authors. SIL Open Font License 1.1."
+      - listitem: "Carlito: the typeface for scripts set in Calibri, by Łukasz Dziedzic. SIL Open Font License 1.1."
+      - listitem: "Caladea: the typeface for scripts set in Cambria, by Huerta Tipográfica. Apache License 2.0."
       - listitem: "SCOWL: the word list for checking spelling in scripts, by Kevin Atkinson and contributors. The SCOWL license."
       - listitem: "Tauri: the app framework. MIT or Apache 2.0."
       - listitem: "React: the interface. MIT."
       - listitem: "ProseMirror and TipTap: the text editors. MIT."
       - listitem: "pdf-lib: PDF export. MIT."
-    - heading "The Program" [level=4]
-    - paragraph:
-      - text: The house is dark, the ushers are playing cards in the lobby, and the first name in this program has yet to be written.
-      - link "It could be yours"
-      - text: .
-    - paragraph: Proscenium's sponsors on GitHub, by level, as of this version. Only names they chose to make public appear.
     - heading "Diagnostics" [level=4]
     - text: Technical details
     - button "Copy Diagnostics"

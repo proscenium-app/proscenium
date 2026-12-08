@@ -9,15 +9,17 @@
  * writer met: one speaker's three speeches parted by a direction, made one.
  */
 import { describe, expect, it } from "bun:test";
-import { getSchema } from "@tiptap/core";
+import { type CommandProps, getSchema } from "@tiptap/core";
 import { deleteSelection, joinBackward, joinForward } from "@tiptap/pm/commands";
 import { history, undo } from "@tiptap/pm/history";
 import { type Command, EditorState, TextSelection } from "@tiptap/pm/state";
 import { parse, serialize, type Doc } from "../fountain";
 import { fromEditorDoc, toEditorDoc } from "./bridge";
+import { chooseElement, openParenthetical } from "./parentheticals";
 import { playExtensions } from "./schema";
 import { cueStop, speechCuesPlugin } from "./speech-cues";
 import {
+  emptyParagraphLine,
   joinToSpeechTr,
   paragraphBreakTr,
   readsAsSpeech,
@@ -271,6 +273,119 @@ describe("Enter inside a speech starts a paragraph of it", () => {
 
   it("outside a speech leaves Enter its own", () => {
     expect(paragraphBreakTr(caret(opened(SPEECH), 2, 3))).toBeNull();
+  });
+});
+
+/** docs/app/writing/editor-ux.md#EDIT-218, docs/app/writing/editor-ux.md#EDIT-226 */
+describe("the empty line of a paragraph break is where the next element goes", () => {
+  const SPEECH = "ROSALIND\nThe ferry left without us. Nobody waved.\n\nShe sits.\n";
+  const FIRST = "The ferry left without us.";
+
+  /** Enter in the speech's words, after its first sentence. */
+  const entered = (): EditorState => {
+    const state = caret(opened(SPEECH), 1, FIRST.length);
+    return state.apply(paragraphBreakTr(state)!);
+  };
+
+  const at = (state: EditorState, pos: number): EditorState =>
+    state.apply(state.tr.setSelection(TextSelection.create(state.doc, pos)));
+
+  /** A choice from the element menu, as the editor runs it. */
+  function choose(state: EditorState, name: string): EditorState {
+    const tr = state.tr;
+    const props = {
+      tr,
+      dispatch: () => {},
+      commands: {
+        setNode: (n: string) => {
+          tr.setBlockType(tr.selection.from, tr.selection.to, schema.nodes[n]);
+          return true;
+        },
+      },
+    } as unknown as CommandProps;
+    chooseElement(name)(props);
+    return state.apply(tr);
+  }
+
+  /** A `(` typed at the caret, as the `(` rule asks it. */
+  function bracket(state: EditorState): EditorState {
+    const tr = state.tr;
+    expect(openParenthetical(tr, state.selection.from)).toBe(true);
+    return state.apply(tr);
+  }
+
+  const BETWEEN: Line[] = [
+    ["character", "ROSALIND"],
+    ["dialogue", FIRST],
+    ["parenthetical", ""],
+    ["dialogue", "Nobody waved."],
+    ["action", "She sits."],
+  ];
+
+  it("a second Enter stands on the empty line: from the words the first left the caret at, or on it", () => {
+    const state = entered();
+    const empty = state.selection.from - 1;
+    expect(emptyParagraphLine(state)).toBe(empty);
+    expect(emptyParagraphLine(at(state, empty))).toBe(empty);
+    // Enter at the end of a paragraph leaves the caret on the empty line it makes.
+    const end = caret(opened("ROSALIND\nOne.\n  \nTwo.\n"), 1, "One.".length);
+    const onIt = end.apply(paragraphBreakTr(end)!);
+    expect(emptyParagraphLine(onIt)).toBe(onIt.selection.from);
+  });
+
+  it("anywhere else Enter keeps its meaning", () => {
+    const speech = opened(SPEECH);
+    expect(emptyParagraphLine(caret(speech, 1, FIRST.length))).toBeNull();
+    expect(emptyParagraphLine(caret(speech, 1, "start"))).toBeNull();
+    expect(emptyParagraphLine(caret(speech, 1, "end"))).toBeNull();
+    expect(emptyParagraphLine(caret(speech, 2, "start"))).toBeNull();
+    // The start of a line Shift+Enter made, one break above it: a paragraph break there.
+    const soft = opened("ROSALIND\nOne.\nTwo.\n");
+    expect(lines(soft)[1]).toEqual(["dialogue", "One.\nTwo."]);
+    const line = startOf(soft, 1) + 1 + "One.".length + 1;
+    expect(emptyParagraphLine(at(soft, line))).toBeNull();
+    // A selection.
+    const state = entered();
+    const from = state.selection.from;
+    expect(
+      emptyParagraphLine(
+        state.apply(state.tr.setSelection(TextSelection.create(state.doc, from - 1, from))),
+      ),
+    ).toBeNull();
+  });
+
+  it("( where the first Enter left the caret: an empty parenthetical between, no empty line left", () => {
+    const state = bracket(entered());
+    expect(lines(state)).toEqual(BETWEEN);
+    expect(state.selection.$from.parent.type.name).toBe("parenthetical");
+    const typed = state.apply(state.tr.insertText("beat"));
+    expect(saved(typed)).toContain(`ROSALIND\n${FIRST}\n(beat)\nNobody waved.\n`);
+    expect(saved(typed)).not.toContain(`\n${SP}\n`);
+    expect(reopened(typed)).toEqual(lines(typed));
+  });
+
+  it("( on the empty line itself: that line is the parenthetical, both its breaks gone", () => {
+    const state = entered();
+    expect(lines(bracket(at(state, state.selection.from - 1)))).toEqual(BETWEEN);
+  });
+
+  it("Parenthetical from the menu on it is the same, and Action a stage direction between", () => {
+    const state = entered();
+    const empty = emptyParagraphLine(state)!;
+    const parenthetical = choose(at(state, empty), "parenthetical");
+    expect(lines(parenthetical)).toEqual(BETWEEN);
+    expect(parenthetical.selection.$from.parent.type.name).toBe("parenthetical");
+    const action = choose(at(state, empty), "action");
+    // The speech under it gets its cue again (docs/app/writing/editor-ux.md#EDIT-193).
+    expect(lines(action)).toEqual([
+      ["character", "ROSALIND"],
+      ["dialogue", FIRST],
+      ["action", ""],
+      ["character", "ROSALIND"],
+      ["dialogue", "Nobody waved."],
+      ["action", "She sits."],
+    ]);
+    expect(action.selection.$from.parent.type.name).toBe("action");
   });
 });
 

@@ -1,0 +1,92 @@
+- banner
+  - button "Hide the binder" [pressed]
+  - button "All Plays"
+  - button "Untitled 7" [haspopup]
+  - tablist "What this pane shows"
+    - tab "Script"
+    - tab "Board"
+    - tab "Outline"
+    - tab "Cast"
+    - tab "Changes"
+  - button "Open another surface in this pane"
+  - button "Help & Tutorials"
+  - button "Feedback"
+  - button "Split side by side"
+  - button "Hide the inspector" [pressed]
+- navigation "Binder"
+  - sectionheader
+    - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags"
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
+  - tree "Binder items"
+    - treeitem "The Weight of Water" [level=1]
+    - treeitem "Characters" [level=1] [expanded]
+    - treeitem "Mara" [level=2]
+    - treeitem "Jonah" [level=2]
+    - treeitem "Research" [level=1] [expanded]
+    - treeitem "1953 North Sea Flood" [level=2]
+    - treeitem "Untitled" [level=2]
+    - treeitem "Untitled 2" [level=2]
+    - treeitem "Untitled 3" [level=2]
+    - treeitem "Untitled 4" [level=2]
+    - treeitem "Untitled 5" [level=2]
+    - treeitem "Untitled 6" [level=2]
+    - treeitem "Untitled 7 Rename “Untitled 7” Actions for “Untitled 7”" [level=2] [selected]
+      - button "Rename “Untitled 7”"
+      - button "Actions for “Untitled 7”"
+    - treeitem "Notes" [level=1] [expanded]
+    - treeitem "Structure" [level=2]
+    - treeitem "Loglines" [level=1] [expanded]
+    - treeitem "Logline" [level=2]
+  - sectionfooter
+    - button "New" [haspopup]
+- separator "Resize the binder"
+- main "Play"
+  - group "Open in this pane"
+    - listitem "Untitled 7"
+      - button "Untitled 7" [current=true]
+      - button "Close Untitled 7"
+  - button "Add a surface to this pane" [haspopup]
+  - sectionheader
+    - textbox "File name"
+    - button "Edit Tags"
+    - status [live=polite]
+    - button "Source"
+  - toolbar "Formatting"
+    - button "Paragraph style: Body Text" [haspopup]
+    - button "Bold"
+    - button "Italic"
+    - button "Underline"
+    - button "Inline code"
+    - button "Link"
+    - button "Bulleted list"
+    - button "Numbered list"
+    - button "Checklist" [pressed]
+    - button "Insert table"
+    - button "Insert divider"
+  - textbox
+- separator "Resize the inspector"
+- complementary "Inspector"
+  - tablist "Inspector"
+    - tab "Sheet" [selected]
+    - tab "Comments"
+  - button "Open as a pane"
+  - generic
+  - heading "Untitled 7" [level=2]
+  - generic
+  - paragraph
+- contentinfo
+  - button "<plays folder>/The Weight of Water"
+  - button "Running time: about 1 minute"
+  - button "Zoom out"
+  - button "Zoom: 100%" [haspopup]
+  - button "Zoom in"
+- status [live=polite]
+- alert [live=assertive]

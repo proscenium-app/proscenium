@@ -183,6 +183,8 @@ closed_ids! {
         Characters => "characters",
         Files => "files",
         Export => "export",
+        SubmissionFormat => "submission-format",
+        SendOut => "send-out",
     }
 }
 
@@ -216,6 +218,14 @@ closed_ids! {
         ExportRange => "export-range",
         ExportOpening => "export-opening",
         ExportPreview => "export-preview",
+        TheatreFormat => "theatre-format",
+        FormatEditor => "format-editor",
+        FormatCopy => "format-copy",
+        TitleAuthor => "title-author",
+        Anonymous => "anonymous",
+        AnonymousCheck => "anonymous-check",
+        ExportType => "export-type",
+        ExportName => "export-name",
     }
 }
 
@@ -234,6 +244,7 @@ closed_ids! {
 /// lists together). Only these ids are ever sent.
 pub const BUILT_IN_FORMATS: &[&str] = &[
     "dg-modern",
+    "dg-modern-times",
     "stage-us-modern",
     "stage-uk",
     "samuel-french",
@@ -374,6 +385,7 @@ error_codes! {
     ScriptOpen => "E-SCRIPT-OPEN": "A script in an open play could not be read.",
     PlayMissing => "E-PLAY-MISSING": "A play is not in the Plays folder any more.",
     PlayCreate => "E-PLAY-CREATE": "A new play could not be made.",
+    NameTaken => "E-NAME-TAKEN": "A play or file was not made: one of that name is already there.",
     Save => "E-SAVE": "Words could not be saved.",
     SaveLocked => "E-SAVE-LOCKED": "Words could not be saved: the file, or its folder, is locked in Finder.",
     SavePermission => "E-SAVE-PERMISSION": "Words could not be saved: the Mac's user may not change the folder.",

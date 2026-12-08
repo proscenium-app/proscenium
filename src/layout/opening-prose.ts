@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Habiby LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { placeOf, toDoc, type Node } from "../markdown/doc";
-import type { Place } from "../markdown/page-fields";
+import { boxOf, placeOf, toDoc, type Node } from "../markdown/doc";
+import type { BoxSettings, Place } from "../markdown/page-fields";
 import type { ElementAlign } from "../format/spec";
 import type { StyleRun } from "./engine";
 
@@ -22,12 +22,18 @@ export interface OpeningParagraph {
   block: number;
   /** Where the writer put it on its page (docs/app/formatting/formats-and-layout.md#FMT-182). */
   place?: Place;
+  /**
+   * The text box it stands in (docs/app/formatting/formats-and-layout.md#FMT-216),
+   * and whether it is the box's first paragraph: the box's place is that one's.
+   */
+  box?: { settings: BoxSettings; first: boolean };
 }
 
 /** The prose editor's marks enter the same measured line layout as every script. */
 export function openingParagraphs(markdown: string): OpeningParagraph[] {
   const paragraphs: OpeningParagraph[] = [];
   let top = 0;
+  let box: OpeningParagraph["box"];
   function block(node: Node, prefix = "") {
     if (["paragraph", "heading", "codeBlock"].includes(node.type)) {
       let text = prefix;
@@ -42,13 +48,13 @@ export function openingParagraphs(markdown: string): OpeningParagraph[] {
             end: text.length,
             bold: !!n.marks?.some((m) => m.type === "bold"),
             italic: !!n.marks?.some((m) => m.type === "italic"),
-            underline: false,
+            underline: !!n.marks?.some((m) => m.type === "underline"),
           });
         } else n.content?.forEach(inline);
       };
       node.content?.forEach(inline);
       const align = node.attrs?.textAlign;
-      const place = placeOf(node);
+      const place = box ? undefined : placeOf(node);
       paragraphs.push({
         text,
         heading: node.type === "heading",
@@ -57,7 +63,15 @@ export function openingParagraphs(markdown: string): OpeningParagraph[] {
         align: align === "center" || align === "right" ? align : "left",
         block: top,
         ...(place ? { place } : {}),
+        ...(box ? { box } : {}),
       });
+    } else if (node.type === "textBox") {
+      const settings = boxOf(node);
+      node.content?.forEach((child, j) => {
+        box = { settings, first: !j };
+        block(child);
+      });
+      box = undefined;
     } else if (node.type === "bulletList" || node.type === "orderedList") {
       node.content?.forEach((item, i) =>
         item.content?.forEach((child, j) =>
@@ -69,7 +83,8 @@ export function openingParagraphs(markdown: string): OpeningParagraph[] {
       );
     } else if (node.type !== "managedMarker") node.content?.forEach((child) => block(child));
   }
-  toDoc(markdown).content?.forEach((node, i) => {
+  // A page prints a box as the words it is (doc.ts `checklists`).
+  toDoc(markdown, { checklists: false, boxes: true }).content?.forEach((node, i) => {
     top = i;
     block(node);
   });

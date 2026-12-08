@@ -93,6 +93,7 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { holdHostBench } from "./host-bench.mjs";
+import { macBuild } from "./name-table.mjs";
 import {
   KEYCHAIN,
   PROFILE,
@@ -612,6 +613,11 @@ function build(material) {
   ];
   if (material.overlay) tauriArgs.push("--config", JSON.stringify(material.overlay));
   if (TRACK) tauriArgs.push("--config", JSON.stringify(trackOverlay()));
+  // The name table, made from the build's dSYM before it bundles and signs,
+  // and carried in its Resources (scripts/name-table.mjs).
+  const names = macBuild({ targetDir: join(ROOT, "src-tauri/target"), target: RUST_TARGET });
+  rmSync(names.out, { force: true });
+  tauriArgs.push("--config", JSON.stringify(names.config));
   // Only what this build means to hand over: signing variables inherited from
   // the shell never reach it.
   const env = Object.fromEntries(
@@ -625,7 +631,7 @@ function build(material) {
   // AppleScript's file first (`mktemp -t createdmg.tmp.…`) and removes it only
   // after running it. `TMPDIR` cannot move it: macOS's `mktemp -t` asks the
   // system for the user's temp folder and reads `TMPDIR` only without one.
-  Object.assign(env, material.env, { CI: "true" });
+  Object.assign(env, material.env, names.env, { CI: "true" });
   step(`tauri ${tauriArgs.join(" ")}`);
   searchable(() => run(join(ROOT, "node_modules/.bin/tauri"), tauriArgs, { env }));
 }

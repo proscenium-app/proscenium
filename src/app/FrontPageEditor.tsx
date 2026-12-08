@@ -13,6 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
 import { Button, ChevronDownIcon, IconButton, Menu, TrashIcon, announce, useMenu } from "../ui";
 import { moveToTrash } from "../ui/system-words";
@@ -30,13 +31,31 @@ import {
 } from "../markdown/page-file-nodes";
 import {
   FIELD_LABEL,
+  castHelp,
+  isFieldName,
   readFieldOptions,
   writeFieldOptions,
   type FieldName,
 } from "../markdown/page-fields";
+import { startLine, type OpeningLine } from "../markdown/page-opening";
 import { toDoc, toMarkdown, type Node as DocNode } from "../markdown/doc";
+import {
+  MIN_BOX_CELLS,
+  TEXT_BOX,
+  boxAt,
+  boxWidth,
+  deleteBox,
+  fitBoxToWords,
+  resizeBox,
+  selectBox,
+  sheetCells,
+  toggleBoxBorder,
+  unwrapBox,
+  widthSaid,
+} from "../markdown/text-box";
 import type { Field, MoveStep, MoveTo, Moved, PageSpot, PageSpots } from "../layout";
 import { DETAIL_HELP, DETAIL_OF, type Detail } from "./play-details";
+import { swallowed } from "../diagnostics/report";
 
 /** The element that scrolls `el`: the nearest that can, or the document. */
 function scrollerOf(el: HTMLElement): HTMLElement | null {
@@ -93,15 +112,19 @@ function helpFor(name: FieldName): string {
  * one. It stands beside the field, on the field's first line, where a title
  * page's short lines leave the paper clear; under it where there is no room
  * beside (above, at the foot of the window); and is not drawn while the field
- * is under the bar at the top of the script.
+ * is under the bar at the top of the script. Asked to stand under, it starts
+ * where the field starts.
  */
 function FieldNote({
   at,
   bar,
+  under = false,
   children,
 }: {
   at: HTMLElement;
   bar: HTMLElement | null;
+  /** Under the field even where there is room beside it, from the field's start: it reads on from what it is under. */
+  under?: boolean;
   children: string;
 }) {
   const note = useRef<HTMLDivElement | null>(null);
@@ -123,13 +146,14 @@ function FieldNote({
       const first = at.getClientRects()[0] ?? field;
       let top: number;
       let left: number;
-      if (field.right + 2 * GAP + width <= edge) {
+      if (!under && field.right + 2 * GAP + width <= edge) {
         left = field.right + 2 * GAP;
         top = first.top + (first.height - height) / 2;
       } else {
-        const under = field.bottom + GAP;
-        top = under + height > window.innerHeight - EDGE ? field.top - GAP - height : under;
-        left = Math.max(EDGE, Math.min(edge - width, field.left + field.width / 2 - width / 2));
+        const below = field.bottom + GAP;
+        top = below + height > window.innerHeight - EDGE ? field.top - GAP - height : below;
+        const from = under ? field.left : field.left + field.width / 2 - width / 2;
+        left = Math.max(EDGE, Math.min(edge - width, from));
       }
       setPlace((was) => (was && was.top === top && was.left === left ? was : { top, left }));
     };
@@ -142,7 +166,7 @@ function FieldNote({
       window.removeEventListener("resize", put);
       at.removeEventListener("input", put);
     };
-  }, [at, bar]);
+  }, [at, bar, under]);
   return createPortal(
     <div
       ref={note}
@@ -172,6 +196,8 @@ export interface SheetSetting {
   heading: string;
   body: string;
   titleStyle: string;
+  /** The inches a cell of the format's type takes: a text box's width is said in them. */
+  cellIn?: number;
 }
 
 const weightOf = (style: string) => (style === "bold" || style === "bold-italic" ? "700" : "400");
@@ -206,6 +232,27 @@ const STEPS: readonly { step: MoveStep; label: string; arrow: string; key: strin
  */
 const moveChord = (arrow: string) => (keyStyle() === "pc" ? keys(`⌥⇧${arrow}`) : `⌃⌘${arrow}`);
 
+/**
+ * The chord that makes a text box a cell narrower or wider
+ * (docs/app/formatting/formats-and-layout.md#FMT-216): ⌃⌘ and a bracket, as
+ * the arrows move it; on a PC Alt+Shift and a bracket.
+ */
+const widthChord = (bracket: "[" | "]") =>
+  keyStyle() === "pc" ? keys(`⌥⇧${bracket}`) : `⌃⌘${bracket}`;
+
+/** The text box the caret is in, or that is selected: its settings, and where its button and handles stand. */
+interface BoxAtCaret {
+  pos: number;
+  width: number;
+  cells: number;
+  border: boolean;
+  selected: boolean;
+  top: number;
+  left: number;
+  right: number;
+  height: number;
+}
+
 /** Where a moved block now stands, as it is said. */
 const placeSaid = (moved: Moved) =>
   `Moved to row ${Math.floor(moved.row + 0.01) + 1}, cell ${Math.round(moved.cell) + 1}.`;
@@ -228,14 +275,27 @@ type ComponentName = "contents" | "cast";
 const isComponent = (name: unknown): name is ComponentName =>
   name === "contents" || name === "cast";
 
-/** The component the caret has selected, and where its button stands. */
+/**
+ * The component the caret has selected, and where its buttons stand: under
+ * it, from its start, where they are on the paper the writer sees however
+ * wide the component's lines run and however narrow the pane.
+ */
 interface ComponentAt {
   name: ComponentName;
   pos: number;
   options: string;
   top: number;
   left: number;
+  /** The component as drawn: what the caption under it follows. */
+  dom: HTMLElement;
 }
+
+/**
+ * Where the editor puts the caret as it opens: at the start of a paragraph
+ * that was pressed, or where a writer starts on the page when none was
+ * (src/markdown/page-opening.ts). A new object asks again.
+ */
+export type PageFocus = { paragraph: number } | { line: OpeningLine };
 
 /** The play's details, as a field of the page writes them. */
 export interface DetailsAccess {
@@ -272,8 +332,8 @@ export function FrontPageEditor({
   value: string;
   onChange: (text: string) => void;
   label: string;
-  /** Put the caret at the start of this top-level paragraph; a new object asks again. */
-  focusAt?: { paragraph: number } | null;
+  /** Where to put the caret as the editor opens; a new object asks again. */
+  focusAt?: PageFocus | null;
   /** Where the formatting bar stands, when not over the text: the top of the script, for a page edited there. */
   barHost?: HTMLElement | null;
   /** A page file's fields and the facts they show (docs/app/formatting/formats-and-layout.md#FMT-169). */
@@ -348,6 +408,8 @@ export function FrontPageEditor({
   /** The component selected: its settings are a press away, beside it. */
   const [component, setComponent] = useState<ComponentAt | null>(null);
   const componentBtn = useRef<HTMLButtonElement | null>(null);
+  /** The selected component's buttons, which the line saying what Turn into Text does stands under. */
+  const [componentTools, setComponentTools] = useState<HTMLDivElement | null>(null);
   const componentMenu = useMenu();
   useEffect(() => {
     if (!editor || editor.isDestroyed || !editable) return;
@@ -367,8 +429,9 @@ export function FrontPageEditor({
         name: node.attrs.name,
         pos: selection.from,
         options: typeof node.attrs.options === "string" ? node.attrs.options : "",
-        top: at.top - from.top,
-        left: at.right - from.left,
+        top: at.bottom - from.top,
+        left: at.left - from.left,
+        dom,
       });
     };
     editor.on("selectionUpdate", read);
@@ -390,6 +453,8 @@ export function FrontPageEditor({
     view.dispatch(tr);
     view.focus();
   };
+  /** The names the cast shows on this page. */
+  const castNames = () => (fields?.cast ?? "").split("\n").filter((name) => name.trim());
   /**
    * The cast as words of the page: each name a line of its own, in bold as a
    * list of characters is set, to be written on from here. It no longer
@@ -398,7 +463,7 @@ export function FrontPageEditor({
   const castIntoText = () => {
     if (!editor || editor.isDestroyed || !component) return;
     const { state, view } = editor;
-    const names = (fields?.cast ?? "").split("\n").filter((name) => name.trim());
+    const names = castNames();
     const $at = state.doc.resolve(component.pos);
     const para = state.schema.nodes.paragraph;
     const bold = state.schema.marks.bold;
@@ -426,6 +491,132 @@ export function FrontPageEditor({
     );
   };
 
+  /** The text box the caret is in: its settings are a press away, past its first line. */
+  const [boxed, setBoxed] = useState<BoxAtCaret | null>(null);
+  const boxBtn = useRef<HTMLButtonElement | null>(null);
+  const boxMenu = useMenu();
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const read = () => {
+      const at = boxAt(editor.state);
+      const host = box.current;
+      const dom = at ? editor.view.nodeDOM(at.pos) : null;
+      if (!at || !host || !(dom instanceof HTMLElement)) {
+        setBoxed(null);
+        return;
+      }
+      const cells = sheetCells(editor.view);
+      const rect = dom.getBoundingClientRect();
+      const from = host.getBoundingClientRect();
+      const next: BoxAtCaret = {
+        pos: at.pos,
+        width: boxWidth(at.node, cells),
+        cells,
+        border: at.node.attrs.boxBorder === true,
+        selected: editor.state.selection instanceof NodeSelection,
+        top: rect.top - from.top,
+        left: rect.left - from.left,
+        right: rect.right - from.left,
+        height: rect.height,
+      };
+      // A keystroke in the box that moved nothing renders nothing.
+      setBoxed((was) =>
+        was && (Object.keys(next) as (keyof BoxAtCaret)[]).every((k) => was[k] === next[k])
+          ? was
+          : next,
+      );
+    };
+    read();
+    editor.on("selectionUpdate", read);
+    editor.on("update", read);
+    return () => {
+      editor.off("selectionUpdate", read);
+      editor.off("update", read);
+    };
+  }, [editor]);
+  const cellIn = sheet?.cellIn ?? 0.1;
+  const sayWidth = (cells: number) => announce(`Width ${widthSaid(cells, cellIn).spoken}`);
+  /** Narrower or Wider by a cell, as the menu and the keys say it. */
+  const resize = (by: number) => {
+    if (!editor || editor.isDestroyed) return;
+    const now = resizeBox(editor, by, sheetCells(editor.view));
+    if (now === null)
+      announce(by < 0 ? "The box is as narrow as a box goes." : "The box is as wide as the page.");
+    else sayWidth(now);
+  };
+  /** A box's side, dragged: the width a cell at a time, the words wrapping as it goes; one step to undo. */
+  const sizing = useRef<{
+    side: "left" | "right";
+    pos: number;
+    x: number;
+    cell: number;
+    width: number;
+    at: number;
+    cells: number;
+    attrs: Record<string, unknown>;
+    last: string;
+  } | null>(null);
+  const onSideDown = (side: "left" | "right") => (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!editor || editor.isDestroyed || !boxed || event.button > 0) return;
+    const node = editor.state.doc.nodeAt(boxed.pos);
+    if (node?.type.name !== TEXT_BOX) return;
+    event.preventDefault();
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch (caught) {
+      swallowed(caught);
+    }
+    const width = boxWidth(node, boxed.cells);
+    const at = typeof node.attrs.placeCell === "number" ? node.attrs.placeCell : 0;
+    sizing.current = {
+      side,
+      pos: boxed.pos,
+      x: event.clientX,
+      cell: (boxed.right - boxed.left) / width || 1,
+      width,
+      at: Math.max(0, Math.min(at, boxed.cells - width)),
+      cells: boxed.cells,
+      attrs: { ...node.attrs },
+      last: "",
+    };
+  };
+  /** The box's width and cell for the pointer's place, written to the page or, at the end, kept. */
+  const sizeTo = (event: ReactPointerEvent<HTMLDivElement>, keep: boolean) => {
+    const held = sizing.current;
+    if (!held || !editor || editor.isDestroyed) return;
+    const by = Math.round((event.clientX - held.x) / held.cell);
+    let width = held.width;
+    let at = held.at;
+    if (held.side === "right")
+      width = Math.max(MIN_BOX_CELLS, Math.min(held.cells - at, held.width + by));
+    else {
+      at = Math.max(0, Math.min(held.at + held.width - MIN_BOX_CELLS, held.at + by));
+      width = held.width + held.at - at;
+    }
+    const asked = `${width}:${at}`;
+    if (!keep && asked === held.last) return;
+    held.last = asked;
+    const attrs = {
+      ...held.attrs,
+      boxWidth: width,
+      placeCell: at > 0 ? at : null,
+    };
+    const { state, view } = editor;
+    // Each step shows; only the last is the writer's, so it alone is undone.
+    const tr = state.tr.setNodeMarkup(held.pos, undefined, keep ? held.attrs : attrs);
+    tr.setMeta("addToHistory", false);
+    view.dispatch(tr);
+    if (!keep) return;
+    sizing.current = null;
+    if (width === held.width && at === held.at) {
+      // A press on its side that never moved: the box, selected whole, as Esc does.
+      if (selectBox(editor)) announce("Text box selected.");
+      return;
+    }
+    view.dispatch(closeHistory(editor.state.tr.setNodeMarkup(held.pos, undefined, attrs)));
+    sayWidth(width);
+  };
+
   /** The page's words as the editor holds them, as its file would have them. */
   const bodyNow = useCallback(
     () =>
@@ -444,7 +635,8 @@ export function FrontPageEditor({
       if (!el) return state.selection.$from.index(0);
       try {
         return state.doc.resolve(view.posAtDOM(el, 0)).index(0);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return null;
       }
     },
@@ -471,12 +663,16 @@ export function FrontPageEditor({
     },
     [editor, editable],
   );
-  /** Whether the block at `index` is one that moves: a paragraph or a heading. */
+  /** Whether the block at `index` is one that moves: a paragraph, a heading or a text box. */
   const moves = useCallback(
     (index: number | null): index is number => {
       if (index === null || !editor || editor.isDestroyed) return false;
       const node = index < editor.state.doc.childCount ? editor.state.doc.child(index) : null;
-      return node?.type.name === "paragraph" || node?.type.name === "heading";
+      return (
+        node?.type.name === "paragraph" ||
+        node?.type.name === "heading" ||
+        node?.type.name === TEXT_BOX
+      );
     },
     [editor],
   );
@@ -505,7 +701,9 @@ export function FrontPageEditor({
       const words = range.getBoundingClientRect();
       const block = el.getBoundingClientRect();
       const from = host.getBoundingClientRect();
-      const left = (words.width ? words.left : block.left) - from.left;
+      // A text box is moved by its edge, not its words.
+      const boxed = editor.state.doc.child(index).type.name === TEXT_BOX;
+      const left = (words.width && !boxed ? words.left : block.left) - from.left;
       return { index, top: block.top - from.top, left };
     },
     [editor, moves],
@@ -532,16 +730,17 @@ export function FrontPageEditor({
     const { view } = editor;
     let best: { index: number; apart: number } | null = null;
     let index = 0;
-    view.state.doc.forEach((_node, pos) => {
+    view.state.doc.forEach((node, pos) => {
       const el = view.nodeDOM(pos);
       if (el instanceof HTMLElement && moves(index)) {
         const rows = el.getBoundingClientRect();
         if (event.clientY >= rows.top && event.clientY < rows.bottom) {
-          // By its words, not its box: a line at the left is as wide as the sheet.
+          // By its words, not its box: a line at the left is as wide as the
+          // sheet. A text box by its box, which is its own.
           const range = document.createRange();
           range.selectNodeContents(el);
           const words = range.getBoundingClientRect();
-          const r = words.width ? words : rows;
+          const r = words.width && node.type.name !== TEXT_BOX ? words : rows;
           const apart =
             event.clientX < r.left
               ? r.left - event.clientX
@@ -575,7 +774,8 @@ export function FrontPageEditor({
     // device's own cannot be held, and its events come to the handle anyway.
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       // Not a pointer the system knows.
     }
     // A cell is the advance of the page's own type, measured beside the
@@ -635,11 +835,23 @@ export function FrontPageEditor({
     if (!editor || editor.isDestroyed || !focusAt) return;
     const { state, view } = editor;
     const doc = state.doc;
-    const index = Math.max(0, Math.min(focusAt.paragraph, doc.childCount - 1));
-    let pos = 0;
-    for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
-    const selection = Selection.near(doc.resolve(Math.min(pos + 1, doc.content.size)));
-    view.dispatch(state.tr.setSelection(selection).scrollIntoView());
+    let index: number;
+    if ("line" in focusAt) {
+      // No line of the page pressed: where a writer starts on it, a line of
+      // their own after what it holds, made for them and written only once
+      // they type on it (docs/app/formatting/formats-and-layout.md#FMT-177).
+      index = startLine(
+        view,
+        focusAt.line,
+        editable ? (name) => isFieldName(name) && write.writes(name) : undefined,
+      );
+    } else {
+      index = Math.max(0, Math.min(focusAt.paragraph, doc.childCount - 1));
+      let pos = 0;
+      for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
+      const selection = Selection.near(doc.resolve(Math.min(pos + 1, doc.content.size)));
+      view.dispatch(state.tr.setSelection(selection).scrollIntoView());
+    }
     // Taken as a press's focus is (docs/app/writing/editor-ux.md#EDIT-211):
     // ProseMirror looks at the page 20 ms after a focus and writes its own
     // caret over any it has not read yet, so a key pressed in that moment
@@ -647,9 +859,12 @@ export function FrontPageEditor({
     const now = Date.now();
     takeFocusFromPress(view as unknown as PressFocusView, now, now);
     view.focus();
-    // Opened at its top, the page shows the top of its sheet too.
+    // Opened at its top, or opened whole, the page shows the top of its sheet
+    // too: what is written over the line the writer starts on.
     const caret = view.coordsAtPos(view.state.selection.head).top;
-    const head = index === 0 ? box.current?.parentElement?.getBoundingClientRect().top : undefined;
+    const whole = "line" in focusAt && focusAt.line === "first";
+    const head =
+      index === 0 || whole ? box.current?.parentElement?.getBoundingClientRect().top : undefined;
     reveal(caret, head, barHost, view.dom as HTMLElement);
     if (!editable) return;
     // The field the writer pressed on the sheet takes the caret with the page.
@@ -680,6 +895,31 @@ export function FrontPageEditor({
       endDrag(false);
       return;
     }
+    // Esc in a text box selects it, and Return on it selected opens its
+    // settings (docs/app/formatting/formats-and-layout.md#FMT-216).
+    if (
+      event.key === "Escape" &&
+      !boxed?.selected &&
+      !fieldTextOf(event.target) &&
+      selectBox(editor)
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      announce("Text box selected.");
+      return;
+    }
+    if (
+      boxed?.selected &&
+      event.key === "Enter" &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      boxMenu.openFrom(boxBtn.current);
+      return;
+    }
     // Return on a component opens what can be set on it: left to the page,
     // Return would write a new line over the component.
     if (component && event.key === "Enter" && !event.metaKey && !event.ctrlKey && !event.altKey) {
@@ -697,6 +937,14 @@ export function FrontPageEditor({
       event.preventDefault();
       event.stopPropagation();
       moveBy(step, event.target);
+      return;
+    }
+    // The same chord and a bracket: the text box a cell narrower or wider.
+    const bracket = event.code === "BracketLeft" ? -1 : event.code === "BracketRight" ? 1 : 0;
+    if (bracket && moving && boxed) {
+      event.preventDefault();
+      event.stopPropagation();
+      resize(bracket);
       return;
     }
     // A key in a field's own words is the field's.
@@ -760,7 +1008,7 @@ export function FrontPageEditor({
       )}
       {onChangeTemplate && <Button onClick={onChangeTemplate}>Change Template…</Button>}
       {onDone && (
-        <Button treatment="primary" onClick={onDone}>
+        <Button treatment="primary" onClick={onDone} data-tutorial="page-done">
           Done
         </Button>
       )}
@@ -787,20 +1035,48 @@ export function FrontPageEditor({
       )}
       {component && (
         <>
-          <button
-            ref={componentBtn}
-            type="button"
-            className="pagecomponent-btn"
+          <div
+            ref={setComponentTools}
+            className="pagecomponent-tools"
             style={{ top: component.top, left: component.left }}
-            aria-label={`${FIELD_LABEL[component.name]} settings`}
-            title={`${FIELD_LABEL[component.name]} settings`}
-            aria-haspopup="menu"
-            aria-expanded={componentMenu.open}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => componentMenu.openFrom(componentBtn.current)}
           >
-            <ChevronDownIcon size={10} />
-          </button>
+            <button
+              ref={componentBtn}
+              type="button"
+              className="pagecomponent-btn"
+              aria-label={`${FIELD_LABEL[component.name]} settings`}
+              title={`${FIELD_LABEL[component.name]} settings`}
+              aria-haspopup="menu"
+              aria-expanded={componentMenu.open}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => componentMenu.openFrom(componentBtn.current)}
+            >
+              <ChevronDownIcon size={10} />
+            </button>
+            {/* The way to words beside each name, in sight on the list and
+                not only in its settings
+                (docs/app/formatting/formats-and-layout.md#FMT-184). */}
+            {component.name === "cast" && (
+              <Button
+                className="pagecomponent-text"
+                aria-description={castHelp(castNames().length)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={castIntoText}
+              >
+                Turn into Text
+              </Button>
+            )}
+          </div>
+          {component.name === "cast" && componentTools && (
+            <FieldNote
+              key={`${component.top}:${component.left}`}
+              at={componentTools}
+              bar={barHost ?? null}
+              under
+            >
+              {castHelp(castNames().length)}
+            </FieldNote>
+          )}
           {componentMenu.anchor && (
             <Menu
               anchor={componentMenu.anchor}
@@ -823,6 +1099,120 @@ export function FrontPageEditor({
                     ]
                   : [{ id: "text", label: "Turn into Text", onSelect: castIntoText }]
               }
+            />
+          )}
+        </>
+      )}
+      {boxed && editor && (
+        <>
+          {/* Past the box's first line, as a component's button stands. */}
+          <button
+            ref={boxBtn}
+            type="button"
+            className="pagecomponent-btn"
+            // Past its border and its right side's handle.
+            style={{
+              top: boxed.top,
+              left: boxed.right + (boxed.right - boxed.left) / boxed.width / 2 + 3,
+            }}
+            aria-label="Text box settings"
+            title="Text box settings"
+            aria-haspopup="menu"
+            aria-expanded={boxMenu.open}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => boxMenu.openFrom(boxBtn.current)}
+          >
+            <ChevronDownIcon size={10} />
+          </button>
+          {(["left", "right"] as const).map((side) => (
+            // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's way to size a box; the menu and the keys are the keyboard's
+            <div
+              key={side}
+              className={`pagebox-side pagebox-side--${side}`}
+              // On the box's border, which stands half a cell outside its words.
+              style={{
+                top: boxed.top,
+                left:
+                  side === "left"
+                    ? boxed.left - (boxed.right - boxed.left) / boxed.width / 2
+                    : boxed.right + (boxed.right - boxed.left) / boxed.width / 2,
+                height: boxed.height,
+              }}
+              aria-hidden="true"
+              title={`Drag to size. ${widthChord("[")} and ${widthChord("]")} size it too.`}
+              onPointerDown={onSideDown(side)}
+              onPointerMove={(e) => sizeTo(e, false)}
+              onPointerUp={(e) => sizeTo(e, true)}
+              onPointerCancel={(e) => sizeTo(e, true)}
+            />
+          ))}
+          {boxMenu.anchor && (
+            <Menu
+              anchor={boxMenu.anchor}
+              label="Text box settings"
+              width={230}
+              onClose={boxMenu.close}
+              entries={[
+                { kind: "hint", label: `Width ${widthSaid(boxed.width, cellIn).short}` },
+                {
+                  id: "border",
+                  label: "Border",
+                  checked: boxed.border,
+                  onSelect: () => {
+                    editor.view.focus();
+                    const now = toggleBoxBorder(editor);
+                    if (now !== null) announce(now ? "Border on." : "Border off.");
+                  },
+                },
+                {
+                  id: "fit",
+                  label: "Fit to Words",
+                  onSelect: () => {
+                    editor.view.focus();
+                    const now = fitBoxToWords(editor, sheetCells(editor.view));
+                    if (now !== null) sayWidth(now);
+                  },
+                },
+                {
+                  id: "narrower",
+                  label: "Narrower",
+                  shortcut: widthChord("["),
+                  disabled: boxed.width <= Math.min(MIN_BOX_CELLS, boxed.cells),
+                  onSelect: () => {
+                    editor.view.focus();
+                    resize(-1);
+                  },
+                },
+                {
+                  id: "wider",
+                  label: "Wider",
+                  shortcut: widthChord("]"),
+                  disabled: boxed.width >= boxed.cells,
+                  onSelect: () => {
+                    editor.view.focus();
+                    resize(1);
+                  },
+                },
+                { kind: "sep" },
+                {
+                  id: "unwrap",
+                  label: "Remove Box, Keep Words",
+                  onSelect: () => {
+                    editor.view.focus();
+                    if (unwrapBox(editor)) announce("The box is gone; its words stay.");
+                  },
+                },
+                {
+                  id: "delete",
+                  label: "Delete Box",
+                  shortcut: boxed.selected ? keys("⌫") : undefined,
+                  destructive: true,
+                  onSelect: () => {
+                    editor.view.focus();
+                    if (deleteBox(editor)) announce("Text box deleted.");
+                  },
+                },
+              ]}
             />
           )}
         </>

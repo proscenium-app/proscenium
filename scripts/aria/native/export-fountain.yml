@@ -1,0 +1,17 @@
+- dialog "Export .fountain"
+  - heading "Export .fountain" [level=2]
+  - tablist "File type"
+    - tab "PDF"
+    - tab ".docx"
+    - tab ".odt"
+    - tab ".rtf"
+    - tab ".fountain" [selected]
+    - tab "Play (.zip)"
+  - region "Preview of the .fountain file"
+    - none
+  - none
+    - checkbox "Anonymous copy" [disabled]
+  - button "Cancel"
+  - button "Export .fountain…"
+  - status [live=polite]
+  - alert [live=assertive]

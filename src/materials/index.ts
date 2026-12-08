@@ -6,6 +6,7 @@
  */
 export {
   SCHEMAS,
+  CHARACTER_FOLDERS,
   LEGACY_TYPES,
   UNIVERSAL_FIELDS,
   MANAGED_MARK,
@@ -20,7 +21,7 @@ export { hasManagedSection, renderAppearances, writeManagedSection } from "./man
 
 export { inferType } from "./infer";
 
-export { castSheetFor, castSheets, isCastSheet } from "./cast-sheets";
+export { castFolder, castSheetFor, castSheets, isCastSheet } from "./cast-sheets";
 
 export { syncAppearances } from "./appearances-sync";
 export type { AppearanceSyncResult } from "./appearances-sync";

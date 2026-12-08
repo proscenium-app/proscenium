@@ -14,10 +14,13 @@
   height: 100%;
   min-height: 0;
 }
+/* The form's left side and the preview bar's right side are the sheet's own,
+   and keep its inset (docs/engineering/design-system.md#UI-76); where the two
+   meet, each keeps a narrower one. */
 .designer__form {
   min-height: 0;
   overflow-y: auto;
-  padding: var(--s-6) var(--s-6) var(--s-7);
+  padding: var(--s-6) var(--s-6) var(--s-7) var(--s-7);
   display: flex;
   flex-direction: column;
   gap: var(--s-7);
@@ -140,12 +143,15 @@ label.designer__switchrow {
   min-height: 0;
   background: var(--desk);
 }
+/* It wraps rather than squeezing: at an iPad held upright the pane is about
+   430px wide, and a label broken over three lines reads as three labels. */
 .designer__previewbar {
   min-height: 36px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-4);
-  padding: var(--s-2) var(--s-6);
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-2) var(--s-7) var(--s-2) var(--s-6);
   border-bottom: 0.5px solid var(--rule);
   background: var(--chrome);
   font-size: var(--t-small);
@@ -153,6 +159,9 @@ label.designer__switchrow {
 }
 .designer__previewtitle {
   font-weight: 500;
+}
+.designer__previewbar > * {
+  white-space: nowrap;
 }
 .designer__preview {
   flex: 1;
@@ -168,6 +177,17 @@ label.designer__switchrow {
   align-items: center;
   gap: var(--s-6);
   padding: var(--s-7) 0;
+}
+/* Two whole pages side by side, when two fit at the size one would have
+   (docs/app/formatting/formats-and-layout.md#FMT-219): page 1 beside page 2,
+   so a speech carried over a break is read across, not by scrolling. */
+.designer__pane--two {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  align-content: flex-start;
+  padding: var(--s-7) var(--s-6);
 }
 .designer__pane:focus-visible {
   outline: none;

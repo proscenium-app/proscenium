@@ -30,6 +30,7 @@ import type { FrontMatter, FrontPageSource } from "../fountain";
 import { fromEditorDoc, scrollPosIntoView } from "../editor";
 import type { Doc } from "../fountain";
 import { useSettingsLoaded } from "../ui/settings-store";
+import { formatRegistrySnapshot } from "../format";
 import { tutorials } from "../storage/ipc";
 import { flatten, titleOf } from "../workspace/binder";
 import { practiceNote } from "../workspace/trash";
@@ -40,6 +41,7 @@ import {
   COURSE_SEED,
   EXAMPLE,
   LESSONS,
+  SUBMISSION_FORMAT,
   lessonById,
   nextLesson,
   type Area,
@@ -72,13 +74,21 @@ import { exportFactsNow, tutorialActions, useExportFacts } from "./events";
 import { ghostKey, ghostPlugin, showGhost } from "./ghost";
 import * as edits from "./perform";
 import { useUiFacts } from "./ui-facts";
+import { swallowed } from "../diagnostics/report";
 
 interface Controls {
   show: (surface: Surface) => void;
   view: string | null;
   revealBinder: () => void;
-  openExport: () => void;
+  /** Export, as Export PDF… opens it, or as Export Anonymous Copy… does. */
+  openExport: (anonymous?: boolean) => void;
   closeDialogs: () => void;
+  /**
+   * The format editor, as Edit Script Format… opens it: on a format, closed as
+   * its own Close closes it (a change not saved is asked about), and whether
+   * it is up.
+   */
+  formatEditor: { open: (formatId: string) => void; close: () => void; up: () => boolean };
   /** Where the keyboard goes back to when the guide steps aside: the play's writing, Plays or Welcome; null until it is on the page. */
   writing: () => HTMLElement | null;
   welcomeReady: boolean;
@@ -107,15 +117,18 @@ function charactersPageOf(pages: readonly FrontPageSource[]): FrontPageSource | 
   );
 }
 
-/** What lesson 4 reads of the pages before the script. */
+/** What lessons 4 and 7 read of the pages before the script. */
 function frontFacts(fm: FrontMatter) {
   const pages = frontPageList(fm);
   return {
     charactersPage: charactersPageOf(pages)?.text ?? "",
     characters: namesOnPages(pages),
     pages: pages.length,
+    author: (fm.authors ?? []).join(", "),
   };
 }
+/** A format the app carries, which never changes: a change to it makes a copy. */
+const builtIn = (id: string) => formatRegistrySnapshot().isBuiltin(id);
 
 const VIEW_STEPS = new Set(["board", "outline", "cast"]);
 const EMPTY_DOC: Doc = { type: "doc", content: [] };
@@ -142,10 +155,16 @@ export function useTutorial(ws: Workspace, controls: Controls) {
   // Practice shows its errors in place rather than as toasts; each is logged by
   // its code as a toast's is (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-34).
   useEffect(() => {
-    if (error) errorShown(raisedError(error, "E-PRACTICE").code);
+    if (error) {
+      const shown = raisedError(error, "E-PRACTICE");
+      errorShown(shown.code, shown.title);
+    }
   }, [error]);
   useEffect(() => {
-    if (progressError) errorShown(raisedError(progressError, "E-PRACTICE").code);
+    if (progressError) {
+      const shown = raisedError(progressError, "E-PRACTICE");
+      errorShown(shown.code, shown.title);
+    }
   }, [progressError]);
   const hash = useRef<string | null>(null);
   const queue = useRef(Promise.resolve());
@@ -163,6 +182,8 @@ export function useTutorial(ws: Workspace, controls: Controls) {
   const [docVersion, setDocVersion] = useState(0);
   const current = useRef({ ws, controls });
   current.current = { ws, controls };
+  /** The format editor, through the shell as Export is. */
+  const designer = () => current.current.controls.formatEditor;
   const exportFacts = useExportFacts();
   const attempt = active ? (state.attempts.find((a) => sameAttempt(a, active)) ?? null) : null;
   const lesson = lessonById(attempt?.lesson);
@@ -323,9 +344,12 @@ export function useTutorial(ws: Workspace, controls: Controls) {
     facts = {
       script,
       view: controls.view,
+      paginated: ws.paginated,
       saved: ws.status === "saved" || ws.status === "idle",
       unsaved: ws.status === "unsaved" || ws.status === "conflict",
       format: ws.format.id,
+      formatName: ws.format.name,
+      formatBuiltIn: builtIn(ws.format.id),
       // In the Board's order, which is the order the guide points by.
       cards: [...ws.cards]
         .sort((a, b) => a.anchor.ordinal - b.anchor.ordinal)
@@ -450,6 +474,7 @@ export function useTutorial(ws: Workspace, controls: Controls) {
     const e = current.current.ws.editor;
     return e ? fromEditorDoc(e.getJSON() as Doc) : EMPTY_DOC;
   };
+  const hasAuthor = () => !!current.current.ws.frontMatter.authors?.some((a) => a.trim());
   const hasSpeech = () =>
     docNow().content.some(
       (b) => b.type === "dialogue" && b.content?.some((t) => "text" in t && !!t.text.trim()),
@@ -488,6 +513,9 @@ export function useTutorial(ws: Workspace, controls: Controls) {
     if (area === "export") {
       c.controls.show({ kind: "script" });
       c.controls.openExport();
+    } else if (area === "format") {
+      c.controls.show({ kind: "script" });
+      if (!designer().up()) designer().open(c.ws.format.id);
     } else if (area === "document") void openDocument().catch((e) => setError(String(e)));
     else c.controls.show({ kind: area });
   };
@@ -496,7 +524,11 @@ export function useTutorial(ws: Workspace, controls: Controls) {
   const setup = async (l: Lesson, s: Step) => {
     const c = current.current;
     if (s.area !== "export") c.controls.closeDialogs();
+    // The format editor as its own Close leaves it: a change not saved is asked about.
+    if (s.area !== "format") designer().close();
     if (l.needsExchange && !hasSpeech()) dispatch(edits.exchangeTr);
+    // What lesson 7 would have left for lesson 8 to leave out: a name on the title page.
+    if (l.needsAuthor && !hasAuthor()) await writeAuthor();
     switch (s.id) {
       case "speaker":
       case "speaker-two":
@@ -557,9 +589,38 @@ export function useTutorial(ws: Workspace, controls: Controls) {
         c.controls.openExport();
         await until(() => exportFactsNow().open);
         break;
+      case "format-copy": {
+        // What the step builds on: the play in a built-in, open in the editor.
+        c.controls.show({ kind: "script" });
+        if (!builtIn(c.ws.format.id)) c.ws.setFormat(SUBMISSION_FORMAT);
+        if (!designer().up())
+          designer().open(builtIn(c.ws.format.id) ? c.ws.format.id : SUBMISSION_FORMAT);
+        await until(() => tutorialActions.has("format-copy"));
+        break;
+      }
+      case "title-author":
+        // The title page is drawn in page view.
+        if (!c.ws.paginated) c.ws.setPaginated(true);
+        c.controls.show({ kind: "script" });
+        break;
+      case "anonymous-check":
+      case "export-type":
+      case "export-name":
+        c.controls.show({ kind: "script" });
+        if (!exportFactsNow().open) c.controls.openExport(true);
+        await until(() => exportFactsNow().open);
+        break;
       default:
         c.controls.show({ kind: "script" });
     }
+  };
+  /** The practice play's byline, as the title page's Author field writes it. */
+  const writeAuthor = async () => {
+    const w = current.current.ws;
+    assertPractice();
+    if (!w.patchFrontMatter({ authors: [EXAMPLE.author] }, w.openScriptKey))
+      throw new Error("The title page could not be written. Your practice is unchanged.");
+    await until(hasAuthor);
   };
 
   /** Show Me, and the Skip of a step later steps build on: the step's result, made in place. */
@@ -681,6 +742,41 @@ export function useTutorial(ws: Workspace, controls: Controls) {
       case "export":
         c.controls.openExport();
         break;
+      case "theatre-format":
+        w.setFormat(SUBMISSION_FORMAT);
+        break;
+      case "format-editor":
+        designer().open(w.format.id);
+        await until(() => tutorialActions.has("format-copy") || designer().up());
+        break;
+      case "format-copy": {
+        if (!builtIn(w.format.id)) w.setFormat(SUBMISSION_FORMAT);
+        const from = builtIn(w.format.id) ? w.format.id : SUBMISSION_FORMAT;
+        if (!designer().up()) designer().open(from);
+        await until(() => tutorialActions.has("format-copy"));
+        tutorialActions.get("format-copy")?.(EXAMPLE.margin);
+        await until(() => {
+          const id = current.current.ws.format.id;
+          return id !== from && !builtIn(id);
+        });
+        break;
+      }
+      case "title-author":
+        // The step's own way: the editor the last step left open closed, the
+        // title page in view, then the byline written.
+        designer().close();
+        if (!w.paginated) w.setPaginated(true);
+        c.controls.show({ kind: "script" });
+        await writeAuthor();
+        break;
+      case "anonymous":
+      case "anonymous-check":
+      case "export-type":
+      case "export-name":
+        if (!exportFactsNow().open) c.controls.openExport(true);
+        await until(() => exportFactsNow().open);
+        if (!exportFactsNow().anonymous) tutorialActions.get("anonymous")?.();
+        break;
       case "export-range":
       case "export-opening":
       case "export-preview":
@@ -781,7 +877,7 @@ export function useTutorial(ws: Workspace, controls: Controls) {
     if (resuming) {
       if (VIEW_STEPS.has(s.id)) {
         /* stay put */
-      } else if (s.area === "export") await setup(l, s);
+      } else if (s.area === "export" || s.area === "format") await setup(l, s);
       else if (s.area === "document") await openDocument();
       else current.current.controls.show({ kind: s.area });
     } else await setup(l, l.steps[at]);
@@ -916,6 +1012,8 @@ export function useTutorial(ws: Workspace, controls: Controls) {
     if (index + 1 >= lesson.steps.length) {
       // Finish at Preview closes the preview it finished at; nothing is saved or printed.
       if (step.area === "export") current.current.controls.closeDialogs();
+      // A lesson that opened the format editor leaves it closed, so the finished card shows.
+      else if (lesson.steps.some((x) => x.area === "format") && designer().up()) designer().close();
       finish(updated);
       if (deliberate) focusAfter.current = "finished";
       refresh((v) => v + 1);
@@ -1054,7 +1152,8 @@ export function useTutorial(ws: Workspace, controls: Controls) {
           !!controls.writing()
         );
       });
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return;
     }
     const now = document.activeElement,
@@ -1074,9 +1173,11 @@ export function useTutorial(ws: Workspace, controls: Controls) {
     const from = document.activeElement;
     cancel.current++;
     current.current.controls.closeDialogs();
+    designer().close();
     try {
       if (busyRef.current) await until(() => !busyRef.current);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       setError("Practice is still opening. Stop again when it is ready.");
       return;
     }
@@ -1213,7 +1314,8 @@ export function useTutorial(ws: Workspace, controls: Controls) {
       let previous = stateRef.current;
       try {
         previous = decodeProgress(stored.content);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* Explicit reset preserves the unreadable bytes first. */
       }
       const next = resetProgress(previous);

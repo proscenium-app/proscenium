@@ -8,6 +8,7 @@
  */
 export {
   blocksFromDoc,
+  boxRule,
   frontSheetMetrics,
   buildLayoutBlock,
   paginate,
@@ -36,6 +37,7 @@ export {
   namedOnPage,
   namesOnPages,
   pageBlockAt,
+  UNDER_LAST_LINE,
   readPageFile,
   writePageFile,
   type CastEntry,
@@ -60,11 +62,22 @@ export {
   scenePageMap,
 } from "./scene-pages";
 export type { ActPages, ScenePageMap, ScenePages } from "./scene-pages";
+export {
+  minutesLabel,
+  minutesSpoken,
+  partLabel,
+  playRunningTime,
+  runningTimeOf,
+  type PlayRunningTime,
+  type RunningTime,
+  type Span,
+} from "./running-time";
 export type {
   HeaderText,
   FrontSheetKind,
   FrontMatterLine,
   FrontMatterPage,
+  SheetBox,
   LayoutBlock,
   LayoutLine,
   LayoutMeta,
@@ -82,6 +95,7 @@ export {
   contentsWidth,
   contentsEntries,
   contentsLines,
+  contentsMeasure,
   listsCast,
   listsContents,
   type ContentsEntry,

@@ -23,6 +23,7 @@ import type { Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { insertHorizontalRule, insertNote, insertPageBreak } from "./breaks";
+import { chooseElement } from "./parentheticals";
 import { placeAtCaret } from "./popup-position";
 import { announce } from "../ui/announce";
 import { bindCaretPopup, openCaretMenu } from "../ui/Menu";
@@ -115,7 +116,7 @@ function runLeader(editor: Editor, letter: string): boolean {
   if (name === "pageBreak") return insertPageBreak(editor);
   if (name === "horizontalRule") return insertHorizontalRule(editor);
   if (name === "note") return insertNote(editor);
-  return editor.chain().focus().setNode(name).run();
+  return editor.chain().focus().command(chooseElement(name)).run();
 }
 
 /** The caret-anchored element menu shown while the leader is armed. */
