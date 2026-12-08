@@ -34,6 +34,36 @@ precedence = "override"
 SPDX-FileCopyrightText = "2015 The Courier Prime Project Authors"
 SPDX-License-Identifier = "OFL-1.1"
 
+# Liberation Serif, Sans and Mono 2.1.5, the faces Times New Roman, Arial and
+# Courier New are set in (docs/app/formatting/formats-and-layout.md#FMT-D112),
+# and the width tables generated from them.
+[[annotations]]
+path = ["src/pdf/fonts/LiberationSerif-*", "src/pdf/fonts/LiberationSans-*", "src/pdf/fonts/LiberationMono-*", "src/format/faces/liberation-serif.json", "src/format/faces/liberation-sans.json"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2010 Google Corporation", "2012 Red Hat, Inc."]
+SPDX-License-Identifier = "OFL-1.1"
+
+# Gelasio 1.008, the face Georgia is set in, and its width table.
+[[annotations]]
+path = ["src/pdf/fonts/Gelasio-*", "src/format/faces/gelasio.json"]
+precedence = "override"
+SPDX-FileCopyrightText = "2022 The Gelasio Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+# Carlito 1.103, the face Calibri is set in, and its width table.
+[[annotations]]
+path = ["src/pdf/fonts/Carlito-*", "src/format/faces/carlito.json"]
+precedence = "override"
+SPDX-FileCopyrightText = "2010-2013 tyPoland Lukasz Dziedzic"
+SPDX-License-Identifier = "OFL-1.1"
+
+# Caladea 1.002, the face Cambria is set in, and its width table.
+[[annotations]]
+path = ["src/pdf/fonts/Caladea-*", "src/format/faces/caladea.json"]
+precedence = "override"
+SPDX-FileCopyrightText = "2012 Huerta Tipografia"
+SPDX-License-Identifier = "Apache-2.0"
+
 [[annotations]]
 path = "dictionaries/**"
 precedence = "override"

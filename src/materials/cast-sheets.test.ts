@@ -23,7 +23,7 @@ mock.module("../storage", () => ({
   },
 }));
 
-const { castSheetFor, castSheets, isCastSheet } = await import("./cast-sheets");
+const { castFolder, castSheetFor, castSheets, isCastSheet } = await import("./cast-sheets");
 const { syncAppearances } = await import("./appearances-sync");
 
 /** A play that put its first draft's character sheets away in an archive folder. */
@@ -97,6 +97,58 @@ describe("the sheets the cast binds to (docs/app/organizing/workspace-model.md#W
 
   it("match the folder the way the disk does, whatever its case", () => {
     expect(isCastSheet({ id: "x", type: "character", path: "characters/Tobias.md" })).toBe(true);
+  });
+
+  it("are a new play's sheets under Character Notes too (docs/app/keeping-work/storage-and-file-format.md#STOR-213)", () => {
+    const fresh: BinderItem[] = [
+      { id: "script", type: "script", path: "Closing Time.fountain" },
+      {
+        id: "sheets",
+        type: "folder",
+        path: "Character Notes",
+        children: [{ id: "jane", type: "character", path: "Character Notes/Jane.md" }],
+      },
+      { id: "notes", type: "folder", path: "Notes", children: [] },
+    ];
+    expect(castSheets(fresh).map((it) => it.id)).toEqual(["jane"]);
+    expect(castSheetFor(fresh, "JANE")?.id).toBe("jane");
+    expect(isCastSheet({ id: "x", type: "character", path: "character notes/Bob.md" })).toBe(true);
+    // Only at the top of the play.
+    expect(isCastSheet({ id: "x", type: "character", path: "Notes/Character Notes/Bob.md" })).toBe(
+      false,
+    );
+  });
+
+  it("are filed in the play's folder of sheets, whichever it has, and in Character Notes when it has neither", () => {
+    expect(castFolder(binder)).toBe("Characters");
+    expect(castFolder([{ id: "c", type: "folder", path: "characters", children: [] }])).toBe(
+      "characters",
+    );
+    expect(
+      castFolder([
+        { id: "s", type: "script", path: "A.fountain" },
+        { id: "n", type: "folder", path: "Character Notes", children: [] },
+      ]),
+    ).toBe("Character Notes");
+    // Both: the one the binder shows first.
+    expect(
+      castFolder([
+        { id: "n", type: "folder", path: "Character Notes", children: [] },
+        { id: "c", type: "folder", path: "Characters", children: [] },
+      ]),
+    ).toBe("Character Notes");
+    // Neither, or one only deeper in: a new play's name.
+    expect(castFolder([{ id: "s", type: "script", path: "A.fountain" }])).toBe("Character Notes");
+    expect(
+      castFolder([
+        {
+          id: "a",
+          type: "folder",
+          path: "Archive",
+          children: [{ id: "c", type: "folder", path: "Archive/Characters", children: [] }],
+        },
+      ]),
+    ).toBe("Character Notes");
   });
 
   it("are the only sheets Appearances keeps current", async () => {

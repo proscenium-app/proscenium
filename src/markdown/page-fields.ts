@@ -89,6 +89,64 @@ export function readPlaceMark(line: string): Place | null {
   return place;
 }
 
+/**
+ * A text box of a page (docs/app/formatting/formats-and-layout.md#FMT-216): a
+ * place as any block's, its width in cells of the text block, and whether a
+ * thin rule stands round it. `extra` is each setting written that this copy
+ * does not know, kept in order as it was written.
+ */
+export interface BoxSettings {
+  place?: Place;
+  width?: number;
+  border?: true;
+  extra?: string[];
+}
+
+/** The line in a page's file under a text box's last paragraph. */
+export const BOX_END_MARK = "<!-- proscenium:box-end -->";
+
+const BOX = /^<!-- proscenium:box((?: [^\s]+)*) -->$/;
+
+/** A text box's settings as the line a page's file writes above its paragraphs. */
+export function boxMark(box: BoxSettings): string {
+  const keys = [
+    box.place?.beside ? "beside" : "",
+    box.place?.rows !== undefined ? `rows=${box.place.rows}` : "",
+    box.place?.cell !== undefined ? `cell=${box.place.cell}` : "",
+    box.width !== undefined ? `width=${box.width}` : "",
+    box.border ? "border" : "",
+    ...(box.extra ?? []),
+  ].filter(Boolean);
+  return `<!-- proscenium:box${keys.map((key) => ` ${key}`).join("")} -->`;
+}
+
+/** The settings a text box's opening line says, or null for any other line. */
+export function readBoxMark(line: string): BoxSettings | null {
+  const keys = BOX.exec(line.trim())?.[1];
+  if (keys === undefined) return null;
+  const box: BoxSettings = {};
+  const place: Place = {};
+  const extra: string[] = [];
+  const count = (key: string, name: string) => {
+    const m = new RegExp(`^${name}=(\\d{1,3})$`).exec(key);
+    return m ? Number(m[1]) : undefined;
+  };
+  for (const key of keys.trim().split(" ").filter(Boolean)) {
+    const rows = count(key, "rows");
+    const cell = count(key, "cell");
+    const width = count(key, "width");
+    if (key === "beside") place.beside = true;
+    else if (key === "border") box.border = true;
+    else if (rows !== undefined) place.rows = rows;
+    else if (cell !== undefined) place.cell = cell;
+    else if (width !== undefined) box.width = width;
+    else extra.push(key);
+  }
+  if (Object.keys(place).length) box.place = place;
+  if (extra.length) box.extra = extra;
+  return box;
+}
+
 /** A line with no words, as a page's file keeps it: a blank row of the page, set as its words would be. */
 export function emptyLineMark(align: "left" | "center" | "right"): string {
   return align === "left" ? "<!-- proscenium:line -->" : `<!-- proscenium:line=${align} -->`;
@@ -158,7 +216,7 @@ export const FIELD_LABEL: Record<FieldName, string> = {
   author: "Author",
   contact: "Contact",
   draftDate: "Draft Date",
-  version: "Version",
+  version: "Draft Label",
   source: "Source",
   contents: "Contents",
   cast: "Cast",
@@ -177,11 +235,26 @@ export const FIELD_PROMPT: Record<FieldName, string> = {
   author: "Author's name",
   contact: "Contact details",
   draftDate: "Draft date",
-  version: "Version",
+  version: "Draft label",
   source: "Source",
   contents: "The acts and scenes, once the script has them",
-  cast: "Everyone who speaks, once someone does",
+  // A character page usually has a few words beside each name, and the way
+  // to them is said where the list stands
+  // (docs/app/formatting/formats-and-layout.md#FMT-183).
+  cast: "Everyone who speaks, once someone does. To write a few words beside each name, select this, then Turn into Text.",
 };
+
+/**
+ * What the cast says while it is selected, under it, beside the button that
+ * does it (docs/app/formatting/formats-and-layout.md#FMT-184): how a few
+ * words go beside each name, and what that costs. With no one speaking yet,
+ * the names are the writer's to write.
+ */
+export function castHelp(names: number): string {
+  return names
+    ? "Turn into Text to write a few words beside each name. The list then stops following the script."
+    : "Turn into Text to write the names yourself, with a few words beside each.";
+}
 
 /** The order the Insert Field menu offers them in: the title, then down the page. */
 export const FIELD_MENU: readonly FieldName[] = [

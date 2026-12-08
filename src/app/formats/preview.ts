@@ -11,8 +11,9 @@
  */
 import type { BlockType } from "../../fountain/model";
 import { linePitchIn, type FormatSpec } from "../../format";
-import type { LayoutLine, LayoutPage, LayoutResult } from "../../layout";
-import { ELEMENT_LABELS } from "./draft";
+import type { FrontMatterPage, LayoutLine, LayoutPage, LayoutResult } from "../../layout";
+import { frontSheetLabel } from "../../pdf";
+import { ELEMENT_LABELS, titleHeightLabel } from "./draft";
 
 /**
  * A line's identity across two layouts of the same script: the block it came
@@ -120,6 +121,22 @@ export function describePage(page: LayoutPage, total: number, spec: FormatSpec):
   return `${parts.join(". ")}.`;
 }
 
+/**
+ * A sheet before the script, as its text alternative: what it is, and for the
+ * title page where the format sets its title and contact details
+ * (docs/app/formatting/formats-and-layout.md#FMT-218).
+ */
+export function describeFrontPage(page: FrontMatterPage, spec: FormatSpec): string {
+  const parts = [frontSheetLabel(page).label];
+  if (page.kind === "title" && !page.label) {
+    const policy = spec.frontMatter;
+    parts.push(`Title ${titleHeightLabel(policy.titleTopFraction).toLowerCase()}`);
+    const align = policy.contactAlign === "center" ? "centered" : `${policy.contactAlign}-aligned`;
+    parts.push(`Contact details ${align}`);
+  }
+  return `${parts.join(". ")}.`;
+}
+
 /** What a change did, for the announcer: "Character and Dialogue moved. 5 pages." */
 export function describeMoves(moves: Moves, pageCount: number, pagesBefore: number | null): string {
   const pages =
@@ -133,4 +150,38 @@ export function describeMoves(moves: Moves, pageCount: number, pagesBefore: numb
       ? "Most of the page moved."
       : `${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`} moved.`;
   return `${what} ${pages}`;
+}
+
+/* ── The pages' size in the pane (docs/app/formatting/formats-and-layout.md#FMT-219) ── */
+
+/** Air around each sheet inside the pane. Chrome, not layout. */
+const GUTTER_PX = 28;
+/** Never larger than print: past that it is a magnifier, not a preview. */
+const MAX_SCALE = 1;
+
+/** How the pages are sized in the pane. */
+export type PreviewFit = "page" | "width";
+
+/** Two pages side by side may each be this much of the size one alone would have. */
+const TWO_UP_SHARE = 0.9;
+
+/**
+ * The pages' scale in a pane of this size, and whether two stand side by side:
+ * a whole page in view, or the pane's width. Two go side by side only when
+ * each is at least nine-tenths of the size one alone would have, so the second
+ * page costs the first almost nothing.
+ */
+export function previewScale(
+  fit: PreviewFit,
+  pane: { width: number; height: number },
+  page: { widthPx: number; heightPx: number },
+): { scale: number; two: boolean } {
+  const round = (n: number) => Math.min(MAX_SCALE, Math.floor(n * 100) / 100);
+  const oneWide = (pane.width - GUTTER_PX * 2) / page.widthPx;
+  if (fit === "width") return { scale: round(oneWide), two: false };
+  const tall = (pane.height - GUTTER_PX * 2) / page.heightPx;
+  const one = Math.min(oneWide, tall);
+  const twoWide = (pane.width - GUTTER_PX * 3) / 2 / page.widthPx;
+  const two = twoWide >= one * TWO_UP_SHARE;
+  return { scale: round(two ? Math.min(twoWide, tall) : one), two };
 }

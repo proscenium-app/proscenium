@@ -6,6 +6,7 @@ import { vault } from "../storage";
 import type { SavedCopy } from "../storage/ipc";
 import { Button, Sheet } from "../ui";
 import { announce } from "../ui/announce";
+import { swallowed } from "../diagnostics/report";
 
 /** Native collision copies are immutable and retained outside the play. */
 export function useSavedCopies(root: string | null) {
@@ -29,7 +30,8 @@ export function useSavedCopies(root: string | null) {
           announce("Copies kept during a save are available in Changes.");
         known = new Set(copies.map((copy) => copy.id));
         setState({ root, copies, error: null });
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         if (live && turn === sequence)
           setState((prior) => ({
             root,
@@ -197,7 +199,8 @@ export function useSeenCopies(playId: string | null) {
       const raw = playId ? localStorage.getItem(SEEN_KEY + playId) : null;
       const parsed: unknown = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) ids = parsed.filter((id): id is string => typeof id === "string");
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* counted again, once */
     }
     setSeen(new Set(ids));
@@ -210,7 +213,8 @@ export function useSeenCopies(playId: string | null) {
         try {
           if (playId)
             localStorage.setItem(SEEN_KEY + playId, JSON.stringify([...next].slice(-500)));
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           /* seen for now, if not remembered */
         }
         return next;

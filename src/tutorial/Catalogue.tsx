@@ -8,8 +8,9 @@
  */
 import { moveToTrash, systemWords } from "../ui/system-words";
 import { useEffect, useRef, useState } from "react";
-import { Button, Sheet, anyLayerOpen } from "../ui";
+import { Button, Sheet, anyLayerOpen, useToast } from "../ui";
 import { openFeedback } from "../ui/open-feedback";
+import { openGuide } from "../ui/open-guide";
 import { openSettings } from "../ui/settings-open";
 import { LESSONS } from "./lessons";
 import { latest } from "./model";
@@ -18,6 +19,7 @@ import type { Tutorial } from "./useTutorial";
 export function Catalogue({ guide: g, practicing }: { guide: Tutorial; practicing: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [title, setTitle] = useState("My Practice");
+  const toast = useToast();
   if (!g.open) return null;
   const close = () => {
     g.setOpen(false);
@@ -148,7 +150,7 @@ export function Catalogue({ guide: g, practicing }: { guide: Tutorial; practicin
   return (
     <Sheet
       title="Help & Tutorials"
-      subtitle="Six short lessons, building one practice play as you go."
+      subtitle="Short lessons, building one practice play as you go."
       width={560}
       onClose={close}
       footer={
@@ -308,6 +310,12 @@ export function Catalogue({ guide: g, practicing }: { guide: Tutorial; practicin
             Choose a Plays folder before keeping a copy. Your practice is kept here.
           </p>
         )}
+        <div className="tutorials__guide">
+          <Button size="small" onClick={() => openGuide(toast)}>
+            Proscenium Guide
+          </Button>
+          <p>Every part of the app, explained, at docs.proscenium.ink. Opens in your browser.</p>
+        </div>
       </div>
     </Sheet>
   );

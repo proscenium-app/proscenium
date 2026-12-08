@@ -43,7 +43,7 @@ export function installFixture(newPage = false) {
   Object.assign(window, {
     __prosceniumFixture: true,
     __prosceniumGate: (kind, rel, opts = {}) =>
-      call("gate", { kind, rel: rel ?? null, fail: opts.fail ?? null }),
+      call("gate", { kind, rel: rel ?? null, fail: opts.fail ?? null, native: !!opts.native }),
     __prosceniumHeld: (kind) => call("held", { kind }),
     __prosceniumFailed: (kind) => call("failed", { kind }),
     __prosceniumOpenGates: (kind) => call("open", { kind: kind ?? null }),
@@ -60,6 +60,9 @@ export function installFixture(newPage = false) {
     __prosceniumVersionsWith: (text) => call("versionsWith", { text }),
     __prosceniumRecoveryWith: (text) => call("recoveryWith", { text }),
     __prosceniumFolderAccess: () => call("folderAccess"),
+    // A panic on a thread of its own, and the record the app wrote of it: the
+    // real app's alone, as a page cannot panic.
+    __prosceniumPanic: () => call("panic"),
     __prosceniumQuit: () => call("quit"),
     __prosceniumQuitGone: () => call("quitGone"),
     __prosceniumKeptAtQuit: () => call("keptAtQuit"),
@@ -81,8 +84,28 @@ export function installFixture(newPage = false) {
           "a change still in iCloud is staged in the browsers alone: a Mac's and a PC's iCloud Drive bring a file down as it is read",
         ),
       ),
+    // A file a sync service keeps online only is the in-memory vault's alone
+    // too (docs/engineering/cross-platform.md#PLAT-83): no test machine can
+    // make one, as macOS's File Provider and OneDrive's filter decide that for
+    // a signed-in account, so the act that stages one runs in the browsers.
+    __prosceniumOnlineOnly: () =>
+      Promise.reject(
+        new Error(
+          "a file kept online only is staged in the browsers alone: no test machine can make one",
+        ),
+      ),
     __prosceniumExported: () => call("exported"),
     __prosceniumPrinted: () => call("printed"),
+    // The app's own pages it handed the browser, which a test keeps as it
+    // keeps a reveal (settings.rs, `open_page`), by their go.proscenium.ink
+    // name as the browsers' record has them; any other address whole.
+    // The menu bar as the app built it (menu.rs, `selftest_menu_bar`): the
+    // browsers have none, so there the name is not defined.
+    __prosceniumMenuBar: () => window.__TAURI_INTERNALS__.invoke("selftest_menu_bar"),
+    __prosceniumPagesOpened: async () =>
+      (await window.__TAURI_INTERNALS__.invoke("selftest_reveals"))
+        .filter((r) => r.how === "page")
+        .map((r) => r.path.replace(/^https:\/\/go\.proscenium\.ink\//, "")),
     __prosceniumTutorialProgress: (content) =>
       call("tutorialProgress", { content: content ?? null }),
     __prosceniumTutorialFiles: (files) => call("tutorialFiles", { files: files ?? null }),
@@ -111,6 +134,19 @@ export function installFixture(newPage = false) {
       }
       return stored;
     },
+    // The minor version whose What's New was seen, stored as the app stores
+    // it and in the page's mirror, as the notice's is (just above).
+    __prosceniumWhatsNewSeen: async (seen) => {
+      const stored = await call("whatsNewSeen", { seen: seen ?? null });
+      if (seen != null) {
+        const mirror = JSON.parse(localStorage.getItem("proscenium:settings") ?? "{}");
+        localStorage.setItem(
+          "proscenium:settings",
+          JSON.stringify({ ...mirror, whatsNewSeen: seen }),
+        );
+      }
+      return stored;
+    },
     // The system's settings, then the page asked again, as when the window
     // comes forward.
     __prosceniumSystemAccent: async (hex) => {
@@ -120,6 +156,12 @@ export function installFixture(newPage = false) {
     __prosceniumSteadyCaret: async (on) => {
       await call("steadyCaret", { on });
       window.dispatchEvent(new Event("proscenium:system-caret"));
+    },
+    // A font off the computer, or every one back, then the page asked
+    // again, as when the window comes forward.
+    __prosceniumFontGone: async (name) => {
+      await call("fontGone", { name: name ?? null });
+      window.dispatchEvent(new Event("proscenium:fonts"));
     },
   });
 }

@@ -17,6 +17,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
       - text: The Weight of Water
@@ -82,11 +90,14 @@
     - text: no color
   - text: Notes · never prints
   - textbox "Notes"
-  - text: On stage MARA 1 Comments here 0 in this scene
+  - text: On stage MARA 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
   - button "Show"
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%
@@ -101,25 +112,26 @@
   - menuitem "Rename Play…"
   - separator
   - text: Script format
+  - menuitem "Edit Script Format…"
   - menuitemcheckbox "Dramatists Guild — Modern"
+  - menuitemcheckbox "Dramatists Guild — Modern (Times New Roman)"
   - menuitemcheckbox "Proscenium House" [checked]
-  - menuitemcheckbox "UK / International (BBC)"
   - menuitem "All Formats"
-  - menuitem "Edit Current Format…"
-  - menuitem "Play Language…"
   - separator
   - menuitemcheckbox "Page View" [checked]
   - menuitemcheckbox "Check Spelling as You Type" [checked]
   - separator
   - menuitem "Add Page…"
-  - menuitem "Play Version…"
+  - menuitem "Draft Label…"
+  - menuitem "Play Language…"
   - menuitem "Capitalize Character Names in Directions…"
-  - menuitem "Versions…"
+  - menuitem "Version History…"
   - separator
   - menuitem "Settings… Ctrl+,"
+  - separator
+  - menuitem "Export…"
   - menuitem "Export PDF… Ctrl+Shift+E"
   - menuitem "Export .docx…"
-  - menuitem "Export .odt…"
-  - menuitem "Export Fountain…"
   - menuitem "Export Play…"
+  - menuitem "Export Anonymous Copy…"
   - menuitem "Print… Ctrl+P"

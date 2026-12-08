@@ -4,7 +4,10 @@
 /**
  * Deep links into Settings: `openSettings("privacy")` from the Welcome notice,
  * `openSettings("formats")` from the document menu, a bare
- * `openSettings()` from ⌘, and the menu bar.
+ * `openSettings()` from ⌘, and the menu bar. A link may also name a place in
+ * its section, which that section brings into view with the keyboard there:
+ * the Plays screen's Edit Statuses… opens General at its statuses
+ * (docs/app/organizing/workspace-model.md#WORK-105).
  *
  * A plain function rather than a prop, because the places that open Settings
  * are scattered — a menu entry, a notice, a plugin — and threading a callback
@@ -20,11 +23,27 @@ let queued: SettingsSection | null = null;
 /** Where the writer last was: a bare ⌘, reopens there, as a native Settings window does. */
 let last: SettingsSection = "general";
 
-/** Open Settings at `section` — or, with none, where the writer last left it. */
-export function openSettings(section?: SettingsSection): void {
+/** A place inside a section that a link into Settings can name. */
+export type SettingsSpot = "play-statuses";
+/** The place the last open asked for, until its section takes it. */
+let spot: SettingsSpot | null = null;
+
+/**
+ * Open Settings at `section` — or, with none, where the writer last left it —
+ * and, with `at`, at that place in it.
+ */
+export function openSettings(section?: SettingsSection, at?: SettingsSpot): void {
+  spot = at ?? null;
   const to = section ?? last;
   if (show) show(to);
   else queued = to;
+}
+
+/** Whether the last open asked for `which`: true once, and the ask is spent. */
+export function takeSettingsSpot(which: SettingsSpot): boolean {
+  if (spot !== which) return false;
+  spot = null;
+  return true;
 }
 
 /**

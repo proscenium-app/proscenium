@@ -7,7 +7,7 @@
  * page anything writes in. It says what it is a draft of and when it was
  * kept, shows what has changed since in the script it came from, and offers
  * the two ways on from it: that script takes the draft's words back (asked
- * first, what it holds kept in Versions), or a new script holds them to work
+ * first, what it holds kept in Version History), or a new script holds them to work
  * in (docs/app/keeping-work/storage-and-file-format.md#STOR-205).
  */
 
@@ -147,7 +147,7 @@ export function DraftSheet({
       {asking && view && from ? (
         <Alert
           title={`Restore “${from.name}” to this draft?`}
-          body={`“${from.name}” takes the words of “${view.name}”. What it holds now is kept in Versions first, so this can be undone there.`}
+          body={`“${from.name}” takes the words of “${view.name}”. What it holds now is kept in Version History first, so this can be undone there.`}
           confirmLabel="Restore"
           cancelIsDefault
           onCancel={() => setAsking(false)}

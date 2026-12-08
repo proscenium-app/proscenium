@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "bun:test";
 import {
+  revealDelay,
   DEFAULT_FIND_OPTIONS,
   findMatches,
   leftAloneNote,
@@ -220,5 +221,18 @@ describe("find: replace leaves comments alone (docs/app/writing/comments.md#COMM
     expect(leftAloneNote(0, 3)).toBe("3 in comments — left alone");
     expect(leftAloneNote(0, 1)).toBe("1 in a comment — left alone");
     expect(leftAloneNote(2, 3)).toBe("2 in character cues and 3 in comments — left alone");
+  });
+});
+
+describe("revealDelay (docs/app/writing/editor-ux.md#EDIT-227)", () => {
+  it("waits longest for a letter, less for two, and follows a word almost at once", () => {
+    expect(revealDelay("")).toBeNull();
+    const one = revealDelay("w") ?? 0;
+    const two = revealDelay("wa") ?? 0;
+    const three = revealDelay("wat") ?? 0;
+    expect(one).toBeGreaterThan(two);
+    expect(two).toBeGreaterThan(three);
+    expect(revealDelay("water")).toBe(three);
+    expect(three).toBeLessThanOrEqual(150);
   });
 });

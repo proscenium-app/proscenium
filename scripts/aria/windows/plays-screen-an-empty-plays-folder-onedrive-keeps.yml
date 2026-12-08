@@ -9,15 +9,14 @@
   - heading "Plays" [level=2]
   - paragraph: No plays here yet — start one, or drop a draft you already have.
   - paragraph: Your plays live in OneDrive and appear on your other devices.
-  - table "Plays":
-    - row "Play Progress Status Modified Actions":
-      - columnheader "Play"
-      - columnheader "Progress"
-      - columnheader "Status"
-      - columnheader "Modified"
-      - columnheader "Actions"
-  - button "Open the Sample Play"
-  - text: Scenes from Noël Coward's Hay Fever, in two acts.
+  - region "Three ways to begin":
+    - heading "Three ways to begin" [level=3]
+    - button "Start a Blank Play"
+    - paragraph: Name it, and write from its first page.
+    - button "Import a Draft…"
+    - paragraph: A script you already have, as a .docx, .fdx, .fountain or another file. The original stays as it is.
+    - button "Open the Sample Play"
+    - paragraph: Scenes from Noël Coward's Hay Fever, in two acts.
 - contentinfo:
   - button "<plays>"
 - status

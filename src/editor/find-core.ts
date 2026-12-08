@@ -155,6 +155,21 @@ export function matchAtOrAfter(matches: readonly FindMatch[], pos: number): numb
   return matches.length ? 0 : -1;
 }
 
+/**
+ * How long the bar waits, after the last key typed in its field, before it
+ * takes the page to the current match (docs/app/writing/editor-ux.md#EDIT-227).
+ * Highlights and the count follow every key at once; only the jump waits. A
+ * letter or two matches half the script, so the page is moved for one only
+ * once the writer has stopped on it, and a word under way is followed almost
+ * at once. Null: nothing to go to.
+ */
+export function revealDelay(query: string): number | null {
+  if (query.length === 0) return null;
+  if (query.length === 1) return 600;
+  if (query.length === 2) return 300;
+  return 120;
+}
+
 /** Step the current match, wrapping at both ends. */
 export function stepIndex(index: number, count: number, delta: number): number {
   if (count === 0) return -1;

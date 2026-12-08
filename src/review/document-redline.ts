@@ -117,7 +117,8 @@ function elements(markdown: string): Element[] {
       for (const child of rest) if (LISTS.has(child.type)) list(child, here);
     });
   };
-  for (const block of toDoc(markdown).content ?? []) {
+  // A ticked box is a changed word here: `[ ]` became `[x]`.
+  for (const block of toDoc(markdown, { checklists: false }).content ?? []) {
     if (block.type === "managedMarker") continue;
     if (LISTS.has(block.type)) list(block, []);
     else if (block.type === "blockquote")

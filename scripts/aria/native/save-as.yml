@@ -8,7 +8,7 @@
     - radio "Another Kind of File"
   - none
   - textbox "Name"
-  - button "Versions…"
+  - button "Version History…"
   - button "Cancel"
   - button "Duplicate Play"
   - status [live=polite]

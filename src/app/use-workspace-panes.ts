@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Habiby LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { Editor } from "@tiptap/core";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { announce, useToast } from "../ui";
 import { isKeptScript, titleOf, type BinderItem } from "../workspace";
@@ -289,16 +290,60 @@ export function useWorkspacePanes({
   );
   const scriptVisible = visibleSurfaces.some((s) => s.kind === "script");
 
+  /*
+   * The script's place, held while the panes change around it
+   * (docs/app/organizing/workspace-model.md#WORK-98). Its pages outlive the
+   * pane they are drawn in, but the scroll is the pane's: a Split, a page
+   * opened in a new pane, a pane closed, or one hidden for room and given back
+   * draws the script's pane anew, and a new pane starts at the top, the title
+   * page. So the script's scroll is read while this render is worked out, the
+   * last moment the old panes are on screen, and put back once the pages are
+   * in whichever pane holds them now. The page is as wide in any pane, in page
+   * view and draft alike, so the same offset is the same place; a zoom that
+   * fits the page to its new pane then keeps it (src/ui/zoom-anchor.ts). A
+   * change that leaves the script off screen keeps the scroll until the script
+   * is back. A pane that is still the same one keeps its own scroll for each
+   * of its tabs (LeafView, PaneTree.tsx), so this is put back only in a
+   * scroller the pages were not in. A jump to a scene or a comment scrolls
+   * after this, and stands.
+   */
+  const hiddenKey = [...hiddenPanes].sort().join("|");
+  const placeFor = useRef({ tree: paneTree, hidden: hiddenKey, root });
+  const place = useRef<{ scroller: Element; top: number; left: number } | null>(null);
+  if (
+    paneTree !== placeFor.current.tree ||
+    hiddenKey !== placeFor.current.hidden ||
+    root !== placeFor.current.root
+  ) {
+    const host = editorHostRef.current;
+    const slot = scriptSlotRef.current;
+    const scroller = scriptScrollerRef.current;
+    if (root !== placeFor.current.root) place.current = null;
+    else if (scroller?.isConnected && slot && host?.parentElement === slot && !place.current)
+      place.current = { scroller, top: scroller.scrollTop, left: scroller.scrollLeft };
+  }
+
   // Re-parent the mounted editor into the Script pane (or park it when no pane
   // is showing the script). Runs after every render: the slot element is
   // recreated whenever the tree reshapes, so a stale parent is the norm, not
   // the exception. `appendChild` MOVES the node — ProseMirror's own element is
-  // never destroyed, so selection, history and scroll all survive a split.
+  // never destroyed, so selection and history survive a split, and the place
+  // taken above puts the scroll back in the pane it lands in.
   useLayoutEffect(() => {
+    placeFor.current = { tree: paneTree, hidden: hiddenKey, root };
     const host = editorHostRef.current;
     if (!host) return;
     const target = scriptVisible ? scriptSlotRef.current : editorParkRef.current;
     if (target && host.parentElement !== target) target.appendChild(host);
+    const held = place.current;
+    if (held && scriptVisible && target?.isConnected) {
+      place.current = null;
+      const scroller = scriptScrollerRef.current;
+      if (scroller && scroller !== held.scroller) {
+        scroller.scrollTop = held.top;
+        scroller.scrollLeft = held.left;
+      }
+    }
   });
 
   // Hand the editor back to the node React thinks owns it, or unmounting the
@@ -434,13 +479,25 @@ export function useWorkspacePanes({
      field in it, the script. The keyboard then goes to the pane that has the
      focus, where ⌃⇥ would land in the play, rather than to nothing. Only after
      a close asked for here: a pane that goes because its document was moved to
-     the Trash leaves the keyboard to the binder that did it. */
+     the Trash leaves the keyboard to the binder that did it.
+
+     An editor takes it by its view's own focus, which puts its caret back where
+     the writer left it, and scrolls nothing
+     (docs/app/organizing/workspace-model.md#WORK-98). The close box's click had
+     taken the page's selection, so a plain focus found none in the script:
+     Chromium put the caret at the top of the script, and WebKit scrolled the
+     script to its caret, away from the place being read. */
   useEffect(() => {
     if (!closedByWriter.current) return;
     closedByWriter.current = false;
     const active = document.activeElement;
     if (active && active !== document.body && active.isConnected) return;
-    playLanding()?.focus({ preventScroll: true });
+    const landing = playLanding();
+    const editor = landing?.classList.contains("ProseMirror")
+      ? (landing as { editor?: Editor }).editor
+      : undefined;
+    if (editor && !editor.isDestroyed) editor.view.focus();
+    else landing?.focus({ preventScroll: true });
   }, [paneTree]);
 
   /** Clicking a binder row opens it in the focused pane. */

@@ -39,6 +39,194 @@
 }
 
 /*
+ * Liberation Serif 2.1.5, the face a Times New Roman format is set in
+ * (docs/app/formatting/formats-and-layout.md#FMT-189). OFL 1.1, © 2010 Google
+ * Corporation, © 2012 Red Hat, Inc.; license text beside the files in
+ * src/pdf/fonts/LiberationSerif-OFL.txt. The same files the PDF embeds, under
+ * a family name of the app's own, so an installed font of the same name never
+ * stands in and the page measures exactly what the paginator measured (docs/app/formatting/formats-and-layout.md#FMT-192).
+ */
+@font-face {
+  font-family: "Proscenium Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSerif-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSerif-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Serif";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSerif-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Serif";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSerif-BoldItalic.ttf") format("truetype");
+}
+
+/*
+ * The other carried faces (docs/app/formatting/formats-and-layout.md#FMT-D112),
+ * each under a family name of the app's own, as above:
+ * Liberation Mono 2.1.5, the face a Courier New format is set in;
+ * Liberation Sans 2.1.5, the face an Arial format is set in;
+ * Gelasio 1.008, the face a Georgia format is set in;
+ * Carlito 1.103, the face a Calibri format is set in;
+ * Caladea 1.002, the face a Cambria format is set in.
+ * Their licences and copyrights are in REUSE.toml.
+ */
+@font-face {
+  font-family: "Proscenium Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationMono-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationMono-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationMono-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Mono";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationMono-BoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSans-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSans-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSans-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Sans";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/LiberationSans-BoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Georgia";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Gelasio-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Georgia";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Gelasio-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Georgia";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Gelasio-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Georgia";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Gelasio-BoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Calibri";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Carlito-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Calibri";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Carlito-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Calibri";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Carlito-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Calibri";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Carlito-BoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Cambria";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Caladea-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Cambria";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../pdf/fonts/Caladea-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Cambria";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Caladea-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Proscenium Cambria";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../pdf/fonts/Caladea-BoldItalic.ttf") format("truetype");
+}
+
+/*
  * ── Design system v2 ──────────────────────────────────────────────────────
  *
  * Apple's structure, Proscenium's palette (docs/engineering/design-system.md#UI-D100). Every
@@ -54,16 +242,25 @@
 :root {
   /* Surfaces ------------------------------------------------------------ */
   --paper: #fcf8ef; /* sheets, cards, popover base, fields */
-  --chrome: #f0e7d2; /* toolbar, status bar */
-  --rail: #ebe1c9; /* binder, inspector */
+  --chrome: #efe7d6; /* toolbar, status bar */
+  --rail: #eae1ce; /* binder, inspector */
   /* The rails' widths where they start; the workspace sets each to the width
      the writer dragged it to (rail-width.ts). */
   --binder-w: 246px;
   --inspector-w: 292px;
-  --desk: #dcd2c0; /* the well the sheets sit on — flat, never textured */
-  --desk-deep: #d0c5b0; /* a rule drawn on the desk */
-  --cream: #f4ecd8; /* default card hue, field tint, table header band */
+  --desk: #dbd2c4; /* the well the sheets sit on — flat, never textured */
+  --desk-deep: #cfc5b4; /* a rule drawn on the desk */
+  /* The strips along a pane: its tabs above, the scene strip below. */
+  --band: #e3daca;
+  --findbar: #e8dfce; /* the find bar over the page */
+  --cream: #f3ecdc; /* default card hue, field tint, table header band */
   --field: #fffdf8; /* text-field fill */
+  /* A scroll bar's thumb, where the system's bars take room (base.css), and
+     their width, which src/ui/scroll-bars.ts reads from the system's own. */
+  --scroll-thumb: #9a9181;
+  --scroll-bar: 0px;
+  /* The shadow under a lit sheet, as r, g, b: the desk's own hue, darkened. */
+  --desk-shade: 87, 74, 60;
 
   /* Labels -------------------------------------------------------------- */
   --ink: #1f2933; /* primary label, script text */
@@ -307,6 +504,117 @@
 }
 
 /*
+ * ── Backdrop and page: two preferences (docs/engineering/design-system.md#UI-D113)
+ *
+ * The backdrop is the desk around the page and the frame around the desk: the
+ * rails, the toolbar and status bar, the strips along a pane, and every
+ * surface the app lays over them, the cards, sheets, menus and fields
+ * (--paper, --cream, --field, --vibrant), with the marks drawn on them: a
+ * scroll bar's thumb, the strip's unmarked scene, the shadow under a page. It
+ * is `data-backdrop` on the document element, as the accent is
+ * `data-accent`, and a swatch in Settings carries it too, so the swatch is
+ * drawn from these values and nowhere else. Settings stayed cream on a grey
+ * desk while only the frame followed.
+ *
+ * Every backdrop holds each surface at Muslin's own WCAG luminance (by day
+ * never darker, at night never lighter), and each mark at Muslin's or further
+ * from the surfaces, so every contrast ratio in the app is Muslin's: the
+ * labels, the accent text Follow Mac derives against system-accent.ts's
+ * surfaces, the page against the desk. Only hue and chroma move, and chroma
+ * stays low enough that each is a tinted neutral and the accent stays the one
+ * colour. backdrops.test.ts holds all of it.
+ *
+ * Muslin is the values above, said again so its swatch can be drawn under
+ * another backdrop.
+ */
+/* backdrop:light:start */
+[data-backdrop="muslin"] {
+  --desk: #dbd2c4;
+  --desk-deep: #cfc5b4;
+  --rail: #eae1ce;
+  --chrome: #efe7d6;
+  --band: #e3daca;
+  --findbar: #e8dfce;
+  --paper: #fcf8ef;
+  --cream: #f3ecdc;
+  --field: #fffdf8;
+  --vibrant: rgba(252, 248, 239, 0.94);
+  --scroll-thumb: #9a9181;
+  --desk-shade: 87, 74, 60;
+}
+[data-backdrop="linen"] {
+  --desk: #d8d2cf;
+  --desk-deep: #cbc5c2;
+  --rail: #e6e1de;
+  --chrome: #ece7e4;
+  --band: #dfdbd7;
+  --findbar: #e4dfdc;
+  --paper: #faf8f7;
+  --cream: #f0ece9;
+  --field: #fefdfc;
+  --vibrant: rgba(250, 248, 247, 0.94);
+  --scroll-thumb: #95918f;
+  --desk-shade: 80, 75, 72;
+}
+[data-backdrop="bronze"] {
+  --desk: #dbd2c6;
+  --desk-deep: #cec5b9;
+  --rail: #eae1d5;
+  --chrome: #f0e7db;
+  --band: #e3dace;
+  --findbar: #e8dfd3;
+  --paper: #fcf8f4;
+  --cream: #f3ece2;
+  --field: #fefdfc;
+  --vibrant: rgba(252, 248, 244, 0.94);
+  --scroll-thumb: #989187;
+  --desk-shade: 83, 75, 63;
+}
+[data-backdrop="graphite"] {
+  --desk: #d4d3d0;
+  --desk-deep: #c8c6c3;
+  --rail: #e3e2df;
+  --chrome: #e9e8e5;
+  --band: #dcdbd8;
+  --findbar: #e1e0dd;
+  --paper: #f9f9f7;
+  --cream: #ededea;
+  --field: #fefdfd;
+  --vibrant: rgba(249, 249, 247, 0.94);
+  --scroll-thumb: #92928f;
+  --desk-shade: 77, 76, 74;
+}
+[data-backdrop="baize"] {
+  --desk: #d0d5d0;
+  --desk-deep: #c3c8c3;
+  --rail: #dfe3df;
+  --chrome: #e4e9e4;
+  --band: #d8dcd8;
+  --findbar: #dde1dd;
+  --paper: #f7f9f7;
+  --cream: #e9eee9;
+  --field: #fdfefd;
+  --vibrant: rgba(247, 249, 247, 0.94);
+  --scroll-thumb: #8f938f;
+  --desk-shade: 73, 77, 73;
+}
+[data-backdrop="slate"] {
+  --desk: #cfd4d7;
+  --desk-deep: #c2c7ca;
+  --rail: #dee3e6;
+  --chrome: #e4e9ec;
+  --band: #d7dcdf;
+  --findbar: #dce1e4;
+  --paper: #f7f9fa;
+  --cream: #eaedf0;
+  --field: #fdfefe;
+  --vibrant: rgba(247, 249, 250, 0.94);
+  --scroll-thumb: #8e9295;
+  --desk-shade: 73, 76, 80;
+}
+/* backdrop:light:end */
+
+/*
  * ── Dark: the house with the lights down ─────────────────────────────────
  *
  * ONE resolved appearance fork, re-hued warm (the old fork was blue-gray).
@@ -333,8 +641,11 @@
     --rail: #262320;
     --desk: #191714;
     --desk-deep: #141210;
+    --band: #221f1c;
+    --findbar: #2a2622;
     --cream: #3a342d;
     --field: rgba(0, 0, 0, 0.24);
+    --scroll-thumb: #68625b;
 
     --ink: #ede7da; /* chrome only — on paper ink stays #1F2933 */
     --ink-2: #b7aea3;
@@ -448,14 +759,105 @@
     --warn-dot: #d9a54a;
   }
 
+  /* Backdrops at night. The cards and menus follow too (--paper, --cream,
+     --vibrant), or a menu over Slate would be Muslin's brown. */
+  /* backdrop:dark:start */
+  :root[data-theme="dark"][data-backdrop="muslin"],
+  :root[data-theme="dark"] [data-backdrop="muslin"] {
+    --desk: #191714;
+    --desk-deep: #141210;
+    --rail: #262320;
+    --chrome: #2e2a25;
+    --paper: #332e28;
+    --cream: #3a342d;
+    --field: rgba(0, 0, 0, 0.24);
+    --band: #221f1c;
+    --findbar: #2a2622;
+    --vibrant: rgba(46, 42, 37, 0.94);
+    --scroll-thumb: #68625b;
+  }
+  :root[data-theme="dark"][data-backdrop="linen"],
+  :root[data-theme="dark"] [data-backdrop="linen"] {
+    --desk: #1b1614;
+    --desk-deep: #16110f;
+    --rail: #272220;
+    --chrome: #2f2927;
+    --paper: #332d2b;
+    --cream: #393331;
+    --field: rgba(0, 0, 0, 0.24);
+    --band: #231e1c;
+    --findbar: #2b2523;
+    --vibrant: rgba(47, 41, 39, 0.94);
+    --scroll-thumb: #676260;
+  }
+  :root[data-theme="dark"][data-backdrop="bronze"],
+  :root[data-theme="dark"] [data-backdrop="bronze"] {
+    --desk: #1f150c;
+    --desk-deep: #1a1007;
+    --rail: #2c2117;
+    --chrome: #33281e;
+    --paper: #372d22;
+    --cream: #3d3328;
+    --field: rgba(0, 0, 0, 0.24);
+    --band: #281d13;
+    --findbar: #2f241a;
+    --vibrant: rgba(51, 40, 30, 0.94);
+    --scroll-thumb: #696259;
+  }
+  :root[data-theme="dark"][data-backdrop="graphite"],
+  :root[data-theme="dark"] [data-backdrop="graphite"] {
+    --desk: #181716;
+    --desk-deep: #131211;
+    --rail: #252322;
+    --chrome: #2c2a29;
+    --paper: #302e2d;
+    --cream: #363433;
+    --field: rgba(0, 0, 0, 0.24);
+    --band: #211f1e;
+    --findbar: #282625;
+    --vibrant: rgba(44, 42, 41, 0.94);
+    --scroll-thumb: #646362;
+  }
+  :root[data-theme="dark"][data-backdrop="baize"],
+  :root[data-theme="dark"] [data-backdrop="baize"] {
+    --desk: #111915;
+    --desk-deep: #0c1410;
+    --rail: #1c2520;
+    --chrome: #232c27;
+    --paper: #27312b;
+    --cream: #2e3732;
+    --field: rgba(0, 0, 0, 0.24);
+    --band: #19211c;
+    --findbar: #1f2823;
+    --vibrant: rgba(35, 44, 39, 0.94);
+    --scroll-thumb: #606461;
+  }
+  :root[data-theme="dark"][data-backdrop="slate"],
+  :root[data-theme="dark"] [data-backdrop="slate"] {
+    --desk: #12171f;
+    --desk-deep: #0d121a;
+    --rail: #1d242c;
+    --chrome: #252b34;
+    --paper: #292f38;
+    --cream: #2f353e;
+    --field: rgba(0, 0, 0, 0.24);
+    --band: #192028;
+    --findbar: #212730;
+    --vibrant: rgba(37, 43, 52, 0.94);
+    --scroll-thumb: #626467;
+  }
+  /* backdrop:dark:end */
+
   /* Print-faithful sheets: the page itself never goes dark. The desk band
      between sheets keeps the dark --desk — lit paper on a dark table. The
-     export preview's sheets are the same paper, and so is a material. */
+     export preview's sheets are the same paper, and so is a material. The
+     paper is the writer's page colour (--sheet, below). */
   :root[data-theme="dark"] .play-page,
   :root[data-theme="dark"] .titlesheet,
   :root[data-theme="dark"] .exportpanel__paper,
   :root[data-theme="dark"] .material__page,
-  :root[data-theme="dark"] .material__body {
+  :root[data-theme="dark"] .material__body,
+  :root[data-theme="dark"] .backdropswatch__page {
     --cream: #f4ecd8;
     --oxide: #9c4a2f;
     --ink: #1f2933;
@@ -464,7 +866,7 @@
     --icon: #3d4650;
     --placeholder: #736a5d;
     --faint: #8a8f98;
-    --paper: #fcf8ef;
+    --paper: var(--sheet);
     --field: #fffdf8;
     --rule: rgba(31, 41, 51, 0.12);
     --rule-strong: rgba(31, 41, 51, 0.2);
@@ -476,6 +878,29 @@
     --ok-text: #3f4e27;
     --bad: #9c4a2f;
   }
+}
+
+/*
+ * The page colour (docs/engineering/design-system.md#UI-D113): Cream, the
+ * paper the app has always had, or White. It is `data-page-color` on the document element and the
+ * sheets' --paper in both schemes; the cards, menus and fields keep theirs.
+ * It is the screen's page alone: a PDF paints no paper, so it prints on
+ * whatever it is printed on. White only lifts the page, so every ink on it
+ * reads better and the page stands further off every desk.
+ */
+:root {
+  --sheet: #fcf8ef;
+}
+:root[data-page-color="white"] {
+  --sheet: #fffefb;
+}
+.play-page,
+.titlesheet,
+.exportpanel__paper,
+.material__page,
+.material__body,
+.backdropswatch__page {
+  --paper: var(--sheet);
 }
 
 /*
@@ -508,12 +933,14 @@
    so a menu over the page is read against its own paper and not the words
    behind it. Harmless where the query is not supported. */
 @media (prefers-reduced-transparency: reduce) {
-  :root {
-    --vibrant: #fcf8ef;
+  :root,
+  :root[data-backdrop] {
+    --vibrant: var(--paper); /* the backdrop's own paper, opaque */
   }
   @media all {
-    :root[data-theme="dark"] {
-      --vibrant: #2e2a25;
+    :root[data-theme="dark"],
+    :root[data-theme="dark"][data-backdrop] {
+      --vibrant: var(--chrome); /* the backdrop's own chrome, opaque */
     }
   }
 }

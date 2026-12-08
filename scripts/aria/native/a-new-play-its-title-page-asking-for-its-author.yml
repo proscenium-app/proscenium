@@ -20,13 +20,13 @@
   - tree "Binder items"
     - treeitem "Front Matter" [level=1] [expanded]
     - treeitem "Title Page" [level=2]
-    - treeitem "Characters" [level=2]
+    - treeitem "Characters & Setting" [level=2]
     - treeitem "The Long Way Home Rename “The Long Way Home” Actions for “The Long Way Home”" [level=1] [selected]
       - button "Rename “The Long Way Home”"
       - button "Actions for “The Long Way Home”"
     - treeitem "ACT ONE 1" [level=2] [expanded]
     - treeitem "SCENE 1 1" [level=3] [selected]
-    - treeitem "Characters" [level=1] [expanded]
+    - treeitem "Character Notes" [level=1] [expanded]
     - treeitem "Notes" [level=1] [expanded]
   - sectionfooter
     - button "New" [haspopup]
@@ -70,10 +70,13 @@
   - generic
   - textbox "Notes"
   - generic
+  - button "Running time details"
+  - generic
   - button "Show"
   - paragraph
 - contentinfo
   - button "<plays folder>/The Long Way Home"
+  - button "Running time: under a minute"
   - button "Zoom out"
   - button "Zoom: 100%" [haspopup]
   - button "Zoom in"

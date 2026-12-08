@@ -39,3 +39,31 @@ body {
      above the keys. 0 wherever there is no soft keyboard. */
   padding-bottom: var(--kb-inset, 0px);
 }
+
+/*
+ * Scroll bars that take room are the backdrop's
+ * (docs/engineering/design-system.md#UI-75): no lane, so the bar lies on the
+ * surface it scrolls, and a thumb of the backdrop's own. Exactly as wide as
+ * the system's bar (--scroll-bar, read by src/ui/scroll-bars.ts), so nothing
+ * moves. No specificity, so a scroller that draws or hides its own bar still
+ * does; the hidden box that reads the system's bars keeps the system's.
+ */
+:where(:root[data-scroll-bars="room"] :not(.scrollprobe))::-webkit-scrollbar {
+  width: var(--scroll-bar);
+  height: var(--scroll-bar);
+}
+:where(:root[data-scroll-bars="room"] :not(.scrollprobe))::-webkit-scrollbar-track,
+:where(:root[data-scroll-bars="room"] :not(.scrollprobe))::-webkit-scrollbar-corner {
+  background: transparent;
+}
+:where(:root[data-scroll-bars="room"] :not(.scrollprobe))::-webkit-scrollbar-thumb {
+  min-width: 24px;
+  min-height: 24px;
+  background: var(--scroll-thumb);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: var(--r-pill);
+}
+:where(:root[data-scroll-bars="room"] :not(.scrollprobe))::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--scroll-thumb) 75%, var(--ink));
+}

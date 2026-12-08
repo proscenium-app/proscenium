@@ -11,7 +11,7 @@ import { copyDiagnostics, formatsInUse } from "../../diagnostics";
 import { openFeedback } from "../../feedback";
 import { AppMarkIcon, Button, useToast } from "../../ui";
 import { settings as ipc } from "../../storage/ipc";
-import { DARK_HOUSE, ROLL, billed, inTheWings, isDark } from "./patrons";
+import { ROLL, billed, inTheWings, isDark } from "./patrons";
 import type { VaultPlay } from "../../workspace";
 import { Group, Note, SectionBody, archLabel, useAppInfo } from "./parts";
 
@@ -21,6 +21,26 @@ const CREDITS: { name: string; what: string; license: string }[] = [
     name: "Courier Prime",
     what: "the typeface for scripts, by the Courier Prime Project Authors",
     license: "SIL Open Font License 1.1",
+  },
+  {
+    name: "Liberation Serif, Sans and Mono",
+    what: "the typefaces for scripts set in Times New Roman, Arial and Courier New, by Google and Red Hat",
+    license: "SIL Open Font License 1.1",
+  },
+  {
+    name: "Gelasio",
+    what: "the typeface for scripts set in Georgia, by the Gelasio Project Authors",
+    license: "SIL Open Font License 1.1",
+  },
+  {
+    name: "Carlito",
+    what: "the typeface for scripts set in Calibri, by Łukasz Dziedzic",
+    license: "SIL Open Font License 1.1",
+  },
+  {
+    name: "Caladea",
+    what: "the typeface for scripts set in Cambria, by Huerta Tipográfica",
+    license: "Apache License 2.0",
   },
   {
     name: "SCOWL",
@@ -39,8 +59,11 @@ const CREDITS: { name: string; what: string; license: string }[] = [
  * place Settings speaks in the theatre's voice
  * (docs/app/preferences-and-help/settings.md#SET-33). The roll is this
  * build's own; the link opens the support page in the writer's browser.
+ * Until the roll has anyone, public or private, there is no Program at all:
+ * no heading, no line, no note.
  */
 function Program() {
+  if (isDark(ROLL)) return null;
   const wings = inTheWings(ROLL);
   // The address is Rust's (telemetry/allowlist.rs): the page holds none.
   const join = (label: string) => (
@@ -55,28 +78,22 @@ function Program() {
   );
   return (
     <Group label="The Program">
-      {isDark(ROLL) ? (
-        <Note>
-          {DARK_HOUSE} {join("It could be yours")}.
-        </Note>
-      ) : (
-        <div className="about__program">
-          {billed(ROLL).map((level) => (
-            <div key={level.label}>
-              <h5 className="about__level">{level.label}</h5>
-              <ul className="about__names">
-                {level.names.map((name, i) => (
-                  <li key={i}>{name}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          {wings && <p className="about__wings">{wings}</p>}
-        </div>
-      )}
+      <div className="about__program">
+        {billed(ROLL).map((level) => (
+          <div key={level.label}>
+            <h5 className="about__level">{level.label}</h5>
+            <ul className="about__names">
+              {level.names.map((name, i) => (
+                <li key={i}>{name}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {wings && <p className="about__wings">{wings}</p>}
+      </div>
       <Note>
         Proscenium's sponsors on GitHub, by level, as of this version. Only names they chose to make
-        public appear.{isDark(ROLL) ? null : <> {join("Join them")}.</>}
+        public appear. {join("Join them")}.
       </Note>
     </Group>
   );

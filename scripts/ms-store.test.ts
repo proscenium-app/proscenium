@@ -60,7 +60,7 @@ function partner({
   const subs: Record<string, Sub> = { [published.id]: published };
   if (pending) subs[pending.id] = pending;
   let pendingId = pending?.id ?? null;
-  let statuses = [...afterCommit];
+  const statuses = [...afterCommit];
   const put: { url: string; bytes: Uint8Array }[] = [];
   const api = async (method: string, path: string, body?: unknown) => {
     calls.push({ method, path, body });

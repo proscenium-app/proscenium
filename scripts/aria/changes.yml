@@ -17,6 +17,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
       - text: The Weight of Water
@@ -73,11 +81,14 @@
     - text: setup
   - text: Notes · never prints
   - textbox "Notes"
-  - text: On stage MARA 2 JONAH 1 Comments here 0 in this scene
+  - text: On stage MARA 2 JONAH 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
   - button "Show"
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "/dev/sample-vault/The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%

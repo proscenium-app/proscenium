@@ -71,6 +71,46 @@ describe("wrapText", () => {
     ]);
   });
 
+  describe("docs/app/formatting/formats-and-layout.md#FMT-198: breaks inside a word where the page does", () => {
+    const cut = (text: string, cpl: number) =>
+      wrapText(text, cpl).map((l) => text.slice(l.start, l.end));
+
+    it("breaks before an em dash that follows a word, keeping the word on the line", () => {
+      // "a storm" fits 7 columns and "a storm—" does not: the dash starts the next line.
+      expect(cut("a storm—never", 7)).toEqual(["a storm", "—never"]);
+      // With room for the dash, it stays at the end of the word.
+      expect(cut("a storm—never", 8)).toEqual(["a storm—", "never"]);
+    });
+
+    it("never breaks between two em dashes that touch", () => {
+      expect(cut("a storm——never", 8)).toEqual(["a storm", "——never"]);
+      expect(cut("a storm——never", 9)).toEqual(["a storm——", "never"]);
+    });
+
+    it("parts two em dashes at a space between them", () => {
+      expect(cut("aa — — bb", 4)).toEqual(["aa — ", "— bb"]);
+    });
+
+    it("never starts a line with closing punctuation after a dash", () => {
+      // The dash goes down with the bracket or quotation mark that closes after it.
+      expect(cut("(going to—) said", 10)).toEqual(["(going to", "—) said"]);
+      expect(cut('"going to—" he', 10)).toEqual(['"going to', '—" he']);
+    });
+
+    it("never breaks before an em dash after an opening bracket", () => {
+      expect(cut("x (—ab", 3)).toEqual(["x ", "(—", "ab"]);
+    });
+
+    it("holds a minus to its digit, and breaks after any other hyphen", () => {
+      // A hyphen that starts a word, or follows an opening bracket, is a minus.
+      expect(cut("at -40 below", 5)).toEqual(["at ", "-40 ", "below"]);
+      expect(cut("x (-40)", 5)).toEqual(["x ", "(-40)"]);
+      // Between digits and after a letter it is a hyphen, as the page breaks it.
+      expect(cut("call 555-1234", 9)).toEqual(["call 555-", "1234"]);
+      expect(cut("a well-known", 7)).toEqual(["a well-", "known"]);
+    });
+  });
+
   it("honors explicit newlines", () => {
     expect(wrapText("a\nb\nc", 60).length).toBe(3);
   });

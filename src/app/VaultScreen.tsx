@@ -24,11 +24,18 @@
  * joins the list as it arrives, and nothing is offered until it is all down.
  */
 import type { CloudState } from "../workspace/cloud-download";
+import {
+  comingDownLabel,
+  comingDownSentence,
+  countPlaysDown,
+  playsComingDown,
+} from "../workspace/cloud-words";
+import { CloudDownIcon } from "../ui/Icons";
 import { dragRegion } from "../ui/system-traits";
 import { moveToTrash, systemWords } from "../ui/system-words";
 import { keys } from "../ui/keys";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PlayPages, PlaysFolderHint, VaultPlay } from "../workspace";
+import type { PlayPages, PlayShape, PlaysFolderHint, VaultPlay } from "../workspace";
 import type { KeptFile, PlayOpResult } from "./useWorkspace";
 import { PlayNameSheet } from "./PlayNameSheet";
 import type { MenuEntry } from "../ui/Menu";
@@ -46,7 +53,8 @@ import {
   useMenu,
   type PopupOption,
 } from "../ui";
-import { useSettings } from "./settings";
+import { openSettings, useSettings } from "./settings";
+import { modifiedInFull, modifiedLabel, statusChoices } from "./plays-ledger";
 import { usePlayPages } from "./use-play-pages";
 import { ownTrashDays } from "../storage/own-trash";
 import type { TrashEntry } from "../storage/ipc";
@@ -71,6 +79,8 @@ export interface VaultScreenProps {
    * nothing is offered meanwhile.
    */
   cloud?: CloudState;
+  /** The sync service's name for what is coming down: "iCloud Drive", "OneDrive". */
+  cloudWhere?: string;
   /** Make a folder inside this one the Plays folder; resolves to whether it opened. */
   onUseFolder: (dir: string) => Promise<boolean>;
   /** Keep this folder as the Plays folder, plays or not. */
@@ -78,8 +88,9 @@ export interface VaultScreenProps {
   onOpen: (play: VaultPlay) => void;
   /** `script` seeds the new play's one .fountain from a draft the writer
    *  already has; `keep` is the file to keep beside it — an `.fdx` a play was
-   *  made from (docs/app/keeping-work/storage-and-file-format.md#STOR-148). */
-  onCreate: (title: string, script?: string, keep?: KeptFile) => void;
+   *  made from (docs/app/keeping-work/storage-and-file-format.md#STOR-148).
+   *  `shape`: how a play begun blank begins (docs/app/organizing/workspace-model.md#WORK-109). */
+  onCreate: (title: string, script?: string, keep?: KeptFile, shape?: PlayShape) => void;
   /** Edit a play's status / logline in place (writes project.json). */
   onUpdate: (dir: string, patch: { status?: string; logline?: string }) => void;
   onImport: (files?: File[]) => void;
@@ -119,18 +130,13 @@ type NameAsk =
   | { kind: "like"; play: VaultPlay };
 
 /**
- * The statuses a play can be given: the list in Settings › General, in its order
- * (docs/app/preferences-and-help/settings.md#SET-7; it was fixed here). A play whose word is not in the list — one
- * renamed or deleted there, or set by hand — keeps it, and it is offered too,
- * rather than dropped by the control that shows it.
+ * The statuses a play can be given: No Status, then the list in Settings ›
+ * General in its order (docs/app/preferences-and-help/settings.md#SET-7), then
+ * a word of the play's own that the list does not have
+ * (docs/app/organizing/workspace-model.md#WORK-105).
  */
-function statusOptions(statuses: readonly string[], current?: string): PopupOption<string>[] {
-  const options: PopupOption<string>[] = [
-    { value: "", label: "No Status" },
-    ...statuses.map((s) => ({ value: s, label: s })),
-  ];
-  if (current && !statuses.includes(current)) options.push({ value: current, label: current });
-  return options;
+function statusOptions(values: readonly string[]): PopupOption<string>[] {
+  return values.map((v) => ({ value: v, label: v || "No Status" }));
 }
 
 /**
@@ -167,28 +173,6 @@ function vaultName(root: string): string {
   return root.split(/[\\/]/).filter(Boolean).pop() ?? root;
 }
 
-function modifiedLabel(iso?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const today = new Date();
-  const sameDay =
-    d.getFullYear() === today.getFullYear() &&
-    d.getMonth() === today.getMonth() &&
-    d.getDate() === today.getDate();
-  // Same-day drafts differ by hours, not days, so today says so.
-  if (sameDay) {
-    return `Today, ${d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
-  }
-  return d.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
 /** One ledger row: the whole row opens the play; status and logline edit here. */
 function PlayRow({
   play,
@@ -199,6 +183,7 @@ function PlayRow({
   onUpdate,
   onTrash,
   actions = [],
+  coming,
 }: {
   play: VaultPlay;
   statuses: readonly string[];
@@ -210,6 +195,11 @@ function PlayRow({
   onTrash?: () => void;
   /** What else the row's More Actions does, above Move to Trash (docs/app/organizing/workspace-model.md#WORK-94). */
   actions?: MenuEntry[];
+  /**
+   * What the mark on a play still coming down from the cloud says, or nothing
+   * when the play is on this computer (docs/app/keeping-work/storage-and-file-format.md#STOR-211).
+   */
+  coming?: string;
 }) {
   const entries: MenuEntry[] = [
     ...actions,
@@ -223,7 +213,8 @@ function PlayRow({
   const [logline, setLogline] = useState(play.logline ?? "");
   const more = useRef<HTMLButtonElement | null>(null);
   const menu = useMenu();
-  const options = statusOptions(statuses, play.status);
+  const status = statusChoices(statuses, play.status);
+  const options = statusOptions(status.values);
 
   const commitLogline = () => {
     const next = logline.trim();
@@ -263,7 +254,13 @@ function PlayRow({
         <div className="playrow__main" role="cell">
           <button className="playrow__title playrow__open" onClick={onOpen}>
             {play.title}
+            {coming && (
+              <span className="cloud-mark" role="img" aria-label={coming} title={coming}>
+                <CloudDownIcon size={13} />
+              </span>
+            )}
           </button>
+          {/* A line until it is touched (docs/app/organizing/workspace-model.md#WORK-106). */}
           <input
             className="playrow__logline"
             value={logline}
@@ -285,17 +282,38 @@ function PlayRow({
             <PagesCell pages={pages} />
           </span>
         )}
-        <span className="playrow__status" role="cell">
+        {/* A menu on the row, in the list's spelling, whose last row edits
+            the list (docs/app/organizing/workspace-model.md#WORK-105). Lowercase
+            words in boxes as wide as each word read as tags, and the list could
+            be changed only from Settings, which nothing here pointed to. */}
+        <span
+          className={`playrow__status${status.shown ? "" : " playrow__status--none"}`}
+          role="cell"
+        >
           <PopupButton
             size="mini"
             label={`Status for ${play.title}`}
             options={options}
-            value={play.status ?? ""}
-            onChange={(v) => onUpdate(play.dir, { status: v })}
-            menuWidth={150}
+            value={status.shown}
+            onChange={(v) => {
+              // The checked row again changes nothing, and writes nothing.
+              if (v !== status.shown) onUpdate(play.dir, { status: v });
+            }}
+            menuWidth={180}
+            after={[
+              {
+                label: "Edit Statuses…",
+                onSelect: () => openSettings("general", "play-statuses"),
+              },
+            ]}
           />
         </span>
-        <span className="playrow__modified playrow__wide" role="cell">
+        {/* docs/app/organizing/workspace-model.md#WORK-107 */}
+        <span
+          className="playrow__modified playrow__wide"
+          role="cell"
+          title={modifiedInFull(play.modified)}
+        >
           {modifiedLabel(play.modified)}
         </span>
         {entries.length > 0 && (
@@ -335,6 +353,7 @@ export function VaultScreen({
   hint,
   lookingBelow,
   cloud,
+  cloudWhere = "iCloud Drive",
   onUseFolder,
   onKeepFolder,
   onOpen,
@@ -359,6 +378,8 @@ export function VaultScreen({
   const [searched, setSearched] = useState(false);
   const [naming, setNaming] = useState<null | "blank">(null);
   const [title, setTitle] = useState("");
+  /** The one thing a blank play asks as it is named: acts and scenes, or one continuous play. */
+  const [shape, setShape] = useState<PlayShape>("acts");
   const [dropping, setDropping] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
   /** The play whose move to the trash is being asked about. */
@@ -397,16 +418,30 @@ export function VaultScreen({
   const downloading = cloud?.downloading === true;
   const asking = plays.length === 0 && hint !== null && !downloading;
   const counted = `${plays.length} play${plays.length === 1 ? "" : "s"} · ${vaultName(vaultRoot)}`;
+  // A Mac's and a PC's passes name what is coming down, and its plays are
+  // listed already, their files away (docs/app/keeping-work/storage-and-file-format.md#STOR-209):
+  // they are marked, and counted. An iPad's passes name nothing, and its plays
+  // are listed as they arrive.
+  const pending = cloud?.pending ?? [];
+  const coming = playsComingDown(plays, pending);
+  const named = pending.length > 0 || coming.size > 0;
   // Still coming down is never "no plays here".
-  const cloudSentence = !downloading
-    ? null
-    : plays.length === 0
-      ? cloud?.slow
-        ? "Still downloading your plays from iCloud Drive. Each one appears here as it arrives."
-        : "Downloading your plays from iCloud Drive…"
-      : cloud?.slow
-        ? "Still downloading more plays from iCloud Drive."
-        : "Downloading more plays from iCloud Drive…";
+  const cloudSentence = named
+    ? comingDownSentence(
+        countPlaysDown(plays, { pending, seen: cloud?.seen ?? [] }),
+        cloud?.slow === true,
+        cloudWhere,
+        systemWords().machine,
+      )
+    : !downloading
+      ? null
+      : plays.length === 0
+        ? cloud?.slow
+          ? `Still downloading your plays from ${cloudWhere}. Each one appears here as it arrives.`
+          : `Downloading your plays from ${cloudWhere}…`
+        : cloud?.slow
+          ? `Still downloading more plays from ${cloudWhere}.`
+          : `Downloading more plays from ${cloudWhere}…`;
   const summary =
     plays.length === 0
       ? (cloudSentence ?? "No plays here yet — start one, or drop a draft you already have.")
@@ -422,7 +457,7 @@ export function VaultScreen({
     wasDownloading.current = downloading;
   }, [downloading]);
   useAnnouncedStatus(
-    cloudSentence ?? (downloaded ? "Your plays have downloaded from iCloud Drive." : null),
+    cloudSentence ?? (downloaded ? `Your plays have downloaded from ${cloudWhere}.` : null),
   );
 
   // The question arrives with the screen, which nothing focuses, so it is said.
@@ -462,30 +497,50 @@ export function VaultScreen({
     const q = query.trim().toLowerCase();
     if (!q) return plays;
     return plays.filter(
-      (p) => p.title.toLowerCase().includes(q) || (p.logline ?? "").toLowerCase().includes(q),
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        (p.logline ?? "").toLowerCase().includes(q) ||
+        (p.status ?? "").toLowerCase().includes(q),
     );
   }, [plays, query]);
   useAnnouncedStatus(
     searched
       ? shown.length === 0
         ? "No plays match your search."
-        : `${shown.length} ${shown.length === 1 ? "play" : "plays"}${query.trim() ? " match your search" : " in this folder"}.`
+        : shown.length === 1
+          ? `1 play ${query.trim() ? "matches your search" : "in this folder"}.`
+          : `${shown.length} plays${query.trim() ? " match your search" : " in this folder"}.`
       : null,
   );
 
   /** The control New Play started from, so Escape can go back to it rather than lose the keyboard's place. */
   const namingFrom = useRef<HTMLElement | null>(null);
+  /** The new play's title field, which a choice made with the pointer hands the keyboard back to. */
+  const titleField = useRef<HTMLInputElement | null>(null);
   const startNaming = (mode: "blank") => {
     namingFrom.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setShape("acts");
     setNaming(mode);
   };
+  /** An empty folder's Start a Blank Play, which naming takes away and Escape brings back. */
+  const startBlank = useRef<HTMLButtonElement | null>(null);
+  /** Escape gave a play up from a button that was gone until naming ended. */
+  const backToStart = useRef(false);
   const cancelName = () => {
     setTitle("");
     setNaming(null);
-    namingFrom.current?.focus();
+    const from = namingFrom.current;
     namingFrom.current = null;
+    // A click leaves a button unfocused in WebKit: the page itself is no origin.
+    if (from && from !== document.body && from.isConnected) from.focus();
+    else backToStart.current = true;
   };
+  useEffect(() => {
+    if (naming || !backToStart.current) return;
+    backToStart.current = false;
+    startBlank.current?.focus();
+  }, [naming]);
   /* File › New Play… and ⌘N reach this screen as a count from the shell: the
      menu bar takes the accelerator before the window sees it, and the shell
      answers the item. Each new count names a blank play exactly as the New
@@ -502,7 +557,7 @@ export function VaultScreen({
     const mode = naming;
     setTitle("");
     setNaming(null);
-    if (t && mode) onCreate(t);
+    if (t && mode) onCreate(t, undefined, undefined, shape);
   };
 
   /**
@@ -613,83 +668,156 @@ export function VaultScreen({
           {wherePlaysLive && <p className="vault-screen__where">{wherePlaysLive}</p>}
         </header>
 
-        <div
-          className={`vault-list${showProgress ? "" : " vault-list--noprogress"}${onTrash ? " vault-list--actions" : ""}`}
-          role="table"
-          aria-label="Plays"
-        >
-          <div className="playrow playrow--head" role="row">
-            <span role="columnheader">Play</span>
-            {showProgress && (
+        {/* No table over no plays: an empty folder showed four column
+            headers over nothing. It comes back to hold a new play's name. */}
+        {(plays.length > 0 || naming) && (
+          <div
+            className={`vault-list${showProgress ? "" : " vault-list--noprogress"}${onTrash ? " vault-list--actions" : ""}`}
+            role="table"
+            aria-label="Plays"
+          >
+            <div className="playrow playrow--head" role="row">
+              <span role="columnheader">Play</span>
+              {showProgress && (
+                <span role="columnheader" className="playrow__wide">
+                  Progress
+                </span>
+              )}
+              <span role="columnheader">Status</span>
               <span role="columnheader" className="playrow__wide">
-                Progress
+                Modified
               </span>
-            )}
-            <span role="columnheader">Status</span>
-            <span role="columnheader" className="playrow__wide">
-              Modified
-            </span>
-            {onTrash && (
-              <span role="columnheader">
-                <span className="sr-only">Actions</span>
-              </span>
-            )}
-          </div>
-          {shown.map((p) => (
-            <PlayRow
-              key={p.dir}
-              play={p}
-              statuses={playStatuses}
-              pages={pages.get(p.dir)}
-              showProgress={showProgress}
-              onOpen={() => onOpen(p)}
-              onUpdate={onUpdate}
-              onTrash={onTrash ? () => setTrashing(p) : undefined}
-              actions={actionsFor(p)}
-            />
-          ))}
-          {shown.length === 0 && plays.length > 0 && (
-            <div className="playrow playrow--empty" role="row">
-              <span role="cell">No play matches “{query}”.</span>
+              {onTrash && (
+                <span role="columnheader">
+                  <span className="sr-only">Actions</span>
+                </span>
+              )}
             </div>
-          )}
-          {/* The naming row sits at the BOTTOM of the table, where the new play
+            {shown.map((p) => (
+              <PlayRow
+                key={p.dir}
+                play={p}
+                statuses={playStatuses}
+                pages={pages.get(p.dir)}
+                showProgress={showProgress}
+                onOpen={() => onOpen(p)}
+                onUpdate={onUpdate}
+                onTrash={onTrash ? () => setTrashing(p) : undefined}
+                actions={actionsFor(p)}
+                coming={coming.has(p.dir) ? comingDownLabel(cloudWhere) : undefined}
+              />
+            ))}
+            {shown.length === 0 && plays.length > 0 && (
+              <div className="playrow playrow--empty" role="row">
+                <span role="cell">No play matches “{query}”.</span>
+              </div>
+            )}
+            {/* The naming row sits at the BOTTOM of the table, where the new play
               will appear, rather than in a dialog over the list it joins. */}
-          {naming && (
-            <div className="playrow playrow--naming" role="row">
-              <span className="playrow__namingcell" role="cell">
-                <input
-                  className="playrow__input"
-                  placeholder="Title of the play…"
-                  aria-label="Title of the new play"
-                  aria-describedby="playrow-naming-hint"
-                  value={title}
-                  autoFocus
-                  onChange={(e) => setTitle(e.target.value)}
+            {naming && (
+              <div className="playrow playrow--naming" role="row">
+                <span
+                  className="playrow__namingcell"
+                  role="cell"
+                  // The row is one question: leaving it for anywhere outside
+                  // names the play, as leaving its field always did; going
+                  // from the title to the choice beside it does not.
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) submitName();
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") submitName();
                     if (e.key === "Escape") cancelName();
                   }}
-                  onBlur={submitName}
-                />
-                <span className="playrow__hint" id="playrow-naming-hint">
-                  {keys("Return")} to create · Esc to cancel
+                >
+                  <input
+                    ref={titleField}
+                    className="playrow__input"
+                    placeholder="Title of the play…"
+                    aria-label="Title of the new play"
+                    aria-describedby="playrow-naming-hint"
+                    value={title}
+                    autoFocus
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                  {/* Acts and scenes, or one continuous play: a ten-minute play
+                      has neither acts nor scenes, and began with headings to
+                      take away (docs/app/organizing/workspace-model.md#WORK-109).
+                      A press on a choice keeps the keyboard in the title, so the
+                      writer can choose and go on typing; arrows move between the
+                      choices once Tab has reached them. */}
+                  <span
+                    className="playrow__shape"
+                    role="radiogroup"
+                    aria-label="Shape of the new play"
+                    onMouseDown={(e) => {
+                      if (e.target !== document.activeElement) e.preventDefault();
+                    }}
+                  >
+                    {(
+                      [
+                        ["acts", "Acts and Scenes"],
+                        ["continuous", "One Continuous Play"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <label
+                        key={value}
+                        className="playrow__shapechoice"
+                        onClick={(e) => {
+                          // A pointer's press (a key's click has no detail).
+                          if (e.detail > 0) titleField.current?.focus();
+                        }}
+                      >
+                        <input
+                          type="radio"
+                          name="new-play-shape"
+                          value={value}
+                          checked={shape === value}
+                          onChange={() => setShape(value)}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </span>
+                  <span className="playrow__hint" id="playrow-naming-hint">
+                    {keys("Return")} to create · Esc to cancel
+                  </span>
                 </span>
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Only once it is settled that this folder is where the plays go:
-            never while the folders inside it are still being looked into, and
-            never beside the question above. */}
-        {plays.length === 0 && !naming && !sampleWaits && (
-          <div className="vault-screen__firstrun">
-            <Button onClick={() => onCreate(SAMPLE_PLAY_TITLE, SAMPLE_PLAY)}>
-              Open the Sample Play
-            </Button>
-            <span className="sheet__hint">Scenes from Noël Coward's Hay Fever, in two acts.</span>
+              </div>
+            )}
           </div>
+        )}
+
+        {/* The ways in, where the table would be
+            (docs/app/organizing/workspace-model.md#WORK-108). Only once it is
+            settled that this folder is where the plays go: never while the
+            folders inside it are still being looked into, never while plays are
+            still coming down, and never beside the question above. */}
+        {plays.length === 0 && !naming && !sampleWaits && (
+          <section className="vault-screen__firstrun" aria-labelledby="vault-start">
+            <h3 className="vault-start__title" id="vault-start">
+              Three ways to begin
+            </h3>
+            <div className="vault-start__way">
+              <Button ref={startBlank} treatment="primary" onClick={() => startNaming("blank")}>
+                Start a Blank Play
+              </Button>
+              <p className="vault-start__note">Name it, and write from its first page.</p>
+            </div>
+            <div className="vault-start__way">
+              <Button onClick={() => onImport()}>Import a Draft…</Button>
+              <p className="vault-start__note">
+                A script you already have, as a .docx, .fdx, .fountain or another file. The original
+                stays as it is.
+              </p>
+            </div>
+            <div className="vault-start__way">
+              <Button onClick={() => onCreate(SAMPLE_PLAY_TITLE, SAMPLE_PLAY)}>
+                Open the Sample Play
+              </Button>
+              <p className="vault-start__note">Scenes from Noël Coward's Hay Fever, in two acts.</p>
+            </div>
+          </section>
         )}
 
         {/* Where the system keeps no trash of its own (an iPad), what is

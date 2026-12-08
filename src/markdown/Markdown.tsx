@@ -33,6 +33,8 @@ function renderSpans(spans: Span[], keyPrefix = ""): React.ReactNode[] {
         return <strong key={key}>{renderSpans(span.spans, `${key}.`)}</strong>;
       case "em":
         return <em key={key}>{renderSpans(span.spans, `${key}.`)}</em>;
+      case "underline":
+        return <u key={key}>{renderSpans(span.spans, `${key}.`)}</u>;
       case "link":
         return (
           <a
@@ -72,6 +74,8 @@ function renderList(block: ListBlock, key: string): React.ReactNode {
     <Tag className="md__list" key={key} start={block.ordered ? block.start : undefined}>
       {block.items.map((item, i) => (
         <li key={i}>
+          {/* A checklist's box, as the file says it: ticked or not. */}
+          {item.checked !== undefined && (item.checked ? "☑ " : "☐ ")}
           {renderSpans(item.spans, `${key}.${i}.`)}
           {item.children.map((child, c) => renderList(child, `${key}.${i}.${c}`))}
         </li>
@@ -108,6 +112,11 @@ function renderBlock(block: Block, key: string): React.ReactNode {
       );
     case "list":
       return renderList(block, key);
+    case "box":
+      // A page's text box, read where it stands: its words, in order.
+      return (
+        <div key={key}>{block.blocks.map((inner, i) => renderBlock(inner, `${key}.${i}`))}</div>
+      );
     case "table":
       return (
         // Wide tables scroll in their own box rather than widening the column.

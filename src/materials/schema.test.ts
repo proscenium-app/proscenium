@@ -7,6 +7,7 @@ import { hasManagedSection, renderAppearances, writeManagedSection } from "./man
 import { inferType } from "./infer";
 import {
   MANAGED_MARK,
+  CHARACTER_FOLDERS,
   defaultDirFor,
   normalizeType,
   renderTemplate,
@@ -80,7 +81,10 @@ describe("material templates", () => {
   it("routes each kind to its conventional folder", () => {
     // Capitalized: a folder's name is what Finder shows and what the binder
     // shows, and since 1.0 those are the same string (docs/app/keeping-work/storage-and-file-format.md#STOR-D4).
-    expect(defaultDirFor("character")).toBe("Characters");
+    // A character's is Character Notes, so a new play's binder has one
+    // "Characters", its page (docs/app/organizing/workspace-model.md#WORK-60).
+    expect(defaultDirFor("character")).toBe("Character Notes");
+    expect(CHARACTER_FOLDERS).toEqual(["Character Notes", "Characters"]);
     expect(defaultDirFor("document")).toBe("Notes");
     expect(defaultDirFor("outline")).toBe("Notes");
     // A retired name still has to land somewhere sensible.
@@ -182,6 +186,9 @@ describe("inferType", () => {
     expect(inferType("Characters/Sophie.md")).toBe("character");
     expect(inferType("characters/sophie.md")).toBe("character");
     expect(inferType("Notes/characters/sophie.md")).toBe("character");
+    // A new play's folder of sheets, as well as an older play's.
+    expect(inferType("Character Notes/Sophie.md")).toBe("character");
+    expect(inferType("character notes/sophie.md")).toBe("character");
     // research/ and loglines/ are ordinary folders now — the files in them are
     // documents, which is what they always were.
     expect(inferType("research/tides.md")).toBe("document");

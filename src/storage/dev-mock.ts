@@ -27,6 +27,14 @@ import draftFountain from "../../sample-outside/outside/Draft.fountain?raw";
 import hamletFdx from "../../sample-outside/outside/Hamlet.fdx?raw";
 import learPlay from "../../sample-outside/elsewhere/Lear/Lear.proscenium?raw";
 import learFountain from "../../sample-outside/elsewhere/Lear/Lear.fountain?raw";
+import sansRegularUrl from "../pdf/fonts/LiberationSans-Regular.ttf?url";
+import sansBoldUrl from "../pdf/fonts/LiberationSans-Bold.ttf?url";
+import sansItalicUrl from "../pdf/fonts/LiberationSans-Italic.ttf?url";
+import sansBoldItalicUrl from "../pdf/fonts/LiberationSans-BoldItalic.ttf?url";
+import monoRegularUrl from "../pdf/fonts/LiberationMono-Regular.ttf?url";
+import monoBoldUrl from "../pdf/fonts/LiberationMono-Bold.ttf?url";
+import monoItalicUrl from "../pdf/fonts/LiberationMono-Italic.ttf?url";
+import monoBoldItalicUrl from "../pdf/fonts/LiberationMono-BoldItalic.ttf?url";
 
 import { version as APP_VERSION } from "../../package.json";
 import type {
@@ -35,6 +43,8 @@ import type {
   ConflictCopyEvent,
   ExportKind,
   ExternalChangeEvent,
+  FontStyleKey,
+  InstalledFamily,
   FolderAccessIssue,
   FolderFacts,
   OpenedFacts,
@@ -71,7 +81,7 @@ const EXPORT_MEDIA_TYPE: Record<ExportKind, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   odt: "application/vnd.oasis.opendocument.text",
   rtf: "application/rtf",
-  // A Fountain script is plain text (docs/app/formatting/formats-and-layout.md#FMT-171).
+  // A Fountain script is plain text (docs/app/formatting/formats-and-layout.md#FMT-225).
   fountain: "text/plain;charset=utf-8",
   // The whole play (docs/app/keeping-work/storage-and-file-format.md#STOR-199).
   zip: "application/zip",
@@ -89,11 +99,20 @@ const telemetryQueue: TelemetryEvent[] = [];
 const telemetryAsked: TelemetryEvent[] = [];
 const errorLog: string[] = [];
 const pageErrors: string[] = [];
+/**
+ * Error reports, as Rust keeps them (telemetry/report.rs): only while the
+ * switch is on, each with the state the page said it was in. The mock has no
+ * native side, so none carries a native cause or a trail.
+ */
+const errorReports: (import("./ipc").PageErrorReport & import("./ipc").PageReportState)[] = [];
+let reportState: import("./ipc").PageReportState = { surface: "starting", play: "none" };
 const surfacesShown = new Set<string>();
 const feedbackSent: { id: string; message: string; email?: string; details?: string }[] = [];
 /** What the browser was handed to download, and to print: the files an export and a print made. */
 const exportedFiles: { name: string; base64: string }[] = [];
 const printedFiles: { name: string; base64: string }[] = [];
+/** The app's own pages it handed the browser, by their go.proscenium.ink name: the browser opens none. */
+const pagesOpened: string[] = [];
 const toBase64 = (bytes: Uint8Array): string => {
   let text = "";
   for (let i = 0; i < bytes.length; i += 0x8000)
@@ -429,6 +448,59 @@ function stillInCloud(key: string): string | null {
   return inCloud.find((dir) => key === dir || key.startsWith(dir + "/")) ?? null;
 }
 
+/*
+ * The sample Plays folder on a Mac or a PC whose sync service sent files to
+ * the cloud to save space (docs/engineering/cross-platform.md#PLAT-83): each
+ * file named here, by store key, lists as online-only, and a read of it waits
+ * while it comes back. How it comes back is the check's choice:
+ * - "coming": a read waits a moment and has it; each pass brings one down.
+ * - "held": a read waits until the check lets it come; passes bring nothing.
+ * - "unreachable": a read is refused as not finished downloading, as a Mac's
+ *   is once it has waited as long as it may; passes bring nothing.
+ */
+type OnlineOnly = "coming" | "held" | "unreachable";
+const onlineOnly = new Map<string, OnlineOnly>();
+/** Who keeps the sample Plays folder once a file in it was staged online-only, for the visit. */
+let onlineWhere: "icloud" | "onedrive" | null = null;
+/** Whether a pass has asked for the online-only files, so that the next finds one down. */
+let onlineAsked = false;
+/** Reads waiting on a held file, let go when a check changes what it is. */
+const onlineWaiters = new Set<() => void>();
+/** How long a read of a file coming down waits: long enough for an open to say so. */
+const ONLINE_READ_MS = 1500;
+
+/** A read of an online-only file, as a Mac's or a PC's comes back: it waits, then has it or is refused. */
+function cameDown(key: string, rel: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const look = () => {
+      const how = onlineOnly.get(key);
+      if (how === "held") {
+        onlineWaiters.add(look);
+        return;
+      }
+      onlineWaiters.delete(look);
+      if (how === "unreachable") {
+        reject(new Error(`${rel} is in iCloud and has not finished downloading yet`));
+        return;
+      }
+      if (!how) {
+        resolve();
+        return;
+      }
+      setTimeout(() => {
+        if (onlineOnly.get(key) === "coming") onlineOnly.delete(key);
+        resolve();
+      }, ONLINE_READ_MS);
+    };
+    look();
+  });
+}
+
+/** `go`, once the file at `key` is on this computer: at once for one that always was. */
+function onceHere<T>(key: string, rel: string, go: () => Promise<T>): Promise<T> {
+  return onlineOnly.has(key) ? cameDown(key, rel).then(go) : go();
+}
+
 /** Facts for a mock path — the in-memory vault for ROOT, OUTSIDE for the rest. */
 function mockFacts(path: string): OpenedFacts {
   const inVault = path === ROOT || path.startsWith(ROOT + "/");
@@ -493,6 +565,61 @@ const accessListeners = new Set<Box<FolderAccessIssue | null>>();
 let updateState: UpdateState = { kind: "unconfigured" };
 let mockAccent: string | null = null;
 let mockSteadyCaret = false;
+
+/**
+ * The fonts a computer has, for the designer's Face menu
+ * (docs/app/formatting/formats-and-layout.md#FMT-199): families drawn from the
+ * carried Liberation files, under names of their own, and one of each kind
+ * the menu shows and refuses. Verdana is drawn from Liberation Sans: a font
+ * every Mac and PC has, which a check chooses in the real apps too.
+ */
+const MOCK_FONTS: { family: InstalledFamily; files: Partial<Record<FontStyleKey, string>> }[] = (
+  [
+    [
+      "Verdana",
+      [0, 0, 0, 0],
+      {},
+      {
+        regular: sansRegularUrl,
+        bold: sansBoldUrl,
+        italic: sansItalicUrl,
+        boldItalic: sansBoldItalicUrl,
+      },
+    ],
+    [
+      "Smoke Mono",
+      [0, 0, 0, 0],
+      { monospace: true },
+      {
+        regular: monoRegularUrl,
+        bold: monoBoldUrl,
+        italic: monoItalicUrl,
+        boldItalic: monoBoldItalicUrl,
+      },
+    ],
+    ["Smoke Two Styles", [0, 0, null, null], {}, { regular: sansRegularUrl, bold: sansBoldUrl }],
+    ["Smoke Restricted", [2, 2, null, null], {}, {}],
+    ["Smoke Variable", [0, null, 0, null], { variable: true }, {}],
+    ["Smoke Bitmaps", [0, null, null, null], { outlines: false }, {}],
+    ["Smoke Italics", [null, null, 0, 0], {}, {}],
+    ["Georgia", [0, 0, 0, 0], {}, {}],
+  ] as const
+).map(([name, [regular, bold, italic, boldItalic], kind, files]) => ({
+  family: {
+    name,
+    regular,
+    bold,
+    italic,
+    boldItalic,
+    monospace: false,
+    outlines: true,
+    variable: false,
+    ...kind,
+  },
+  files,
+}));
+/** Fonts a check has taken off the computer, by lower-case name, until the next page. */
+const fontsGone = new Set<string>();
 let accessIssue: FolderAccessIssue | null = null;
 let finishUpdate: (() => void) | null = null;
 let dirtyBuffer = false;
@@ -800,6 +927,9 @@ export const devVault = {
             modifiedMs: isDir
               ? undefined
               : (mtimes.get(key ? `${key}/${name}` : name) ?? SEED_MTIME),
+            ...(!isDir && onlineOnly.has(key ? `${key}/${name}` : name)
+              ? { onlineOnly: true }
+              : {}),
           }))
           .sort((a, b) => a.name.localeCompare(b.name)),
       );
@@ -810,20 +940,25 @@ export const devVault = {
   /** A file's bytes as base64: bytes as written for a binary file, UTF-8 for text. */
   readBinary: (rel: string): Promise<string> => {
     const key = toKey(rel);
-    return through("read", key, (): Promise<string> => {
-      if (stillInCloud(key))
-        return Promise.reject(
-          new Error(`${rel} is in iCloud and has not finished downloading yet`),
-        );
-      const files = filesFor(key);
-      const actual = matchingPath(key, files.keys()) ?? key;
-      const content = files.get(actual);
-      if (content === undefined) return Promise.reject(new Error("ENOENT " + rel));
-      const bytes = binaryKeys.has(actual)
-        ? Uint8Array.from(content, (c) => c.charCodeAt(0))
-        : new TextEncoder().encode(content);
-      return delay(toBase64(bytes));
-    });
+    return through(
+      "read",
+      key,
+      (): Promise<string> =>
+        onceHere(key, rel, (): Promise<string> => {
+          if (stillInCloud(key))
+            return Promise.reject(
+              new Error(`${rel} is in iCloud and has not finished downloading yet`),
+            );
+          const files = filesFor(key);
+          const actual = matchingPath(key, files.keys()) ?? key;
+          const content = files.get(actual);
+          if (content === undefined) return Promise.reject(new Error("ENOENT " + rel));
+          const bytes = binaryKeys.has(actual)
+            ? Uint8Array.from(content, (c) => c.charCodeAt(0))
+            : new TextEncoder().encode(content);
+          return delay(toBase64(bytes));
+        }),
+    );
   },
 
   /** A create-only write of bytes, as `vault_create_binary` makes one. */
@@ -873,7 +1008,7 @@ export const devVault = {
       }
       return delay({ content, hash: hashOf(content) });
     };
-    return through("read", key, go);
+    return through("read", key, () => onceHere(key, rel, go));
   },
 
   write: (
@@ -1307,6 +1442,18 @@ export const devVault = {
     pageErrors.push(`${name} ${frames.length} frames`.trim());
     return delay(undefined);
   },
+  reportError: (report: import("./ipc").PageErrorReport): Promise<void> => {
+    // A refusal is counted, never reported (telemetry/report.rs from_page).
+    if (report.fault && readSettings(readSettingsObject()).shareAnalytics) {
+      errorReports.push({ ...report, ...reportState });
+      if (errorReports.length > 50) errorReports.shift();
+    }
+    return delay(undefined);
+  },
+  reportState: (state: import("./ipc").PageReportState): Promise<void> => {
+    reportState = state;
+    return delay(undefined);
+  },
   /** The same shape Rust writes (telemetry/diagnostics.rs), from what the mock knows. */
   reviewDiagnostics: async (formatsInUse: string[]): Promise<string> => {
     if (localStorage.getItem("proscenium:dev:feedback-details-fail") === "true")
@@ -1401,6 +1548,22 @@ export const devVault = {
       }
     return readSettings(readSettingsObject()).privacyNoticeSeen;
   },
+  /** What's New's state, as the notice's (just above): the minor version seen, first set when given. */
+  mockWhatsNewSeen: (seen?: string | null): string | null => {
+    if (seen != null)
+      for (const key of [SETTINGS_KEY, "proscenium:settings"]) {
+        const stored = JSON.parse(localStorage.getItem(key) ?? "{}");
+        localStorage.setItem(key, JSON.stringify({ ...stored, whatsNewSeen: seen }));
+      }
+    return readSettings(readSettingsObject()).whatsNewSeen;
+  },
+  /** One of the app's own pages, by its go.proscenium.ink name: kept, not opened. */
+  openPage: (name: string): Promise<void> => {
+    pagesOpened.push(name);
+    return delay(undefined);
+  },
+  /** Dev-only: the pages handed the browser so far, by name (`__prosceniumPagesOpened`). */
+  mockPagesOpened: (): string[] => [...pagesOpened],
   /** Dev-only: a menu item chosen, by its id, as the menu bar sends it (menu-actions.ts). */
   mockMenu: (id: string): void => {
     window.dispatchEvent(new CustomEvent("proscenium:fixture-menu", { detail: id }));
@@ -1418,6 +1581,7 @@ export const devVault = {
     queued: [...telemetryQueue],
     errors: [...errorLog],
     pageErrors: [...pageErrors],
+    errorReports: errorReports.map((r) => ({ ...r })),
   }),
   appInfo: (): Promise<AppInfo> =>
     delay({
@@ -1426,7 +1590,39 @@ export const devVault = {
       channel: "browser",
       tracks: ["stable", "beta", "alpha"],
       testflight: false,
+      // A first launch: the stand-in remembers no version before this one.
+      previousVersion: null,
     }),
+  /** The fonts on the stand-in computer, but those a check has taken off it. */
+  installedFonts: (): Promise<InstalledFamily[]> =>
+    delay(
+      // An iPad lists none, as fonts.rs answers there.
+      (globalThis as { __PROSCENIUM_FIXTURE_IPAD__?: boolean }).__PROSCENIUM_FIXTURE_IPAD__ === true
+        ? []
+        : MOCK_FONTS.filter(({ family }) => !fontsGone.has(family.name.toLowerCase())).map(
+            ({ family }) => ({ ...family }),
+          ),
+    ),
+  fontFaceFile: async (family: string, style: FontStyleKey): Promise<Uint8Array | null> => {
+    const font = MOCK_FONTS.find(
+      ({ family: one }) => one.name.toLowerCase() === family.toLowerCase(),
+    );
+    const url =
+      font && !fontsGone.has(font.family.name.toLowerCase()) ? font.files[style] : undefined;
+    if (!url) return null;
+    return new Uint8Array(await (await fetch(url)).arrayBuffer());
+  },
+  /**
+   * Stand in for the writer removing a font and coming back to the app, or,
+   * with null, putting every one back: the page asks again on
+   * `proscenium:fonts`, as the app does when its window comes forward. Also
+   * on `window.__prosceniumFontGone`.
+   */
+  mockFontGone: (name: string | null): void => {
+    if (name === null) fontsGone.clear();
+    else fontsGone.add(name.toLowerCase());
+    window.dispatchEvent(new Event("proscenium:fonts"));
+  },
   /** No Mac here: the stand-in blue, unless a check chooses a colour. */
   systemAccent: (): Promise<string | null> => delay(mockAccent),
   /**
@@ -1456,14 +1652,24 @@ export const devVault = {
   folderFacts: (path: string): Promise<FolderFacts> => {
     const facts = mockFacts(path);
     const dir = path.replace(/\/+$/, "");
+    const sample = dir === ROOT || dir.startsWith(ROOT + "/");
+    // Once staged as iCloud Drive's (`mockInCloud`), the sample Plays folder
+    // says so, as an iPad's iCloud folder does; once staged with files online
+    // only (`mockOnlineOnly`), as its sync service's, with the way a writer
+    // keeps it all on the computer.
+    const where = !sample ? null : cloudKept ? "icloud" : onlineWhere;
     return delay({
       path: dir,
       isPlay: facts.playDirs[0]?.dir === dir,
       insidePlay: facts.playDirs.find((d) => d.dir !== dir)?.dir ?? null,
-      // Once staged as iCloud Drive's (`mockInCloud`), the sample Plays folder
-      // says so, as an iPad's iCloud folder does.
-      providers: cloudKept && (dir === ROOT || dir.startsWith(ROOT + "/")) ? ["icloud"] : [],
+      providers: where ? [where] : [],
       listable: facts.exists,
+      keepDownloaded:
+        sample && !cloudKept && onlineWhere
+          ? onlineWhere === "onedrive"
+            ? "explorer"
+            : "finder"
+          : null,
     });
   },
 
@@ -1521,7 +1727,24 @@ export const devVault = {
    */
   downloadCloud: (): Promise<CloudDownload> => {
     // The sample Plays folder, or a play open inside it.
-    const kept = cloudKept && (openAt === ROOT || openAt.startsWith(ROOT + "/"));
+    const sample = openAt === ROOT || openAt.startsWith(ROOT + "/");
+    // A Mac's or a PC's pass (docs/engineering/cross-platform.md#PLAT-83): it
+    // asks for every file online-only and names them; by the next, one of
+    // those coming down is here.
+    if (sample && !cloudKept && onlineWhere) {
+      if (onlineAsked) {
+        const next = [...onlineOnly].find(([, how]) => how === "coming")?.[0];
+        if (next) onlineOnly.delete(next);
+      }
+      const inside = openAt === ROOT ? "" : `${openAt.slice(ROOT.length + 1)}/`;
+      const pending = [...onlineOnly.keys()]
+        .filter((key) => key.startsWith(inside))
+        .map((key) => key.slice(inside.length))
+        .sort();
+      onlineAsked = pending.length > 0;
+      return delay({ ubiquitous: true, waiting: pending.length, pending });
+    }
+    const kept = cloudKept && sample;
     if (!kept) return delay({ ubiquitous: false, waiting: 0 });
     if (cloudAsked && !cloudHeld) {
       inCloud.shift();
@@ -1558,6 +1781,26 @@ export const devVault = {
     cloudKept = true;
     cloudHeld = held;
     inCloud.splice(0, inCloud.length, ...dirs);
+  },
+  /**
+   * Dev-only: the sample Plays folder is kept by `where`'s sync service on a
+   * Mac or a PC, which sent the files at `keys` (store keys) to the cloud to
+   * save space (docs/engineering/cross-platform.md#PLAT-83). Each lists as
+   * online-only, and comes back as `how` says: "coming" (a read waits a moment,
+   * and each pass brings one down), "held" (nothing comes until it is staged
+   * again), or "unreachable" (a read is refused as not finished downloading).
+   * Staged again, a key takes its new state, and reads waiting on it go on.
+   * The folder's facts say whose it is the next time it is opened. Also on
+   * `window.__prosceniumOnlineOnly`.
+   */
+  mockOnlineOnly: (
+    keys: string[],
+    how: OnlineOnly = "coming",
+    where: "icloud" | "onedrive" = "icloud",
+  ): void => {
+    onlineWhere = where;
+    for (const key of keys) onlineOnly.set(key, how);
+    for (const waiter of [...onlineWaiters]) waiter();
   },
   /**
    * Dev-only: what one of this mock's paths is where the checks run. Here, the
@@ -1685,8 +1928,14 @@ export const devVault = {
   /**
    * Dev-only: hold every `op` call naming `rel` (relative to what is open; null
    * for every call of that kind) until the gates open — or fail it with `fail`.
+   * `native` is the real app's alone, where the refusal is the system's own
+   * failure too (src-tauri/src/selftest_fixture.rs); a page has no native side.
    */
-  mockGate: (op: GateOp, rel: string | null, opts: { fail?: string } = {}): void => {
+  mockGate: (
+    op: GateOp,
+    rel: string | null,
+    opts: { fail?: string; native?: boolean } = {},
+  ): void => {
     // App data is keyed by its own path in the play's store, not the vault's.
     const key = rel === null ? null : op === "storeRead" ? rel : toKey(rel);
     gates.push({ op, key, fail: opts.fail ?? null, waiting: [] });
@@ -1775,6 +2024,7 @@ if (typeof window !== "undefined") {
   w.__prosceniumOutsideFile = devVault.mockOutsideFile;
   w.__prosceniumNextPick = devVault.mockNextPick;
   w.__prosceniumInCloud = devVault.mockInCloud;
+  w.__prosceniumOnlineOnly = devVault.mockOnlineOnly;
   w.__prosceniumChangedInCloud = devVault.mockChangedInCloud;
   w.__prosceniumWhere = devVault.mockWhere;
   w.__prosceniumGate = devVault.mockGate;
@@ -1796,6 +2046,7 @@ if (typeof window !== "undefined") {
   w.__prosceniumMenu = devVault.mockMenu;
   w.__prosceniumAnalyticsKey = devVault.mockAnalyticsKey;
   w.__prosceniumNoticeSeen = devVault.mockNoticeSeen;
+  w.__prosceniumWhatsNewSeen = devVault.mockWhatsNewSeen;
   w.__prosceniumTelemetry = devVault.mockTelemetry;
   w.__prosceniumQuit = devVault.mockQuit;
   w.__prosceniumQuitGone = devVault.mockQuitGone;
@@ -1805,9 +2056,11 @@ if (typeof window !== "undefined") {
   w.__prosceniumTutorialFiles = devVault.mockTutorialFiles;
   w.__prosceniumPreservedProgress = devVault.mockPreservedProgress;
   w.__prosceniumPrinted = devVault.mockPrinted;
+  w.__prosceniumPagesOpened = devVault.mockPagesOpened;
   w.__prosceniumUpdate = devVault.mockUpdate;
   w.__prosceniumUpdateState = devVault.mockUpdateState;
   w.__prosceniumSystemAccent = devVault.mockSystemAccent;
+  w.__prosceniumFontGone = devVault.mockFontGone;
   w.__prosceniumSteadyCaret = devVault.mockSteadyCaret;
   w.__prosceniumUpdateHeld = () => finishUpdate !== null;
   w.__prosceniumFolderAccess = devVault.mockFolderAccess;

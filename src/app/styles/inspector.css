@@ -102,8 +102,12 @@
   gap: var(--s-3);
   align-items: center;
 }
+/* A character’s speeches in this scene, in the capsule’s own colour: dimmed,
+   a count of two figures fell under WCAG’s 4.5:1 on the capsule (2.7:1 light,
+   3.7:1 dark), which a one-figure count had kept axe from reading. */
 .insp__count {
-  opacity: 0.65;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 .insp__row {
   display: flex;
@@ -192,4 +196,66 @@
   font-size: var(--t-small);
   line-height: 1.5;
   color: var(--ink-2);
+}
+
+/* The running time (layout/running-time.ts): one row in the Scene tab for the
+   scene the caret is in, and a sheet that says how a figure was worked out.
+   A figure too long for the row puts its button on the next line. */
+.rtime__row {
+  flex-wrap: wrap;
+  row-gap: var(--s-1);
+}
+.rtime__figure {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The sheet's body is an open scroller: its content keeps the inset the head
+   and the foot keep, as every sheet's does (docs/engineering/design-system.md#UI-76). */
+.rtime__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-6) var(--s-7);
+}
+.rtime__figures {
+  margin: 0;
+}
+.rtime__line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.rtime__line dd {
+  margin: 0;
+}
+.rtime__lead,
+.rtime__note {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.rtime__parts {
+  border-collapse: collapse;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.rtime__parts th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink);
+  padding: var(--s-1) var(--s-3) var(--s-1) 0;
+}
+.rtime__parts td {
+  padding: var(--s-1) var(--s-3) var(--s-1) 0;
+  white-space: nowrap;
+}
+.rtime__parts .rtime__time {
+  text-align: right;
+  padding-right: 0;
+  color: var(--ink);
 }

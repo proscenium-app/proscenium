@@ -440,7 +440,7 @@ test("a list that cannot be read is the service's trouble: 503, and the app keep
   expect((await f.run()).status).toBe(204);
   expect(rows(f)).toEqual([{ version: "1.0.0", track: "stable", event: "app_launched", count: 1 }]);
 });
-test("owned links redirect only the four documented names and released versions", async () => {
+test("owned links redirect only the five documented names and released versions", async () => {
   const env = { LINKS_ENABLED: "true", RELEASED_VERSIONS_JSON: '["1.0.0"]' };
   const { source } = lists(
     new Map([
@@ -459,12 +459,21 @@ test("owned links redirect only the four documented names and released versions"
     ["/license", "https://www.gnu.org/licenses/agpl-3.0.html"],
     ["/privacy", "https://proscenium.ink/privacy"],
     ["/support", "https://proscenium.ink/support"],
+    // The Guide, from the app's Help (docs/app/preferences-and-help/tutorials.md#TUT-D102).
+    ["/guide", "https://docs.proscenium.ink/"],
   ]) {
     const r = await go(path);
     expect(r.status).toBe(302);
     expect(r.headers.get("Location")).toBe(target);
   }
-  for (const path of ["/admin", "/releases/v2.0.0", "/releases/v1.0.2-beta.2", "/privacy?to=other"])
+  for (const path of [
+    "/admin",
+    "/releases/v2.0.0",
+    "/releases/v1.0.2-beta.2",
+    "/privacy?to=other",
+    "/guide?to=other",
+    "/guide/whats-new",
+  ])
     expect((await go(path)).status).toBe(404);
   expect((await go("/license", { ...env, LINKS_ENABLED: "false" })).status).toBe(503);
 });

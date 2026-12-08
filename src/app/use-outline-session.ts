@@ -10,7 +10,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import type { ShownError } from "../diagnostics";
+import { raisedError, type ShownError } from "../diagnostics";
 import { VaultWriteError, versions, type SaveSubject } from "../storage";
 import type { RecoveryBuffer } from "../storage/buffer-recovery";
 import { defaultDirFor } from "../materials";
@@ -35,6 +35,7 @@ import {
 import { oneAtATime, type Line } from "./one-at-a-time";
 import type { SaveStatus, VersionsTarget } from "./useWorkspace";
 import type { DocumentScope } from "./document-scope";
+import { swallowed } from "../diagnostics/report";
 
 type BinderOperation = (
   fn: (ctx: BinderContext) => Promise<ApplyResult>,
@@ -194,7 +195,7 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
         setOutlineReset((n) => n + 1);
         setOutlineNotePath(item.path ?? null);
       } catch (e) {
-        if (!cancelled && scope.isCurrent()) setError(String(e));
+        if (!cancelled && scope.isCurrent()) setError(raisedError(e, "E-VAULT-READ"));
       } finally {
         if (!cancelled && scope.isCurrent()) setOutlineLoading(false);
       }
@@ -269,7 +270,7 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
           if (!scope.isCurrent()) return false;
           if (e instanceof VaultWriteError) {
             saveRefused("outline", e, saveSubject("outline", outlineNotePathOrHome()));
-          } else setError(String(e));
+          } else setError(raisedError(e, "E-SAVE"));
           return refused();
         } finally {
           outlineBirthRef.current = false;
@@ -343,7 +344,7 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
           if (!scope.isCurrent()) return false;
           if (e instanceof VaultWriteError)
             saveRefused("outline", e, saveSubject("outline", note.path));
-          else setError(String(e));
+          else setError(raisedError(e, "E-SAVE"));
           setSheetStatus("idle");
           return refused();
         }
@@ -413,7 +414,8 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
             "md",
           );
           if (outcome === "landed") outcome = "kept";
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           outcome = "lost";
           keptNowhere.add(text);
         }
@@ -460,8 +462,9 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
             );
             setPreserved((p) => [...p, pinned]);
           }
-        } catch {
-          setError("Your version couldn't be kept in Versions, so nothing was replaced.");
+        } catch (caught) {
+          swallowed(caught);
+          setError("Your version couldn't be kept in Version History, so nothing was replaced.");
           return;
         }
         if (!scope.isCurrent()) return;
@@ -485,8 +488,9 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
         if (!playId) throw new Error("no play");
         const pinned = await versions.snapshot(playId, note.id, "pre-keep", gate.theirs, "md");
         setPreserved((p) => [...p, pinned]);
-      } catch {
-        setError("The other version couldn't be kept in Versions, so nothing was replaced.");
+      } catch (caught) {
+        swallowed(caught);
+        setError("The other version couldn't be kept in Version History, so nothing was replaced.");
         return;
       }
       if (!scope.isCurrent()) return;
@@ -496,7 +500,7 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
       outlineRef.current = { ...cur, hash: gate.hash, header: theirs.header, body: theirs.body };
       setOutlineGate(null);
       outlineGateRef.current = null;
-      // The writer's next save goes over theirs, once: they are in Versions now.
+      // The writer's next save goes over theirs, once: they are in Version History now.
       outlineKeepMineRef.current = true;
       const live = [...outlineBuffersRef.current];
       const parked = outlineParkedRef.current;
@@ -600,7 +604,7 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
               }
               return ok;
             } catch (e) {
-              setError(String(e));
+              setError(raisedError(e, "E-VERSIONS"));
               return false;
             }
           },
@@ -727,7 +731,8 @@ export function useOutlineSession(binder: BinderItem[], host: Host) {
             outlineKeepMineRef.current = false;
             setOutlineBody(split.body);
             setOutlineReset((n) => n + 1);
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             /* unreadable right now: the scratchpad keeps what it shows (docs/app/keeping-work/storage-and-file-format.md#STOR-104) */
           }
         })();

@@ -7,7 +7,7 @@
  */
 export { SettingsSheet, type SettingsSheetProps } from "./SettingsSheet";
 export { SETTINGS_SECTIONS, type SettingsSection } from "./sections";
-export { openSettings, useSettingsSheet } from "../../ui/settings-open";
+export { openSettings, takeSettingsSpot, useSettingsSheet } from "../../ui/settings-open";
 export {
   forgetWord,
   learnWord,

@@ -4,6 +4,8 @@
       "src/app/*",
       "src/app/formats/**",
       "src/app/settings/**",
+      "scripts/patrons.mjs",
+      "scripts/release-profile.mjs",
       "src/app/styles/binder.css",
       "src/app/styles/board.css",
       "src/app/styles/cast-tiers.css",
@@ -66,7 +68,7 @@
     "uses": ["tokens", "ui"]
   },
   "diagnostics": {
-    "paths": ["src/diagnostics/**"],
+    "paths": ["src/diagnostics/**", "services/edge/error-vocabulary.json"],
     "narrowable": true,
     "uses": ["format", "storage", "tokens"]
   },
@@ -82,6 +84,7 @@
     "narrowable": true,
     "uses": [
       "comments",
+      "diagnostics",
       "format",
       "fountain",
       "layout",
@@ -104,7 +107,7 @@
     "uses": ["tokens"]
   },
   "format": {
-    "paths": ["src/format/**", "formats/**"],
+    "paths": ["src/format/**", "formats/**", "scripts/face-metrics.mjs"],
     "narrowable": true,
     "uses": ["storage", "tokens"]
   },
@@ -152,7 +155,7 @@
       "src/app/styles/panes.css"
     ],
     "narrowable": true,
-    "uses": ["markdown", "storage", "tokens", "ui", "workspace"]
+    "uses": ["diagnostics", "markdown", "storage", "tokens", "ui", "workspace"]
   },
   "spell": {
     "paths": ["src/spell/**", "dictionaries/**"],
@@ -160,9 +163,9 @@
     "uses": ["tokens", "workspace"]
   },
   "storage": {
-    "paths": ["src/storage/**"],
+    "paths": ["src/storage/**", "scripts/track-key.mjs"],
     "narrowable": false,
-    "uses": ["build", "fixture", "tokens"]
+    "uses": ["build", "fixture", "pdf", "tokens"]
   },
   "tokens": {
     "paths": [
@@ -176,9 +179,19 @@
     "uses": []
   },
   "tutorial": {
-    "paths": ["src/tutorial/**", "src/app/styles/help.css"],
+    "paths": ["src/tutorial/**", "src/whats-new/**", "src/app/styles/help.css"],
     "narrowable": true,
-    "uses": ["diagnostics", "editor", "layout", "storage", "tokens", "ui", "workspace"]
+    "uses": [
+      "diagnostics",
+      "editor",
+      "format",
+      "layout",
+      "pdf",
+      "storage",
+      "tokens",
+      "ui",
+      "workspace"
+    ]
   },
   "ui": {
     "paths": [
@@ -188,7 +201,7 @@
       "src/editor/stage-format.css"
     ],
     "narrowable": true,
-    "uses": ["storage", "tokens"]
+    "uses": ["diagnostics", "storage", "tokens"]
   },
   "wordproc": {
     "paths": ["src/wordproc/**"],
@@ -213,6 +226,7 @@
     "narrowable": true,
     "uses": [
       "build",
+      "diagnostics",
       "format",
       "fountain",
       "layout",

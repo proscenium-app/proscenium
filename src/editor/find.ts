@@ -24,6 +24,7 @@
 import { binding } from "../ui/keys";
 import { Extension } from "@tiptap/core";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import type { EditorView } from "@tiptap/pm/view";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { Transaction } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -57,6 +58,15 @@ interface FindPluginState {
   matches: FindMatch[];
   /** Index into `matches`; -1 when there are none. */
   index: number;
+  /**
+   * Where a search starts: the caret when the bar opened, then the match last
+   * gone to, then wherever the writer puts the caret in the script. A query
+   * typed or refined lands on the first match at or after it, so "w", "wa",
+   * "wat" stay in one place on the page instead of walking forward with each
+   * key, even after the bar has moved the selection to show a match
+   * (docs/app/writing/editor-ux.md#EDIT-227).
+   */
+  origin: number;
 }
 
 /** What the bar needs to render, mirrored into `editor.storage.find`. */
@@ -153,6 +163,7 @@ const EMPTY: FindPluginState = {
   opts: DEFAULT_FIND_OPTIONS,
   matches: [],
   index: -1,
+  origin: 0,
 };
 
 function recompute(
@@ -220,18 +231,22 @@ export const Find = Extension.create<Record<string, never>, FindStorage>({
           const st = findKey.getState(state);
           if (!st || st.matches.length === 0) return false;
           if (!dispatch) return true;
-          const index = stepIndex(st.index, st.matches.length, delta);
-          const match = st.matches[index];
-          tr.setMeta(findKey, { kind: "index", index });
-          tr.setMeta("addToHistory", false);
-          if (match) {
-            tr.setSelection(TextSelection.create(tr.doc, match.from, match.to));
-            // Scrolled explicitly after the transaction lands: PM's own
-            // `tr.scrollIntoView()` does not move this layout's scroller at all
-            // (see scroll-to.ts).
-            const at = match.from;
-            queueMicrotask(() => scrollPosIntoView(editor.view, at, { center: true }));
-          }
+          goToMatch(tr, editor.view, st, stepIndex(st.index, st.matches.length, delta));
+          return true;
+        },
+
+      /**
+       * Show the current match: select it and scroll it into view, without
+       * stepping. What the bar does as a query is typed, after a pause
+       * (docs/app/writing/editor-ux.md#EDIT-227).
+       */
+      revealFind:
+        () =>
+        ({ tr, state, dispatch, editor }) => {
+          const st = findKey.getState(state);
+          if (!st || st.index < 0) return false;
+          if (!dispatch) return true;
+          goToMatch(tr, editor.view, st, st.index);
           return true;
         },
 
@@ -315,26 +330,36 @@ export const Find = Extension.create<Record<string, never>, FindStorage>({
                 query: seed,
                 matches,
                 index,
+                origin: caret,
               };
             } else if (meta?.kind === "query") {
-              const { matches, index } = recompute(next.doc, meta.query, prev.opts, caret, null);
+              const { matches, index } = recompute(
+                next.doc,
+                meta.query,
+                prev.opts,
+                prev.origin,
+                null,
+              );
               state = { ...prev, query: meta.query, matches, index };
             } else if (meta?.kind === "opts") {
               const opts = { ...prev.opts, ...meta.opts };
-              const { matches, index } = recompute(next.doc, prev.query, opts, caret, null);
+              const { matches, index } = recompute(next.doc, prev.query, opts, prev.origin, null);
               state = { ...prev, opts, matches, index };
             } else if (meta?.kind === "index") {
-              state = {
-                ...prev,
-                index: Math.min(meta.index, prev.matches.length - 1),
-              };
+              const index = Math.min(meta.index, prev.matches.length - 1);
+              state = { ...prev, index, origin: prev.matches[index]?.from ?? prev.origin };
             } else if (meta?.kind === "resume") {
               // A replace just landed: re-search the changed document and pick
               // up at the first match past what we wrote.
               const matches = prev.query
                 ? findMatches(searchBlocks(next.doc), prev.query, prev.opts)
                 : [];
-              state = { ...prev, matches, index: matchAtOrAfter(matches, meta.pos) };
+              state = {
+                ...prev,
+                matches,
+                index: matchAtOrAfter(matches, meta.pos),
+                origin: meta.pos,
+              };
             } else if (tr.docChanged && prev.open) {
               // Typing under an open bar: re-search rather than remap, so the
               // count stays honest as the text changes.
@@ -345,7 +370,11 @@ export const Find = Extension.create<Record<string, never>, FindStorage>({
                 caret,
                 prev.index,
               );
-              state = { ...prev, matches, index };
+              state = { ...prev, matches, index, origin: caret };
+            } else if (tr.selectionSet && prev.open) {
+              // The writer put the caret somewhere in the script: the next
+              // search starts there, as it would on opening the bar.
+              state = { ...prev, origin: caret };
             }
 
             const { cueMatches, noteMatches } = partitionForReplace(state.matches);
@@ -380,6 +409,22 @@ export const Find = Extension.create<Record<string, never>, FindStorage>({
   },
 });
 
+/**
+ * Select a match and scroll it into view, on the command's own transaction.
+ * Scrolled explicitly after the transaction lands: PM's own
+ * `tr.scrollIntoView()` does not move this layout's scroller at all (see
+ * scroll-to.ts).
+ */
+function goToMatch(tr: Transaction, view: EditorView, st: FindPluginState, index: number): void {
+  const match = st.matches[index];
+  tr.setMeta(findKey, { kind: "index", index });
+  tr.setMeta("addToHistory", false);
+  if (!match) return;
+  tr.setSelection(TextSelection.create(tr.doc, match.from, match.to));
+  const at = match.from;
+  queueMicrotask(() => scrollPosIntoView(view, at, { center: true }));
+}
+
 /** Seed the bar from the selection, the way every editor does. */
 function seedQuery(state: {
   doc: PMNode;
@@ -401,6 +446,8 @@ declare module "@tiptap/core" {
       setFindOptions: (opts: Partial<FindOptions>) => ReturnType;
       /** Next (+1) / previous (−1) match, moving the caret to it. */
       stepFind: (delta: number) => ReturnType;
+      /** Select and scroll to the current match without stepping. */
+      revealFind: () => ReturnType;
       /** Replace the current match; false inside a character cue or a comment. */
       replaceCurrent: (text: string) => ReturnType;
       /** Replace every match outside cues and comments in one transaction. */

@@ -32,6 +32,25 @@
 :root[data-large-text="true"] .sheet {
   width: min(1000px, calc(100vw - 32px)) !important;
 }
+/* Enlarged text in a short window: a head and a foot that wrap into many rows
+   (Export's options and its Part and Pages) took the whole sheet at 200
+   percent in the smallest window, and the body between them, the file types
+   and the pages, was squeezed to nothing. Each scrolls within itself past a
+   share of the window instead, as in a narrow window (controls.css), so the
+   body always has the rest. At a quarter and 30 percent, with What's New's
+   bar up (the sheet stands above it), Export's body was left the file types'
+   exact height, and the real Windows app cut them. A fifth and a quarter
+   leave the body half as much again. */
+@media (max-height: 720px) {
+  :root[data-large-text="true"] .sheet__head {
+    max-height: 20vh;
+    overflow-y: auto;
+  }
+  :root[data-large-text="true"] .sheet__foot {
+    max-height: 25vh;
+    overflow-y: auto;
+  }
+}
 :root[data-large-text="true"] .settings__row {
   flex-wrap: wrap;
 }
@@ -137,15 +156,21 @@
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
-  /* An accent's swatch is its colour: forced colours made every swatch the
-     same button face, and dropped the ring round the chosen one. It keeps its
-     own colour, drawn round in the theme's text colour, and the chosen one is
-     ringed in the theme's colours. */
-  .accentswatch {
+  /* An accent's swatch is its colour, and a backdrop's is a picture of its
+     window: forced colours made every swatch the same button face (a
+     backdrop's, the theme's background), and dropped the ring round the
+     chosen one. Each keeps its own colours, drawn round in the theme's text
+     colour, and the chosen one is ringed in the theme's colours. */
+  .accentswatch,
+  .backdropswatch {
     forced-color-adjust: none;
+  }
+  .accentswatch,
+  .backdropswatch__art {
     border: 1px solid CanvasText;
   }
-  .accentswatch.is-on {
+  .accentswatch.is-on,
+  .backdropswatch.is-on {
     box-shadow:
       0 0 0 2px Canvas,
       0 0 0 4px CanvasText;

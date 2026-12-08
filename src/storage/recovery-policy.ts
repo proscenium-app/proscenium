@@ -19,7 +19,7 @@
  *    the script after the snapshot was taken (a flush that landed just before
  *    the app died, another device, another editor), so the snapshot is not
  *    the latest word and saying it is would be wrong. The caller still keeps
- *    it in Versions: "ignore" means do not speak, never throw away.
+ *    it in Version History: "ignore" means do not speak, never throw away.
  *
  * Nothing here applies a snapshot. Applying one is the writer's choice, made
  * at the offer (docs/app/keeping-work/storage-and-file-format.md#STOR-118).

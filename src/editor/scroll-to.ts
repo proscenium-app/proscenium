@@ -18,6 +18,7 @@
  * rendered document, so the widgets are already accounted for.
  */
 import type { EditorView } from "@tiptap/pm/view";
+import { swallowed } from "../diagnostics/report";
 
 /** The nearest ancestor that genuinely scrolls (the editor frame, in practice). */
 function scrollParent(el: HTMLElement): HTMLElement | null {
@@ -50,7 +51,8 @@ export function scrollPosIntoView(view: EditorView, pos: number, opts: ScrollToO
   let coords: { top: number; bottom: number };
   try {
     coords = view.coordsAtPos(pos);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return; // a position that no longer resolves: nothing to scroll to
   }
   const box = scroller.getBoundingClientRect();

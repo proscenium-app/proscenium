@@ -61,7 +61,7 @@ export function fractionAlong(start: number, size: number, at: number): number {
 }
 
 /** The nearest ancestor that scrolls vertically, or null. */
-function scrollerOf(el: Element): HTMLElement | null {
+export function scrollerOf(el: Element): HTMLElement | null {
   for (let e = el.parentElement; e; e = e.parentElement) {
     const { overflowY } = getComputedStyle(e);
     if (overflowY === "auto" || overflowY === "scroll") return e;

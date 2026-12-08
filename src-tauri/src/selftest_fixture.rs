@@ -63,6 +63,9 @@ struct Gate {
     /// comes before it.
     key: Option<String>,
     fail: Option<String>,
+    /// The refusal is the system's own failure too, marked at the vault's step
+    /// and noted as a real one is ([`native_failure`]).
+    native: bool,
     /// The calls held here, in the order they came.
     waiting: Vec<Sender<()>>,
 }
@@ -145,6 +148,11 @@ pub async fn pass_key(op: Op, key: Option<String>) -> Result<Passage, String> {
                 Some((_, n)) => *n += 1,
                 None => g.failed.push((op, 1)),
             }
+            let native = g.gates[at].native;
+            drop(g);
+            if native {
+                native_failure(op);
+            }
             return Err(fail);
         }
         let (tx, rx) = channel();
@@ -154,6 +162,24 @@ pub async fn pass_key(op: Op, key: Option<String>) -> Result<Passage, String> {
     // Off the command's thread, as a slow disk would be.
     let _ = tauri::async_runtime::spawn_blocking(move || held.recv()).await;
     Ok(Passage { released: true })
+}
+
+/// A gate's refusal as the system's own failure at the vault's step, marked
+/// and noted as a real one is (telemetry/report.rs), so the report of it
+/// carries the stack here: the frames a build names only when it names its own
+/// functions (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-109). A file
+/// another process holds: Windows' sharing violation, EBUSY elsewhere. Never
+/// inlined: a check looks for its frame by name.
+#[inline(never)]
+fn native_failure(op: Op) {
+    let step = match op {
+        Op::Write | Op::Answer => "replace",
+        Op::List => "list",
+        _ => "read",
+    };
+    let busy = std::io::Error::from_raw_os_error(if cfg!(windows) { 32 } else { 16 });
+    let _ = crate::telemetry::report::at(step, Err::<(), _>(busy))
+        .map_err(crate::telemetry::report::refused);
 }
 
 /// The watcher's health a check has staged, held until the check ends it;
@@ -177,6 +203,8 @@ struct Stand {
     accent: Option<Option<String>>,
     /// Whether the system asks for a caret that does not blink.
     caret: Option<bool>,
+    /// Fonts taken off the computer, by lower-case family name (fonts.rs).
+    fonts_gone: std::collections::BTreeSet<String>,
     /// The version of the update a check staged, ready to install. A store
     /// build has no updater to stage one for.
     #[cfg_attr(not(all(desktop, feature = "updater")), allow(dead_code))]
@@ -200,6 +228,9 @@ struct Stand {
     asked: Vec<Value>,
     /// Every page error the page reported, by its name and frame count.
     page_errors: Vec<String>,
+    /// Every handled error the app built a report for, as it would send it
+    /// (telemetry/report.rs), switch or no switch.
+    error_reports: Vec<Value>,
 }
 
 /// The updater's state, where there is an updater. A store build has none: the
@@ -230,6 +261,11 @@ pub fn staged_accent() -> Option<Option<String>> {
 /// The caret setting a check stands in for the system's (caret.rs).
 pub fn staged_caret() -> Option<bool> {
     stand().caret
+}
+
+/// Whether a check has taken a font off the computer (fonts.rs).
+pub fn font_gone(family: &str) -> bool {
+    stand().fonts_gone.contains(&family.to_lowercase())
 }
 
 /// The update a check staged, by version (updates.rs `update_restart`).
@@ -295,6 +331,14 @@ pub fn page_error(name: &str, frames: usize) {
     stand()
         .page_errors
         .push(format!("{name} {frames} frames").trim().to_string());
+}
+
+/// A handled error's report, as the app built it (telemetry/mod.rs).
+pub fn error_reported(report: Value) {
+    let mut stand = stand();
+    if stand.error_reports.len() < 200 {
+        stand.error_reports.push(report);
+    }
 }
 
 /// The quits a check asked, and what became of them.
@@ -443,11 +487,13 @@ fn page_loaded() {
 pub enum Call {
     /// Hold every `kind` call naming `rel` (relative to the folder open now;
     /// none for every call of that kind) until the gates open, or refuse it
-    /// with `fail`.
+    /// with `fail`, the system's own failure too when `native`.
     Gate {
         kind: Op,
         rel: Option<String>,
         fail: Option<String>,
+        #[serde(default)]
+        native: bool,
     },
     /// How many `kind` calls are held at a gate now.
     Held { kind: Op },
@@ -503,6 +549,9 @@ pub enum Call {
     AnalyticsKey { on: Option<bool> },
     /// Whether the reports notice was seen, as stored; with `seen`, first stored so.
     NoticeSeen { seen: Option<bool> },
+    /// The minor version whose What's New was seen, as stored; with `seen`,
+    /// first stored so (docs/app/preferences-and-help/tutorials.md#TUT-13).
+    WhatsNewSeen { seen: Option<String> },
     /// What an in-memory vault's path ("/dev/sample-vault/…", "/dev/outside/…")
     /// is here: the Plays folder and the folder it sits in, which holds
     /// sample-outside/'s files beside it.
@@ -530,6 +579,10 @@ pub enum Call {
     SystemAccent { hex: Option<String> },
     /// The system asks, or does not ask, for a caret that does not blink.
     SteadyCaret { on: bool },
+    /// The computer no longer has the font `name`, as when the writer has
+    /// removed it; null puts every one back. The page is told as it is when
+    /// the window comes forward (fixture.mjs).
+    FontGone { name: Option<String> },
     /// The updater's state is `state`, as another build's would be (a store
     /// copy's is `{ kind: "unavailable" }`); answers the state it replaced.
     UpdateState { state: Value },
@@ -550,6 +603,9 @@ pub enum Call {
     /// What reports hold: the switch, every event the page asked for, what
     /// waits to be sent, the error codes and the page errors.
     Telemetry,
+    /// A panic on a thread of its own, and the record the app wrote of it,
+    /// taken away again (telemetry/crash.rs).
+    Panic,
     /// A menu item chosen, by its id, as the menu bar sends it (menu.rs).
     Menu { id: String },
     /// Finder (or File Explorer) opened these paths, the in-memory vault's
@@ -577,7 +633,12 @@ pub async fn selftest_fixture(
 ) -> Result<Value, String> {
     let _ = app_handle().set(app.clone());
     match call {
-        Call::Gate { kind, rel, fail } => {
+        Call::Gate {
+            kind,
+            rel,
+            fail,
+            native,
+        } => {
             let key = match rel {
                 // App data is named by its own key in the play's store.
                 Some(rel) if kind == Op::StoreRead => Some(rel),
@@ -588,6 +649,7 @@ pub async fn selftest_fixture(
                 op: kind,
                 key,
                 fail,
+                native,
                 waiting: Vec::new(),
             });
             Ok(Value::Null)
@@ -755,6 +817,19 @@ pub async fn selftest_fixture(
             }
             Ok(json!(crate::settings::current(&app).privacy_notice_seen))
         }
+        Call::WhatsNewSeen { seen } => {
+            if let Some(seen) = seen {
+                crate::settings::update_settings(
+                    app.clone(),
+                    crate::settings::SettingsPatch {
+                        whats_new_seen: Some(seen),
+                        ..Default::default()
+                    },
+                )
+                .await?;
+            }
+            Ok(json!(crate::settings::current(&app).whats_new_seen))
+        }
         Call::Where { path } => Ok(json!(real_path(&path)?.to_string_lossy())),
         Call::Exported => Ok(json!(exported()
             .iter()
@@ -809,6 +884,16 @@ pub async fn selftest_fixture(
         }
         Call::SteadyCaret { on } => {
             stand().caret = Some(on);
+            Ok(Value::Null)
+        }
+        Call::FontGone { name } => {
+            let mut stand = stand();
+            match name {
+                Some(name) => {
+                    stand.fonts_gone.insert(name.to_lowercase());
+                }
+                None => stand.fonts_gone.clear(),
+            }
             Ok(Value::Null)
         }
         // A store build has no updater to stand in for: its state is the
@@ -883,8 +968,10 @@ pub async fn selftest_fixture(
                 "queued": queued,
                 "errors": crate::telemetry::shown_errors(&app),
                 "pageErrors": stand.page_errors,
+                "errorReports": stand.error_reports,
             }))
         }
+        Call::Panic => Ok(json!(crate::telemetry::panic_for_a_check())),
         Call::Menu { id } => {
             crate::menu::on_menu_event(&app, &id);
             Ok(Value::Null)

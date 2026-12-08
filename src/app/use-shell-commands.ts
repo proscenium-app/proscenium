@@ -13,11 +13,12 @@ import { menuBar } from "../ui/system-traits";
 import { anyLayerOpen, useToast } from "../ui";
 import { vault } from "../storage";
 import { openFeedback } from "../feedback";
+import { openGuide } from "../ui/open-guide";
 import { copyDiagnostics, formatsInUse } from "../diagnostics";
 import { openSettings } from "./settings";
 import { openHelp } from "../tutorial/events";
 import { checkForUpdatesNow } from "./updates";
-import { formatDesignerUp, saveInFormatDesigner } from "./formats/open";
+import { editScriptFormat, formatDesignerUp, saveInFormatDesigner } from "./formats/open";
 import { menuActsOverLayer } from "./menu-over-layers";
 import { cycleRegion } from "./regions";
 import { runMenuItem, useMenuActions } from "./menu-actions";
@@ -27,6 +28,7 @@ import type { ViewId } from "./Toolbar";
 import type { Surface } from "./panes";
 import type { Workspace } from "./useWorkspace";
 import type { ExportRequest } from "./ExportDialog";
+import { openWhatsNew } from "../whats-new/WhatsNew";
 
 /** Whether a PC's chords are in force, where they differ from a Mac's (ui/keys.ts). */
 const pc = () => keyStyle() === "pc";
@@ -91,7 +93,6 @@ export function useShellCommands(
     cards,
     openScene,
     exporting,
-    exportFountain,
     backToVault,
     openFolder,
     onSaveShortcut,
@@ -106,7 +107,6 @@ export function useShellCommands(
     | "cards"
     | "openScene"
     | "exporting"
-    | "exportFountain"
     | "backToVault"
     | "openFolder"
     | "onSaveShortcut"
@@ -286,7 +286,7 @@ export function useShellCommands(
         askNewPlay();
         return;
       }
-      // ⌘O is File › Open Vault…. A Mac's menu bar takes the chord first; on
+      // ⌘O is File › Open Plays Folder…. A Mac's menu bar takes the chord first; on
       // a PC, WebView2 holds the keyboard, and an iPad has no menu bar, so
       // there the window answers it.
       if (windowAnswers() && pressed(e, "⌘O")) {
@@ -470,8 +470,14 @@ export function useShellCommands(
           openSettings("updates");
           void checkForUpdatesNow();
           return;
+        case "guide":
+          openGuide(toast);
+          return;
         case "tutorials":
           openHelp();
+          return;
+        case "whats-new":
+          openWhatsNew();
           return;
         case "shortcuts":
           // ⌘/ opens the list and ⌘/ closes it, by the menu bar as by the window.
@@ -514,21 +520,34 @@ export function useShellCommands(
         case "save-draft":
           askSaveDraft();
           return;
+        // The export screen on the play's .zip, with a script open; with
+        // none, nothing to show, so the save panel straight away
+        // (docs/app/formatting/formats-and-layout.md#FMT-221).
         case "export-play":
-          if (!exporting) exportPlay();
+          if (exporting) return;
+          if (mode === "workspace" && scriptTitle) setShowExport({ sidesFor: null, type: "play" });
+          else exportPlay();
+          return;
+        // Export…: the one screen, on the file type last exported, where any
+        // of them is chosen (docs/app/formatting/formats-and-layout.md#FMT-221).
+        case "export":
+          if (!exporting) setShowExport({ sidesFor: null, last: true });
           return;
         case "export-pdf":
           if (!exporting) setShowExport({ sidesFor: null });
           return;
         case "export-docx":
-        case "export-odt":
-          if (!exporting)
-            setShowExport({ sidesFor: null, type: id === "export-docx" ? "docx" : "odt" });
+          if (!exporting) setShowExport({ sidesFor: null, type: "docx" });
           return;
-        // No dialog: the save panel, for the script and its pages as one
-        // .fountain (docs/app/formatting/formats-and-layout.md#FMT-171).
-        case "export-fountain":
-          if (!exporting) exportFountain();
+        // The export dialog with Anonymous copy ticked, for a blind submission
+        // (docs/app/formatting/formats-and-layout.md#FMT-208).
+        case "export-anonymous":
+          if (!exporting) setShowExport({ sidesFor: null, anonymous: true });
+          return;
+        // Where a Mac app keeps Page Setup, above Print
+        // (docs/app/formatting/formats-and-layout.md#FMT-206).
+        case "edit-format":
+          editScriptFormat(mode === "workspace" && scriptTitle ? format.id : null);
           return;
         case "print":
           if (!exporting) setShowExport({ sidesFor: null, action: "print" });
@@ -617,7 +636,6 @@ export function useShellCommands(
       cards,
       openScene,
       exporting,
-      exportFountain,
       backToVault,
       openFolder,
       onSaveShortcut,

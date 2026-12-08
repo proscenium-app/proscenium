@@ -20,30 +20,34 @@
   - tree "Binder items"
     - treeitem "Front Matter" [level=1] [expanded]
     - treeitem "Title Page" [level=2]
-    - treeitem "Characters Rename “Characters” Actions for “Characters”" [level=2] [selected]
-      - button "Rename “Characters”"
-      - button "Actions for “Characters”"
+    - treeitem "Characters & Setting Rename “Characters & Setting” Actions for “Characters & Setting”" [level=2] [selected]
+      - button "Rename “Characters & Setting”"
+      - button "Actions for “Characters & Setting”"
     - treeitem "A Winter Crossing Rename “A Winter Crossing” Actions for “A Winter Crossing”" [level=1] [selected]
       - button "Rename “A Winter Crossing”"
       - button "Actions for “A Winter Crossing”"
     - treeitem "ACT ONE 1" [level=2] [expanded]
     - treeitem "SCENE 1 1" [level=3] [selected]
-    - treeitem "Characters" [level=1] [expanded]
+    - treeitem "Character Notes" [level=1] [expanded]
     - treeitem "Notes" [level=1] [expanded]
   - sectionfooter
     - button "New" [haspopup]
 - separator "Resize the binder"
 - main "Play"
   - toolbar "Formatting"
-    - button "Paragraph style: Heading 2" [haspopup]
+    - button "Paragraph style: Body Text" [haspopup]
     - button "Bold"
     - button "Italic"
-    - button "Text alignment: Center" [haspopup]
+    - button "Underline"
+    - button "Align Left" [pressed]
+    - button "Center"
+    - button "Align Right"
     - button "Bulleted list"
     - button "Numbered list"
+    - button "Insert text box"
     - button "Insert Field" [haspopup]
   - button "Move" [haspopup]
-  - button "Move to Trash: Characters"
+  - button "Move to Trash: Characters & Setting"
   - button "Change Template…"
   - button "Done"
   - complementary "How the editor works"
@@ -76,10 +80,13 @@
   - generic
   - textbox "Notes"
   - generic
+  - button "Running time details"
+  - generic
   - button "Show"
   - paragraph
 - contentinfo
   - button "<plays folder>/A Winter Crossing"
+  - button "Running time: under a minute"
   - button "Zoom out"
   - button "Zoom: 100%" [haspopup]
   - button "Zoom in"

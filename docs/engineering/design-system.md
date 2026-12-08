@@ -4,7 +4,7 @@
 
 Shared tokens and controls define the app chrome. Script geometry belongs to [formats and layout](../app/formatting/formats-and-layout.md).
 
-[Surfaces](#UI-D101) · [Accent](#UI-D102) · [Type](#UI-D104) · [Controls](#UI-D106) · [Menus](#UI-D107)
+[Surfaces](#UI-D101) · [Accent](#UI-D102) · [Backdrop and page](#UI-D113) · [Type](#UI-D104) · [Controls](#UI-D106) · [Menus](#UI-D107)
 
 ## Requirements
 
@@ -47,10 +47,12 @@ are the same width on the desk.
 | Token | Light | Dark | Role | Requirement |
 |---|---|---|---| --- |
 | `--paper` | `#FCF8EF` | `#332E28` | cards, menus, popovers, fields, buttons | <a id="UI-4"></a>UI-4 |
-| `--chrome` | `#F0E7D2` | `#2E2A25` | toolbar, status bar | <a id="UI-5"></a>UI-5 |
-| `--rail` | `#EBE1C9` | `#262320` | binder, inspector | <a id="UI-6"></a>UI-6 |
-| `--desk` | `#DCD2C0` | `#191714` | the well the sheets sit on — flat, never textured | <a id="UI-7"></a>UI-7 |
-| `--cream` | `#F4ECD8` | `#3A342D` | default card hue, field tint, table header band | <a id="UI-8"></a>UI-8 |
+| `--chrome` | `#EFE7D6` | `#2E2A25` | toolbar, status bar | <a id="UI-5"></a>UI-5 |
+| `--rail` | `#EAE1CE` | `#262320` | binder, inspector | <a id="UI-6"></a>UI-6 |
+| `--desk` | `#DBD2C4` | `#191714` | the well the sheets sit on — flat, never textured | <a id="UI-7"></a>UI-7 |
+| `--band` | `#E3DACA` | `#221F1C` | a strip along a pane: its tabs, the page map under the script | <a id="UI-74"></a>UI-74 |
+| `--findbar` | `#E8DFCE` | `#2A2622` | the find bar over the page | <a id="UI-68"></a>UI-68 |
+| `--cream` | `#F3ECDC` | `#3A342D` | default card hue, field tint, table header band | <a id="UI-8"></a>UI-8 |
 | `--field` | `#FFFDF8` | `rgba(0,0,0,.24)` | text-field fill | <a id="UI-9"></a>UI-9 |
 | `--ink` | `#1F2933` | `#EDE7DA` | primary label (chrome only — on paper, ink stays dark) | <a id="UI-10"></a>UI-10 |
 | `--ink-2` | `#565C65` | `#B7AEA3` | secondary label — slate | <a id="UI-11"></a>UI-11 |
@@ -66,9 +68,10 @@ are the same width on the desk.
 surface — menus, fields, buttons, the board's cards — and `--ink` is light at
 night, so a lit `--paper` makes every one of them cream-on-cream. The *page*
 stays lit through one re-pin: `.play-page`, `.titlesheet`, `.material__page`,
-`.material__body` and `.exportpanel__paper` set `--paper` back to `#FCF8EF`
-inside the dark fork. One selector list buys print fidelity everywhere, and it
-is the smartest rule in the file.
+`.material__body` and `.exportpanel__paper` set `--paper` back to the page's
+own colour, `--sheet` (`#FCF8EF` unless the writer chose White, UI-72). One
+selector list buys print fidelity everywhere, and it is the smartest rule in
+the file.
 
 <a id="UI-18"></a>
 
@@ -142,6 +145,35 @@ is never the only carrier anywhere in this system.
 **UI-31** Hues — board, outline, binder dots, the running-time strip. **Never chrome.**
 `cream` unmarked · `oxide` setup · `ink` turns · `sea` interior · `moss`
 subplot · `amber` revise · `ash` parked. Always paired with a glyph or a word.
+On the running-time strip, the page map under the script, the hues show in
+the Scene colors style alone
+([docs/app/preferences-and-help/settings.md#SET-49](../app/preferences-and-help/settings.md#SET-49)),
+which draws the scenes with none as a grey outline; there every hue is drawn
+at full strength and at least 3:1 against the strip's ground in both schemes
+(WCAG 2.2's 1.4.11 for a part of the interface), and so are the tick between
+acts (ash) and the place mark. Amber by day is 2.2:1, so the strip draws it a
+darker ochre (`#946519`). Cream, the unmarked scene, is the strip's own colour
+by day, so the strip draws it as the writer's style says
+([docs/app/preferences-and-help/settings.md#SET-49](../app/preferences-and-help/settings.md#SET-49)),
+the scene on screen included, each in the accent, the softer accent, the grey
+or the grey outline, every one 3:1 on the strip. The accent there is
+`--accent-text`, the one accent token every accent, Follow Mac's included, holds
+at 4.5:1 on every surface; gilt's gold is 2.0:1 on the strip by day, so by day
+its scenes are gilt's bronze. The softer accent is `--accent-text` mixed toward
+the strip's ground, four fifths accent by day and seven tenths at night, the
+most ground that keeps every accent, and every colour Follow Mac can derive,
+3:1 on every backdrop's strip. The grey is `#77756F` by day (3.3:1) and
+`#7D7A74` at night (3.8:1). Every backdrop holds Muslin's luminance, so one
+value serves them all. Settings' preview of each style reads the same
+properties as the strip. The scene on screen stands taller than the rest, so it
+is told without its colour, and under forced colours the scenes take the
+theme's text colour and the lit one its highlight. Amended 2026-12-06 (the
+maintainer): the unmarked scene was a fixed warm grey (`#7A6F5F`, `#857868` at
+night), which the writer did not like by day; it follows the style now. Amended
+again the same day (the maintainer): a scene's hue shows in Scene colors
+alone. Before, it showed in every style. Amended 2026-12-07 (the maintainer):
+the scene on screen is drawn by the style too, so that no two styles draw the
+strip alike. Before, it was the accent in every style.
 
 <a id="UI-32"></a>
 
@@ -204,7 +236,12 @@ for descriptive text.
   `0 .5px 1px/.08` · primary button `0 .5px 1px/.18` · menu `0 0 0 .5px/.05,
   0 12px 34px/.22` · toast `…0 14px 38px/.20` · sheet/alert `0 0 0 .5px/.14,
   0 18px 60px/.30` · window `0 1px 2px/.10, 0 30px 70px/.24`.
-  **Rails are separated by hairlines, never by shadow.**
+  **Rails are separated by hairlines, never by shadow.** The script's page
+  view takes none: its sheets are one column of paper with the desk drawn
+  across it between sheets, so a shadow on the column ran on down both sides
+  of every gap, and the gap read as a paler strip edged with a line. Its
+  sheets lie flat on the desk, by day as at night, and the gap between two of
+  them is the desk beside them.
 - <a id="UI-47"></a> **UI-47** **Elevation:** L0 desk (flat) · L1 sheet · L2 card · L3 rail · L4
   toolbar/status bar (opaque) · L5 menu/popover/sheet — the only vibrancy.
 
@@ -228,17 +265,24 @@ stylesheet, so it wins.
 
 <a id="UI-65"></a>
 
-**UI-65** **The top bar folds** (`src/ui/use-media.ts`), asking the window's width
-and the pointer, never the platform. **Wide**, as on every Mac: identity on
+**UI-65** **The top bar folds** (`src/ui/use-media.ts`), asking the window's width,
+the pointer and what the bar holds, never the platform. **Wide**: identity on
 the left, the view switcher centred, Help & Tutorials, Feedback, the split and
 the inspector on the right. **Folded**, on a finger below 1000 points, where
-44-point controls no longer fit beside the switcher: Help & Tutorials,
-Feedback, Settings and the changes switch go into **More** (⋯). **Compact**,
-below 700 points on any pointer: the switcher is a pull-down naming the view
-the pane shows, which also holds what "+" would add, and the split and the
-inspector join More. A Mac's window is never under 820 points, so a Mac's bar
-never folds. On a finger the split button asks which way, Side by Side or Top
-and Bottom, since a finger has no ⌥ to click with.
+44-point controls no longer fit beside the switcher, and on any pointer when
+the wide bar is too cramped for its window (`src/app/use-cramped-bar.ts`):
+Help & Tutorials, Feedback, Settings and the changes switch go into **More**
+(⋯), and All Plays shows its chevron alone. The wide bar is too cramped when its left side has no room for
+its controls and four letters of the play's title beside the switcher.
+**Compact**, below 700 points on any pointer: the switcher is a pull-down
+naming the view the pane shows, which also holds what "+" would add, and the
+split and the inspector join More. A Mac's window is never under 820 points, so
+a Mac's bar is never compact. On a finger the split button asks which way,
+Side by Side or Top and Bottom, since a finger has no ⌥ to click with.
+Amended 2026-12-05: a Mac's bar was said never to fold. In a Mac window under
+about 1030 points, and wider while the changes switch is shown, the window's
+own buttons and the switch left the bar's left side too little room, and the
+switcher lay over the play's title, which is also the document menu.
 
 <a id="UI-49"></a>
 
@@ -285,6 +329,64 @@ type-select move focus; Tab and Escape close and hand focus back to whatever
 opened the menu; a menu holding a text field (Go to Scene) keeps focus in the
 field and names the lit row with `aria-activedescendant`.
 
+<a id="UI-D112"></a>
+
+### Sheets
+
+<a id="UI-67"></a>
+
+**UI-67** **Every sheet stands in the middle of the window** (`ui/Sheet.tsx`,
+the `.modal-scrim` rule in `controls.css`). A sheet or an alert is centred
+across the window and centred down the part of it below the toolbar, rounded
+on every corner, and drops 12px into place ([UI-45](#UI-45)). Where it stands
+belongs to the scrim alone, so no sheet places itself. On an iPad the docked
+soft keyboard's height comes off the bottom first, so a sheet's fields stay
+above the keys. A sheet taller than the room fills it and scrolls inside its
+own body. Sheets used to attach under the toolbar, macOS's document-sheet
+position. Against the cream toolbar, a small sheet (Help & Tutorials, Play
+Language) read as a strip stuck to the top of the window rather than as a
+question, and Settings, which already stood in the middle, was the one that
+looked right.
+
+<a id="UI-76"></a>
+
+**UI-76** **A sheet's text keeps the sheet's inset.** `Sheet` draws the head
+and the foot, each padded `--s-7` (24px) at either side, and the body as an
+open scroller; what a sheet puts in its body pads itself to the same inset,
+`--s-7` at the sides (`.sheet-copy` is that padding for plain copy). Nothing a
+sheet says or offers stands nearer its sides than that: no line of text, no
+field, and no control drawn with no text of its own, such as a checkbox's box.
+The foot keeps its own padding, which is narrower in a narrow window, and an
+alert keeps its own. The one exception is the sheet's ×, which sits a step
+into the head's padding so the title keeps its line. Smoke and the native
+self-test measure every open sheet and alert this way at each surface they
+audit, in both schemes, and fail on anything nearer a side. Text a sideways
+strip has scrolled out of view is the strip's own and is not measured. The
+Running Time sheet once ran its text to the sheet's sides, and Capitalize
+Character Names its checkboxes, and every check passed, since none measured
+where they stood.
+
+<a id="UI-D111"></a>
+
+### Toasts
+
+<a id="UI-66"></a>
+
+**UI-66** **A toast never covers a sheet's buttons** (`ui/toast-place.ts`). A
+toast stands in the window's bottom right corner, where a large sheet keeps
+its footer. While a sheet or an alert is up, a toast that would stand over a
+sheet's footer, or over an alert, stands 8px above it instead, and at the top
+of the window when there is no room above. It is placed again when a sheet
+opens, drops into place or closes under it, and when the window changes size.
+A toast waits while the pointer rests on it
+([A11Y-10](../app/preferences-and-help/accessibility.md#A11Y-10)), so in the
+format designer Save's toast stood over Use for This Play, and a press on the
+button landed on the toast. The pointer then rested on the toast, so it stayed.
+A toast's action stays in reach from the keyboard inside a sheet: ⌃⇥ (or F6)
+reaches it there as it does everywhere else
+([A11Y-7](../app/preferences-and-help/accessibility.md#A11Y-7)), and Tab, Esc
+or ⌃⇥ again send focus back to where it was in the sheet.
+
 <a id="UI-D110"></a>
 
 ### Appearance preference
@@ -298,6 +400,94 @@ Scheme-scoped component rules use a zero-specificity `:where()` prefix so
 selected and active states retain their text contrast. Script paper keeps its
 print colours. Formatting buttons use locally rendered macOS SF Symbols with
 vector fallbacks on other platforms.
+
+<a id="UI-D113"></a>
+
+### Backdrop and page — two preferences
+
+<a id="UI-69"></a>
+
+**UI-69** **The backdrop** is the desk around the page and the frame around the
+desk: `--desk`, `--desk-deep`, `--rail`, `--chrome`, `--band` and
+`--findbar`; every surface laid over them, by day and at night (`--paper`,
+`--cream`, `--field`, `--vibrant`: Settings and every sheet, Changes, the
+inspector's cards, menus, popovers and toasts), so a menu over Slate is not
+Muslin's brown and Settings is not cream on a grey desk; and the marks drawn on
+them: a scroll bar's thumb (`--scroll-thumb`, UI-75) and the shadow under a lit
+sheet (`--desk-shade`).
+There are six, in
+this order: Muslin (the default: the values in the table above), Linen,
+Bronze, Graphite, Baize and Slate, each named, as the accents are, for what it
+is made of. The preference lives in `settings.json` and is applied as
+`data-backdrop` on the document element. `public/boot-theme.js` sets it
+before the first frame and the native window's first colour is its desk
+(`src-tauri/src/window_color.rs`), so a launch never shows a frame of Muslin
+under another backdrop.
+
+<a id="UI-70"></a>
+
+**UI-70** **A backdrop moves hue and chroma, never contrast.** Every surface of
+every backdrop sits at Muslin's own WCAG luminance or further from the ink:
+never darker by day, never lighter at night, and each mark at Muslin's or
+further from the surfaces it lies on. So every ratio in this file holds
+under all six without a second measurement: each label's 4.5:1 (UI-19), accent
+text on the toolbar and the rails (UI-29), the accent text Follow Mac derives
+against its list of surfaces (UI-21), the page map's 3:1 (UI-31) and the page
+against the desk. Each surface's OKLCH chroma stays at or under 0.05 at night
+and 0.03 by day, so a backdrop is a tinted neutral and the accent stays the one
+colour; by day each is a grey that leans toward its name, Graphite the nearest
+to plain grey.
+`src/ui/backdrops.test.ts` holds tokens.css to all of it, and smoke audits
+every backdrop in both schemes.
+
+<a id="UI-71"></a>
+
+**UI-71** Settings › Appearance draws each backdrop as a small window (the
+toolbar, a rail, a page on the desk) by putting `data-backdrop` on the
+swatch's art, so its colours come from tokens.css and nowhere else, and the
+page in it is the writer's page colour. The swatches are one radio group: one
+Tab stop, and an arrow moves and chooses, as the accent's do. Under forced
+colours a swatch is still a picture of its backdrop: it keeps its colours,
+drawn round and ringed in the system's, as an accent's swatch is
+(docs/app/preferences-and-help/accessibility.md#A11Y-12).
+
+<a id="UI-72"></a>
+
+**UI-72** **The page colour** is Cream (the default, `#FCF8EF`, the paper the
+app has always had) or White (`#FFFEFB`; nothing in the app is pure white). It
+is `data-page-color` on the document element and the value of `--sheet`, which
+the page re-pin (UI-17) makes the sheets' `--paper` in both schemes; the cards,
+menus and fields keep their own. White only lifts the page, so every ink on it
+reads better and the page stands further off every desk. It is the screen's
+page alone: a PDF paints no paper, so it prints on whatever it is printed on.
+Under forced colours the system's theme paints the sheets, as it paints
+everything else, so the page colour shows only in the swatches.
+
+<a id="UI-73"></a>
+
+**UI-73** The strips along a pane (its tabs, the page map and its place mark's
+ring) and the find bar read `--band` and `--findbar`, which every backdrop
+sets, rather than colours of their own, so nothing in the frame is left in
+Muslin. So does every surface over the frame: a tint between a card and its
+band (a diff, the first run's note) is a `color-mix()` of `--paper` and
+`--cream`, and a fill lifted off them at night is `--cream` mixed with white,
+never a hex of Muslin's. Smoke opens each surface under a backdrop other than
+Muslin, in both schemes, and holds its colours to that backdrop's tokens.
+
+<a id="UI-75"></a>
+
+**UI-75** **Scroll bars that take room are the backdrop's.** The system draws
+its own scroll bar, where it takes room (a Mac set to show them always or with
+a mouse, a PC), as a light lane and a grey thumb whatever the backdrop, so the
+page draws those itself: no lane, so the bar lies on the surface it scrolls,
+and a thumb of `--scroll-thumb`, a darker tone of the backdrop's own desk by
+day and a lighter one at night. It is exactly as wide as the system's bar, so
+nothing moves. A hidden box that scrolls reads which kind the system draws
+(`src/ui/scroll-bars.ts`) and is read again whenever the window comes forward
+or changes size, since a mouse plugged in can change it; while the bars take
+room the document element carries `data-scroll-bars="room"`. An overlay bar,
+which comes and goes over the content, stays the system's own, and so does
+every bar under a forced-colours theme.
 
 <a id="EDIT-D105"></a>
 

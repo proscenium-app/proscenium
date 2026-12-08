@@ -38,6 +38,7 @@ import {
   type RedlineUnit,
 } from "../review/redline";
 import { LINE_BREAK, toEditorDoc } from "./bridge";
+import { swallowed } from "../diagnostics/report";
 
 /** Shown whole, as cut or as added: no words to mark inside. */
 const WHOLE = new Set(["boneyard", "pageBreak", "horizontalRule"]);
@@ -133,7 +134,8 @@ function bodyDoc(schema: Schema, text: string): PMNode | null {
     const doc = toEditorDoc(dropRangeMarkers(parse(text).doc));
     if (!doc.content.length) return null;
     return schema.nodeFromJSON(doc);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }

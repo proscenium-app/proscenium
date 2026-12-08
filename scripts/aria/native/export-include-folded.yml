@@ -1,0 +1,67 @@
+- dialog "Export PDF"
+  - heading "Export PDF" [level=2]
+  - none
+    - button "Part — what to export: Whole Script" [haspopup]
+  - none
+    - textbox "Pages to export"
+  - tablist "File type"
+    - tab "PDF" [selected]
+    - tab ".docx"
+    - tab ".odt"
+    - tab ".rtf"
+    - tab ".fountain"
+    - tab "Play (.zip)"
+  - list "Pages"
+    - listitem
+      - button "Title Page" [current=true]
+      - none
+        - checkbox "Include Title Page" [checked]
+    - listitem
+      - button "Contents"
+      - none
+        - checkbox "Include Contents" [checked]
+    - listitem
+      - button "Characters"
+      - none
+        - checkbox "Include Characters" [checked]
+    - listitem
+      - button "Characters 2"
+      - none
+        - checkbox "Include Characters 2" [checked]
+    - listitem
+      - button "Characters & Setting"
+      - none
+        - checkbox "Include Characters & Setting" [checked]
+    - listitem
+      - button "Setting"
+      - none
+        - checkbox "Include Setting" [checked]
+    - listitem
+      - button "A Note on the Text"
+      - none
+        - checkbox "Include A Note on the Text" [checked]
+    - listitem
+      - button "Production Notes"
+      - none
+        - checkbox "Include Production Notes"
+    - listitem
+      - button "Page 1"
+      - none
+        - checkbox "Include page 1" [checked]
+    - listitem
+      - button "Page 2"
+      - none
+        - checkbox "Include page 2" [checked]
+  - region "Preview of what will export"
+  - button "Previous page" [disabled]
+  - group [live=polite]: Title Page · sheet 1 of 9
+  - button "Next page"
+  - none
+    - checkbox "Anonymous copy"
+  - group "Include"
+    - button "7 of 8 pages" [haspopup]
+  - button "Cancel"
+  - button "Print…"
+  - button "Export PDF…"
+  - status [live=polite]
+  - alert [live=assertive]

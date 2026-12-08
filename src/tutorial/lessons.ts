@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * The course (docs/app/preferences-and-help/tutorials.md#TUT-D5, docs/app/preferences-and-help/tutorials.md#TUT-10): six lessons that write ONE practice
+ * The course (docs/app/preferences-and-help/tutorials.md#TUT-D5, docs/app/preferences-and-help/tutorials.md#TUT-10): eight lessons that write ONE practice
  * play, in this order. Each lesson begins where the one before it left that
  * play, so the list is a sequence and not a menu of separate exercises. A
  * lesson opened out of order is still whole: the controller supplies what
@@ -38,8 +38,17 @@ export type Task =
   | "export"
   | "export-range"
   | "export-opening"
-  | "export-preview";
-export type Area = "script" | "corkboard" | "outliner" | "cast" | "document" | "export";
+  | "export-preview"
+  | "theatre-format"
+  | "format-editor"
+  | "format-copy"
+  | "title-author"
+  | "anonymous"
+  | "anonymous-check"
+  | "export-type"
+  | "export-name";
+/** Where a step happens: a view of the play, a document, the Export screen or the format editor. */
+export type Area = "script" | "corkboard" | "outliner" | "cast" | "document" | "export" | "format";
 /**
  * The lessons' stable ids, in course order. Usage counts name a lesson and a
  * step only by these and by `Task` (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-95),
@@ -52,6 +61,8 @@ export const LESSON_IDS = [
   "characters",
   "files",
   "export",
+  "submission-format",
+  "send-out",
 ] as const;
 export type LessonId = (typeof LESSON_IDS)[number];
 
@@ -79,7 +90,12 @@ export interface Lesson {
   steps: Step[];
   /** A lesson that works on a speech needs one; opened first, it gets the bundled exchange. */
   needsExchange?: boolean;
+  /** A lesson that sends a copy out without the writer's name needs a name on the title page. */
+  needsAuthor?: boolean;
 }
+
+/** The format most theatres in the United States ask a submission to be in. */
+export const SUBMISSION_FORMAT = "dg-modern";
 
 /**
  * The practice play every lesson writes, as it is before the first lesson. Its
@@ -110,6 +126,13 @@ export const EXAMPLE = {
   note: "Keep the barometer where Judith can tap it.",
   tag: "rehearsal",
   name: "Rehearsal Notes",
+  /** The left margin, in inches, a theatre asking for one-inch margins all round means. */
+  margin: "1",
+  /**
+   * The practice play's byline when the writer types none: David Bliss, the
+   * novelist of Hay Fever, so the play's own people sign it.
+   */
+  author: "David Bliss",
 } as const;
 
 const step = (
@@ -342,6 +365,79 @@ export const LESSONS: Lesson[] = [
         "Review the result",
         "export",
         "Export PDF… opens the Mac's Save window and Print… its Print window; Cancel in either comes back here. Neither happens unless you choose it.",
+        { look: true },
+      ),
+    ],
+  },
+  {
+    id: "submission-format",
+    revision: 1,
+    minutes: 3,
+    title: "Set the Format a Theatre Asks For",
+    outcome:
+      "Put the play in the format a theatre asks for, change what its guidelines name, and put your name on the title page.",
+    steps: [
+      step(
+        "theatre-format",
+        "Choose a submission format",
+        "script",
+        "Dramatists Guild — Modern is the layout most theatres in the United States ask for, in Courier; Dramatists Guild — Modern (Times New Roman) is the same layout for a theatre that names Times New Roman. Samuel French / Concord is a publisher's manuscript, and UK / International is for theatres in Britain. Changing the format keeps every word.",
+      ),
+      step(
+        "format-editor",
+        "Open the format editor",
+        "format",
+        "The format editor shows every setting of the play's format, with its pages beside them. File has Edit Script Format… too.",
+      ),
+      step(
+        "format-copy",
+        "Change what the theatre names",
+        "format",
+        "Dramatists Guild — Modern leaves 1½ inches on the left, for binding; a theatre's guidelines may name a face, a size or other margins instead. A built-in format never changes, so a change to one makes your own copy, named for the change, and this play uses it. The copy stays in Settings › Formats for any play; Undo on the message takes it back.",
+      ),
+      step(
+        "title-author",
+        "Put your name on the title page",
+        "script",
+        "The title page prints the title, your name and how to reach you. Click a field on it and type; what you leave there is the play's own. Done closes the page.",
+      ),
+    ],
+  },
+  {
+    id: "send-out",
+    revision: 1,
+    minutes: 3,
+    needsExchange: true,
+    needsAuthor: true,
+    title: "Send a Play Out",
+    outcome:
+      "Make an anonymous copy for a blind submission, check what it leaves out, and choose PDF or .docx. Saving it is up to you.",
+    steps: [
+      step(
+        "anonymous",
+        "Make an anonymous copy",
+        "export",
+        "Many festivals and contests read a play without its writer's name. An anonymous copy is a choice made as you export: the play keeps your name, and the next copy carries it again.",
+      ),
+      step(
+        "anonymous-check",
+        "Check what it leaves out",
+        "export",
+        "The copy leaves your name and contact details off the title page, out of headers and footers, and out of the file's properties. Words you typed into the play can still name you, so this line says where they are.",
+        { look: true },
+      ),
+      step(
+        "export-type",
+        "Choose PDF or .docx",
+        "export",
+        "A PDF prints exactly as the preview shows. A .docx opens in a word processor, which sets its own page breaks. Send what the theatre's guidelines ask for.",
+        { look: true },
+      ),
+      step(
+        "export-name",
+        "Name the file",
+        "export",
+        "The Save window suggests the play's name, with what the copy is in brackets. A theatre that names the file it wants gets that name. Cancel comes back here, and nothing is saved unless you choose it.",
         { look: true },
       ),
     ],

@@ -14,7 +14,7 @@ import { keys } from "../ui/keys";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { FindScope, FindStorage } from "./find";
-import { leftAloneNote } from "./find-core";
+import { leftAloneNote, revealDelay } from "./find-core";
 import { useAnnouncedStatus } from "../ui/use-announced-status";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PopupButton, WarnIcon } from "../ui";
 import { AS_TYPED } from "../ui/as-typed";
@@ -67,6 +67,27 @@ export function FindBar({ editor }: { editor: Editor }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const wasOpen = useRef(false);
+  // The jump to the current match, waiting for the writer to pause
+  // (docs/app/writing/editor-ux.md#EDIT-227).
+  const revealTimer = useRef<number | null>(null);
+
+  const cancelReveal = () => {
+    if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
+    revealTimer.current = null;
+  };
+  const scheduleReveal = (query: string) => {
+    cancelReveal();
+    const delay = revealDelay(query);
+    if (delay === null) return;
+    revealTimer.current = window.setTimeout(() => {
+      revealTimer.current = null;
+      editor.commands.revealFind();
+    }, delay);
+  };
+  useEffect(() => cancelReveal, []);
+  useEffect(() => {
+    if (!find.open) cancelReveal();
+  }, [find.open]);
 
   // Mirror the plugin's state (same subscription shape as ElementBar).
   useEffect(() => {
@@ -115,14 +136,26 @@ export function FindBar({ editor }: { editor: Editor }) {
   if (!find.open) return null;
 
   const close = () => {
+    cancelReveal();
     editor.commands.closeFind();
-    editor.commands.focus();
+    // ProseMirror's own focus writes the selection into the page now, so the
+    // caret is on the match the bar last showed. TipTap's waits a frame and
+    // lets the browser's caret land first, which put it back where the writer
+    // was before searching (docs/app/writing/editor-ux.md#EDIT-227).
+    editor.view.focus();
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      editor.commands.stepFind(e.shiftKey ? -1 : 1);
+      // ⏎ before the jump came goes to the match the query found, not past it.
+      if (revealTimer.current !== null && !e.shiftKey) {
+        cancelReveal();
+        editor.commands.revealFind();
+      } else {
+        cancelReveal();
+        editor.commands.stepFind(e.shiftKey ? -1 : 1);
+      }
     } else if (e.key === "Escape") {
       e.preventDefault();
       close();
@@ -154,7 +187,10 @@ export function FindBar({ editor }: { editor: Editor }) {
           placeholder="Find in the script…"
           autoFocus
           aria-label="Find"
-          onChange={(e) => editor.commands.setFindQuery(e.target.value)}
+          onChange={(e) => {
+            editor.commands.setFindQuery(e.target.value);
+            scheduleReveal(e.target.value);
+          }}
           onKeyDown={onKeyDown}
         />
         <span className={`findbar__count${find.query && find.total === 0 ? " is-empty" : ""}`}>
@@ -186,7 +222,10 @@ export function FindBar({ editor }: { editor: Editor }) {
           label="Where to search"
           menuWidth={224}
           value={scopeId(find.opts.scope)}
-          onChange={(id) => editor.commands.setFindOptions({ scope: scopeFromId(id) })}
+          onChange={(id) => {
+            editor.commands.setFindOptions({ scope: scopeFromId(id) });
+            editor.commands.revealFind();
+          }}
           options={[
             ...ELEMENT_SCOPES.map((sc) => ({ value: sc.id, label: sc.label })),
             /* Cue names are the one place the app shows the script's own type
@@ -201,9 +240,10 @@ export function FindBar({ editor }: { editor: Editor }) {
         />
         <button
           className={`findbar__toggle${find.opts.caseSensitive ? " is-on" : ""}`}
-          onClick={() =>
-            editor.commands.setFindOptions({ caseSensitive: !find.opts.caseSensitive })
-          }
+          onClick={() => {
+            editor.commands.setFindOptions({ caseSensitive: !find.opts.caseSensitive });
+            editor.commands.revealFind();
+          }}
           title="Match case — cues are ALL CAPS, so this matters"
           aria-pressed={find.opts.caseSensitive}
         >
@@ -211,7 +251,10 @@ export function FindBar({ editor }: { editor: Editor }) {
         </button>
         <button
           className={`findbar__toggle${find.opts.wholeWord ? " is-on" : ""}`}
-          onClick={() => editor.commands.setFindOptions({ wholeWord: !find.opts.wholeWord })}
+          onClick={() => {
+            editor.commands.setFindOptions({ wholeWord: !find.opts.wholeWord });
+            editor.commands.revealFind();
+          }}
           title="Whole word"
           aria-pressed={find.opts.wholeWord}
         >

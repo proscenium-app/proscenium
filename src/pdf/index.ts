@@ -14,7 +14,7 @@
  * an excerpt breaks exactly where the full script breaks and keeps its own
  * page numbers (pages 12–20 arrive numbered 12–20).
  */
-import { type FormatSpec } from "../format";
+import { faceOf, type FormatSpec } from "../format";
 import type { Doc, FrontMatter } from "../fountain";
 import { paginateDoc, type LayoutMeta } from "../layout";
 import { exporter } from "../storage";
@@ -66,7 +66,7 @@ export async function renderScriptPdf(args: ScriptPdfArgs): Promise<Uint8Array> 
   };
   const layout = selectPages(paginateDoc(args.doc, args.spec, meta), args.pages);
   if (!layout.pages.length) throw new Error("No pages selected.");
-  const fonts = await loadPdfFonts();
+  const fonts = await loadPdfFonts(faceOf(args.spec));
   return renderPdf({
     layout,
     spec: args.spec,

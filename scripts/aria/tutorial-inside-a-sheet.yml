@@ -17,6 +17,8 @@
   - text: Practice Play
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "rehearsal"
   - tree "Binder items":
     - treeitem "Front Matter" [expanded] [level=1]
     - group "Front Matter":
@@ -28,8 +30,8 @@
       - text: Rehearsal Notes
       - button "Rename “Rehearsal Notes”"
       - button "Actions for “Rehearsal Notes”"
-    - treeitem "Characters" [expanded] [level=1]
-    - group "Characters": Empty
+    - treeitem "Character Notes" [expanded] [level=1]
+    - group "Character Notes": Empty
     - treeitem "Notes" [expanded] [level=1]
     - group "Notes": Empty
   - button "New"
@@ -46,9 +48,9 @@
   - button "Page Break ⌘⏎"
   - button "+ Comment ⌘⌥M"
   - button "Comments ⌘⇧C"
-  - text: Page 2 of 2
+  - text: Page 3 of 3
   - textbox "Script"
-  - 'img "Scene navigation: 2 pages. On screen: <scene>"'
+  - 'img "Scene navigation: 3 pages. On screen: <scene>"'
 - separator "Resize the inspector"
 - complementary "Inspector":
   - tablist "Inspector":
@@ -57,7 +59,7 @@
   - button "Open as a pane"
   - text: Scene 2
   - heading "SCENE 1" [level=2]
-  - text: Pages 1–2 · 2 pages · 2 speeches Summary · not printed
+  - text: Pages 2–3 · 2 pages · 2 speeches Summary · not printed
   - textbox "Summary"
   - text: Color
   - radiogroup "Scene color":
@@ -71,11 +73,14 @@
     - text: no color
   - text: Notes · never prints
   - textbox "Notes"
-  - text: On stage SOREL 1 SIMON 1 Comments here 0 in this scene
+  - text: On stage SOREL 1 SIMON 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
   - button "Show"
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "/dev/app-data/tutorials/sessions/<id>/Practice Play"
+  - 'button "Running time: under a minute"': under a minute
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: Fit width · 84%"': Fit width · 84%
@@ -84,13 +89,18 @@
 - alert
 - dialog "Export PDF":
   - heading "Export PDF" [level=2]
-  - text: Practice Play File type
-  - 'button "File type — what the export writes: PDF"': PDF
-  - text: Part
+  - text: Practice Play Part
   - 'button "Part — what to export: Whole Script"': Whole Script
   - text: Pages
   - textbox "Pages to export"
-  - text: The whole script — 2 pages
+  - text: The whole script — 3 pages, under a minute
+  - tablist "File type":
+    - tab "PDF" [selected]
+    - tab ".docx"
+    - tab ".odt"
+    - tab ".rtf"
+    - tab ".fountain"
+    - tab "Play (.zip)"
   - list "Pages":
     - listitem:
       - button "Title Page": PRACTICE PLAY
@@ -101,27 +111,30 @@
       - checkbox "Include Characters" [checked]
       - text: Characters
     - listitem:
-      - button "Page 1": SCENE 2 SCENE 1 SOREL I wish she hadn't sent me the beastly book.
+      - button "Page 1": 1. SCENE 2
       - checkbox "Include page 1" [checked]
       - text: "1"
     - listitem:
-      - button "Page 2": 2. SIMON Only by a minute.
+      - button "Page 2": 2. SCENE 1 SOREL I wish she hadn't sent me the beastly book.
       - checkbox "Include page 2" [checked]
       - text: "2"
-  - region "Preview of what will export": PRACTICE PLAY CHARACTERS SOREL JUDITH SCENE 2 SCENE 1 SOREL I wish she hadn't sent me the beastly book. 2. SIMON Only by a minute.
+    - listitem:
+      - button "Page 3": 3. SIMON Only by a minute.
+      - checkbox "Include page 3" [checked]
+      - text: "3"
+  - region "Preview of what will export": PRACTICE PLAY CHARACTERS SOREL JUDITH 1. SCENE 2 2. SCENE 1 SOREL I wish she hadn't sent me the beastly book.
   - button "Previous page" [disabled]: ◀
-  - text: Title Page · sheet 1 of 4
+  - text: Title Page · sheet 1 of 5
   - button "Next page": ▶
+  - checkbox "Anonymous copy"
+  - text: "Anonymous copy For a blind submission: no name or contact details on the title page, in headers or footers, or in the file's properties."
   - group "Include":
     - text: Include
     - checkbox "Title Page" [checked]
     - text: Title Page
     - checkbox "Characters" [checked]
     - text: Characters
-  - checkbox "Anonymous copy"
-  - text: "Anonymous copy For a blind reading: no name or contact details. Language"
-  - textbox "Play language"
-  - text: American spelling, screen readers and PDFs. Saved for this play. Pages keep their own numbers — 7–10 prints as 7–10.
+  - text: Pages keep their own numbers — 7–10 prints as 7–10.
   - button "Cancel"
   - button "Print…"
   - button "Export PDF…"

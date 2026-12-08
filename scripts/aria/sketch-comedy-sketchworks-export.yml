@@ -17,6 +17,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
       - text: The Weight of Water
@@ -82,11 +90,14 @@
     - text: no color
   - text: Notes · never prints
   - textbox "Notes"
-  - text: On stage MARA 1 Comments here 0 in this scene
+  - text: On stage MARA 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
   - button "Show"
   - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
 - contentinfo:
   - button "/dev/sample-vault/The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%
@@ -95,13 +106,18 @@
 - alert
 - dialog "Export PDF":
   - heading "Export PDF" [level=2]
-  - text: The Weight of Water File type
-  - 'button "File type — what the export writes: PDF"': PDF
-  - text: Part
+  - text: The Weight of Water Part
   - 'button "Part — what to export: Whole Script"': Whole Script
   - text: Pages
   - textbox "Pages to export"
-  - text: The whole script — 2 pages
+  - text: The whole script — 2 pages, about 1 min
+  - tablist "File type":
+    - tab "PDF" [selected]
+    - tab ".docx"
+    - tab ".odt"
+    - tab ".rtf"
+    - tab ".fountain"
+    - tab "Play (.zip)"
   - list "Pages":
     - listitem:
       - button "Page 1": "1 THE WEIGHT OF WATER a play by A. Playwright 2026-06-18 playwright@example.com Characters: MARA (a hydrologist, 40s), JONAH (her brother, 30s) Setting: A coastal kitchen, and the rooms of memory around it. Time: The last night of winter. ACT ONE SCENE 1 AT RISE: A kitchen, just before dawn. A tap drips. MARA stands at the sink in her coat, as if she never sat down. MARA The pipe's been crying all night. She turns off the tap. It keeps dripping. JONAH (from the doorway, half asleep) You and that pipe. MARA You weren't supposed to come. SCENE 2 Light now. The coats are off. Coffee between them, untouched. JONAH Mom left you the house. She left me the water. BLACKOUT. ACT TWO SCENE 1 Boxes everywhere. The tap is gone, capped with a brass plug. MARA It's quiet now."
@@ -115,11 +131,8 @@
   - button "Previous page" [disabled]: ◀
   - text: Page 1 of 2
   - button "Next page": ▶
-  - text: No title page yet — add one from the document menu.
   - checkbox "Anonymous copy"
-  - text: "Anonymous copy For a blind reading: no name or contact details. Language"
-  - textbox "Play language"
-  - text: American spelling, screen readers and PDFs. Saved for this play. Pages keep their own numbers — 7–10 prints as 7–10.
+  - text: "Anonymous copy For a blind submission: no name or contact details on the title page, in headers or footers, or in the file's properties. No title page yet — add one from the document menu. Pages keep their own numbers — 7–10 prints as 7–10."
   - button "Cancel"
   - button "Print…"
   - button "Export PDF…"

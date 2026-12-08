@@ -462,6 +462,7 @@ fn begin_reopen() -> bool {
     let Some(home) = std::env::var_os("PROSCENIUM_SELFTEST_REOPEN").map(PathBuf::from) else {
         return false;
     };
+    reopen_no_windows();
     let Some(report) = std::env::var_os("PROSCENIUM_SELFTEST").map(PathBuf::from) else {
         eprintln!("[selftest] PROSCENIUM_SELFTEST names no report for the relaunch proof");
         std::process::exit(2);
@@ -596,11 +597,25 @@ pub fn selftest_reopened(result: Value) -> Result<(), String> {
     std::process::exit(if ok { 0 } else { 1 })
 }
 
+/// A test build reopens no window an earlier launch left, and so never asks
+/// whether to. After a launch of the build crashes, AppKit asks it in a modal
+/// alert as the next launch finishes launching, before the app makes its
+/// window; behind the build host's locked screen no one answers, and every
+/// later launch of the build waited there with no window and no report
+/// (2026-12-04). Written in the test build's own defaults, which AppKit reads
+/// when it finishes launching, after this.
+fn reopen_no_windows() {
+    use objc2_foundation::{NSString, NSUserDefaults};
+    NSUserDefaults::standardUserDefaults()
+        .setBool_forKey(true, &NSString::from_str("ApplePersistenceIgnoreState"));
+}
+
 /// Read the environment and prepare the run, before anything resolves a path.
 fn begin() -> bool {
     let Some(report) = std::env::var_os("PROSCENIUM_SELFTEST").map(PathBuf::from) else {
         return false;
     };
+    reopen_no_windows();
     let report = if report.is_absolute() {
         report
     } else {

@@ -8,11 +8,11 @@
  * EditorState, no DOM.
  */
 import { describe, expect, it } from "bun:test";
-import { getSchema } from "@tiptap/core";
-import { EditorState } from "@tiptap/pm/state";
+import { Editor, getSchema } from "@tiptap/core";
+import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { fromEditorDoc, toEditorDoc } from "./bridge";
 import { DEFAULT_FIND_OPTIONS, findMatches, partitionForReplace } from "./find-core";
-import { searchBlocks, speakersInDoc } from "./find";
+import { Find, findKey, searchBlocks, speakersInDoc } from "./find";
 import { playExtensions } from "./schema";
 import { parse, serialize, type Doc } from "../fountain";
 
@@ -109,5 +109,83 @@ describe("find: a cue with a comment on it", () => {
     ]);
     // Neither is replaced: one is a rename, the other a comment.
     expect(replaceAll(state, "mara", "EDDA")).toBe(NOTED);
+  });
+});
+
+/** Search as you type starts where the writer was (docs/app/writing/editor-ux.md#EDIT-227). */
+describe("find: a query typed lands from where the search started", () => {
+  const LINES = [
+    "INT. KITCHEN - NIGHT",
+    "",
+    "Water on the floor.",
+    "",
+    "MARA",
+    "Wait. The water again.",
+    "",
+    "She waters the plant.",
+    "",
+  ].join("\n");
+
+  /** The find plugin over a page, made as the editor makes it, with no view. */
+  function withFind(fountain: string): EditorState {
+    const doc = stateOf(fountain).doc;
+    const editor = new Editor({
+      element: null,
+      extensions: [...playExtensions, Find],
+      content: doc.toJSON(),
+    });
+    const plugin = editor.extensionManager.plugins.find((p) => p.spec.key === findKey);
+    editor.destroy();
+    if (!plugin) throw new Error("find made no plugin");
+    return EditorState.create({ doc, plugins: [plugin] });
+  }
+  const send = (s: EditorState, meta: unknown) => s.apply(s.tr.setMeta(findKey, meta));
+  const at = (s: EditorState, pos: number) =>
+    s.apply(s.tr.setSelection(TextSelection.create(s.doc, pos)));
+  const current = (s: EditorState) => {
+    const st = findKey.getState(s);
+    const m = st?.matches[st.index];
+    return m ? m.from : null;
+  };
+  const posOf = (s: EditorState, text: string) => {
+    let found = -1;
+    s.doc.descendants((n, pos) => {
+      if (found < 0 && n.isText && n.text?.includes(text)) found = pos + n.text.indexOf(text);
+    });
+    return found;
+  };
+
+  it("each key refines the match in place, even once the bar has selected it", () => {
+    let s = withFind(LINES);
+    s = at(s, posOf(s, "Wait."));
+    s = send(s, { kind: "open", replace: false });
+    const water = posOf(s, "water again");
+    for (const q of ["w", "wa", "wat", "wate", "water"]) {
+      s = send(s, { kind: "query", query: q });
+      const from = current(s);
+      // "w", "wa" match "Wait." where the caret was; from "wat" on, the
+      // speech's "water", never the floor's Water above it.
+      expect(from).toBe(q.length <= 2 ? posOf(s, "Wait.") : water);
+      // The bar shows the match by selecting it, as revealFind does.
+      s = s.apply(
+        s.tr
+          .setMeta(findKey, { kind: "index", index: findKey.getState(s)?.index })
+          .setSelection(TextSelection.create(s.doc, from ?? 0, (from ?? 0) + q.length)),
+      );
+    }
+    expect(current(s)).toBe(water);
+  });
+
+  it("a step moves where the next query starts, and so does a click in the script", () => {
+    let s = withFind(LINES);
+    s = send(s, { kind: "open", replace: false });
+    s = send(s, { kind: "query", query: "water" });
+    expect(current(s)).toBe(posOf(s, "Water on"));
+    s = send(s, { kind: "index", index: 1 });
+    s = send(s, { kind: "query", query: "wate" });
+    expect(current(s)).toBe(posOf(s, "water again"));
+    s = at(s, posOf(s, "She waters"));
+    s = send(s, { kind: "query", query: "water" });
+    expect(current(s)).toBe(posOf(s, "waters the"));
   });
 });

@@ -296,7 +296,7 @@
   padding: var(--s-4) 14px var(--s-4) 32px;
   max-height: 26rem;
   overflow: auto;
-  background: #f8f2e4;
+  background: color-mix(in srgb, var(--paper), var(--cream));
   font-family: var(--font-script);
   font-size: var(--t-mini);
   line-height: 1.5;
@@ -307,7 +307,7 @@
     background: var(--cream);
   }
 }
-/* Whose changes, which document, and Newer / Older: the timeline's controls,
+/* Where the changes were made, which document, and Newer / Older: the timeline's controls,
    above it, so stepping never needs the list in view. */
 .changes__bar {
   display: flex;

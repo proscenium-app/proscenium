@@ -423,3 +423,48 @@ describe("a placed block in a file for another app", () => {
     expect(fountain.indexOf("Words")).toBeLessThan(fountain.indexOf("More"));
   });
 });
+
+describe("moving a text box (docs/app/formatting/formats-and-layout.md#FMT-216)", () => {
+  const shown = shownDetails(FM);
+  const boxed = page(
+    "A heading",
+    "<!-- proscenium:box width=20 border -->",
+    "First line",
+    "<!-- proscenium:align=right -->",
+    "Second",
+    "<!-- proscenium:box-end -->",
+    "After it",
+  );
+
+  it("moves the box whole, as wide as it says, and never its lines one by one", () => {
+    const { spots } = pageSpots(boxed, shown, dg);
+    expect(spots.map((spot) => [spot.index, spot.movable])).toEqual([
+      [0, true],
+      [1, true],
+      [2, true],
+    ]);
+    expect(spots[1]).toMatchObject({ cell: 0, width: 20 });
+    expect(spots[1]!.lines).toHaveLength(2);
+  });
+
+  it("steps a cell right and a row down, its settings kept in its mark", () => {
+    const right = stepPageBlock(boxed, shown, dg, 1, "right")!;
+    expect(right.text).toContain("<!-- proscenium:box cell=1 width=20 border -->");
+    expect(right.cell).toBe(1);
+    const down = stepPageBlock(right.text, shown, dg, 1, "down")!;
+    expect(down.text).toContain("<!-- proscenium:box rows=");
+    expect(down.text).toContain("cell=1 width=20 border -->");
+    // Its words go with it, the second still set at the box's right.
+    const second = lines(down.text).find((line) => line.text === "Second")!;
+    expect(second.cell).toBe(1 + 20 - "Second".length);
+  });
+
+  it("goes to the sheet's right or middle as a cell, its words' alignment their own", () => {
+    const row = pageSpots(boxed, shown, dg).spots[1]!.row;
+    const right = movePageBlock(boxed, shown, dg, 1, { row, align: "right" })!;
+    expect(right.text).toContain("<!-- proscenium:box cell=40 width=20 border -->");
+    expect(right.text).not.toContain("proscenium:align=right -->\n\n<!-- proscenium:box");
+    const middle = movePageBlock(boxed, shown, dg, 1, { row: right.row, align: "center" })!;
+    expect(middle.text).toContain("<!-- proscenium:box cell=20 width=20 border -->");
+  });
+});

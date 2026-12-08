@@ -9,14 +9,21 @@
     - tab "Cast"
     - tab "Changes"
   - button "Open another surface in this pane"
-  - button "Help & Tutorials"
-  - button "Feedback"
   - button "Split side by side"
   - button "Hide the inspector" [pressed]
+  - button "More"
 - navigation "Binder":
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
       - text: The Weight of Water
@@ -75,6 +82,7 @@
   - list
 - contentinfo:
   - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%

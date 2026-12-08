@@ -113,11 +113,13 @@ import {
   actRunsIn,
   actsFor,
   actsOf,
+  insetFindings,
   pageSettles,
   proofEngines,
   recordAudit,
   runAxe,
   setSmokeSystem,
+  sheetInsets,
   smokeChecks,
   startOf,
 } from "./smoke-checks.mjs";
@@ -708,6 +710,8 @@ function driverFor(P) {
           label,
           P.audits,
         );
+        // Every open sheet's text inside its inset (docs/engineering/design-system.md#UI-76).
+        P.audits.findings.push(...insetFindings(await page.evaluate(sheetInsets), label));
         await holdSnapshot(P, page, surface);
         // Every surface in both schemes with --shots=all, and a variant's
         // under its own name (smoke-variants.mjs).

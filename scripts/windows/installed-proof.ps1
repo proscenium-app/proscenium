@@ -8,8 +8,10 @@
 # The installer (Proscenium_<version>_<chip>-setup.exe):
 #   1. given the mark of the web, as a browser leaves a download;
 #   2. asks for no administrator: its manifest runs it as the user who starts it;
-#   3. installed for the current user, silently (/S), in the default place;
-#      what it installs carries no mark, so the app itself meets no warning;
+#   3. installed for the current user, silently (/S), in the default place,
+#      the name table beside the executable, which names the app's own
+#      functions in a report or a crash; what it installs carries no mark, so
+#      the app itself meets no warning;
 #   4. started from its Start menu entry, with update checks and reports
 #      switched off in its settings first, so the proof asks nothing of a
 #      production service;
@@ -24,7 +26,8 @@
 #      "Delete the application data" ticked: nothing at all is left.
 # The Store's package (an MSIX signed for this machine alone):
 #   1. given the mark of the web; its throwaway certificate trusted here;
-#   2. installed for the current user (Add-AppxPackage);
+#   2. installed for the current user (Add-AppxPackage), the name table
+#      beside the executable;
 #   3. started from its Start menu entry, with the same settings seeded in the
 #      package's own store, where a packaged app's new data lands;
 #   4. found, read and closed as above, its data kept inside that store;
@@ -427,6 +430,8 @@ function Install {
   if (Test-Path "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$Product") { throw "an uninstall entry under HKLM: not a per-user install" }
   $location = ((Get-ItemProperty $key).InstallLocation).Trim('"')
   if (-not (Test-Path (Join-Path $location "$AppExe.exe"))) { throw "no $AppExe.exe in $location" }
+  if (-not (Test-Path (Join-Path $location "proscenium.names"))) { throw "no proscenium.names beside $AppExe.exe: the app would name no function of its own" }
+  if (Test-Path (Join-Path $location "$AppExe.pdb")) { throw "a program database beside $AppExe.exe: the installer ships the name table in its place" }
   if (-not $location.StartsWith($env:LOCALAPPDATA)) { throw "installed in $location, outside this user's own folders" }
   return $location
 }
@@ -547,6 +552,8 @@ Step "installed for this user" {
   $script:Package = Get-AppxPackage -Name $PackageName
   if (-not $script:Package) { throw "$PackageName is not installed" }
   if (-not (Test-Path (Join-Path $script:Package.InstallLocation "$AppExe.exe"))) { throw "the package holds no $AppExe.exe" }
+  if (-not (Test-Path (Join-Path $script:Package.InstallLocation "proscenium.names"))) { throw "the package holds no proscenium.names beside $AppExe.exe" }
+  if (Test-Path (Join-Path $script:Package.InstallLocation "$AppExe.pdb")) { throw "the package holds a program database beside $AppExe.exe" }
   "$($script:Package.PackageFullName)"
 }
 

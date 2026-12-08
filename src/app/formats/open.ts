@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Opening the format designer, from wherever a writer asks: Settings › Formats
- * (New Format, Edit, Duplicate, a problem import) and the document menu's Edit
- * Formats…. A plain function, like `openSettings`, so neither needs a callback
- * threaded down to it.
+ * Opening the format designer, from wherever a writer asks: the menu bar's
+ * File › Edit Script Format…, the script-name menu's item of the same name,
+ * and Settings › Formats (New Format, Edit, Duplicate, a problem import). A
+ * plain function, like `openSettings`, so none needs a callback threaded down
+ * to it.
  */
-import { useCallback, useEffect, useState } from "react";
-import type { FormatSpec } from "../../format";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DEFAULT_FORMAT_ID, type FormatSpec } from "../../format";
+import { settingsStore } from "../../ui/settings-store";
 
 export type DesignerRequest = (
   | { kind: "edit"; formatId: string }
@@ -23,9 +25,45 @@ export type DesignerRequest = (
 
 let show: ((request: DesignerRequest) => void) | null = null;
 let saver: (() => boolean) | null = null;
+let closer: (() => void) | null = null;
+
+/**
+ * Close the designer as its own Close does: a change not yet saved is asked
+ * about first, never dropped. The guide closes it when a lesson moves on from
+ * it, or stops.
+ */
+export function closeFormatDesigner(): void {
+  closer?.();
+}
+
+/** The designer registers its Close while it is open. */
+export function useDesignerCloseHandler(close: () => void): void {
+  const latest = useRef(close);
+  latest.current = close;
+  useEffect(() => {
+    const handler = () => latest.current();
+    closer = handler;
+    return () => {
+      if (closer === handler) closer = null;
+    };
+  }, []);
+}
 
 export function openFormatDesigner(request: DesignerRequest): void {
   show?.(request);
+}
+
+/**
+ * Edit Script Format…, from File or the script-name menu
+ * (docs/app/formatting/formats-and-layout.md#FMT-206): the designer on the
+ * open play's format. With no play open, File's item opens the format new
+ * plays get, which Settings › Formats sets.
+ */
+export function editScriptFormat(playFormatId: string | null): void {
+  openFormatDesigner({
+    kind: "edit",
+    formatId: playFormatId ?? settingsStore.getSnapshot().defaultFormat ?? DEFAULT_FORMAT_ID,
+  });
 }
 
 /**

@@ -17,6 +17,9 @@ const entrySource = [
   "../editor/element-entry.ts",
   "../editor/spellcheck.ts",
   "../ui/change-case.ts",
+  "../markdown/align.ts",
+  "../markdown/checklist.ts",
+  "../markdown/link.ts",
 ]
   .map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
   .join("\n");

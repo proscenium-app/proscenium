@@ -18,12 +18,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 
-export async function holdHostBench(what) {
+export async function holdHostBench(what, options) {
   const name = process.env.PROSCENIUM_BENCH_MODULE;
   if (!name) return;
   // Named and missing is a host set up wrong: say so, rather than run unguarded.
   const { holdBench } = await import(pathToFileURL(resolve(ROOT, name)).href);
-  await holdBench(what);
+  await holdBench(what, options);
 }
 
 /**
@@ -60,7 +60,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error('usage: node scripts/host-bench.mjs "<what>" -- <command…>');
     process.exit(2);
   }
-  await holdHostBench(what);
-  const child = spawn(command[0], command.slice(1), { stdio: "inherit" });
+  let child = null;
+  // Where the host's bench stops a run by hand for its own pipeline, the command goes with it.
+  await holdHostBench(what, { onGiveWay: () => child?.kill("SIGTERM") });
+  child = spawn(command[0], command.slice(1), { stdio: "inherit" });
   child.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
 }

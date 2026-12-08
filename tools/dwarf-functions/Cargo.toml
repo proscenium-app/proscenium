@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Habiby LLC
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Reads a build's dSYM and prints, as JSON, each function's address range,
+# name and source lines: the table the app ships to name the native frames
+# in its crash reports on macOS and iPadOS.
+
+[package]
+name = "dwarf-functions"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "AGPL-3.0-or-later"
+
+# A workspace of its own, so it is never taken into another one by accident.
+[workspace]
+
+# Pinned exactly to versions the app's own lockfile already carries, so the
+# tool builds offline from the local registry cache. gimli and addr2line go
+# without their default and std features: those name crates the app never
+# uses (gimli's writer, fallible-iterator), which an offline resolve cannot
+# find, and reading DWARF needs none of them.
+[dependencies]
+object = { version = "=0.36.7", default-features = false, features = ["read", "std"] }
+gimli = { version = "=0.31.1", default-features = false, features = ["read"] }
+addr2line = { version = "=0.24.2", default-features = false }
+rustc-demangle = "=0.1.28"

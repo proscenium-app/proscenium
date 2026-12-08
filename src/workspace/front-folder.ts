@@ -17,6 +17,7 @@
 import type { FrontMatter, FrontPageSource } from "../fountain/model";
 import { findItem, titleOf } from "./binder";
 import { scriptDataFor, type BinderItem, type PlayFile } from "./play-file";
+import { swallowed } from "../diagnostics/report";
 
 /** The title page's keys that held pages; the script keeps the facts (title, credit, authors…). */
 const PAGE_KEYS = [
@@ -156,7 +157,8 @@ export async function readPageSources(
       if (!item.path) return "";
       try {
         return (await read(item.path)).content;
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return "";
       }
     }),

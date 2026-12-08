@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Export delivery: write bytes the frontend rendered (a PDF, a .docx or an
-//! .odt — docs/app/formatting/formats-and-layout.md#FMT-145 — or the script as
+//! .odt — docs/app/formatting/formats-and-layout.md#FMT-224 — or the script as
 //! one .fountain with its pages before the script in it,
-//! docs/app/formatting/formats-and-layout.md#FMT-171) to a path the
+//! docs/app/formatting/formats-and-layout.md#FMT-225) to a path the
 //! user chose in the platform save dialog. Same durability manners as the
 //! vault (docs/app/keeping-work/storage-and-file-format.md#STOR-D102 docs/app/keeping-work/storage-and-file-format.md#STOR-106): write a sibling temp file, then rename into place —
 //! a crash never leaves a truncated export. Payload arrives base64-encoded
@@ -58,8 +58,9 @@ fn export_kind(kind: &str) -> Result<ExportKind, String> {
         "docx" => ("Export .docx", ".docx", "docx", "Script.docx"),
         "odt" => ("Export .odt", ".odt", "odt", "Script.odt"),
         "rtf" => ("Export .rtf", ".rtf", "rtf", "Script.rtf"),
+        // Titled as the export screen names it (docs/app/formatting/formats-and-layout.md#FMT-221).
         "fountain" => (
-            "Export Fountain",
+            "Export .fountain",
             ".fountain",
             "fountain",
             "Script.fountain",
@@ -416,12 +417,12 @@ mod tests {
         assert_eq!(export_kind("docx").unwrap().extension, "docx");
         assert_eq!(export_kind("odt").unwrap().title, "Export .odt");
         assert_eq!(export_kind("rtf").unwrap().extension, "rtf");
-        // The script as one Fountain file (docs/app/formatting/formats-and-layout.md#FMT-171),
+        // The script as one Fountain file (docs/app/formatting/formats-and-layout.md#FMT-225),
         // named as the iPad's share sheet names it too when the page suggests none.
         assert_eq!(
             export_kind("fountain").unwrap(),
             ExportKind {
-                title: "Export Fountain",
+                title: "Export .fountain",
                 filter: ".fountain",
                 extension: "fountain",
                 fallback: "Script.fountain"

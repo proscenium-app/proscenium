@@ -1,0 +1,17 @@
+- dialog "What’s New in Proscenium 1.2"
+  - heading "What’s New in Proscenium 1.2" [level=2]
+  - list
+    - listitem
+      - button "Show Me: One Export screen"
+    - listitem
+      - button "Show Me: Text boxes"
+    - listitem
+      - button "Show Me: A running time"
+    - listitem
+      - button "Show Me: Backdrops"
+    - listitem
+      - button "Show Me: Whole pages"
+  - link "All Release Notes"
+  - button "Done"
+  - status [live=polite]
+  - alert [live=assertive]

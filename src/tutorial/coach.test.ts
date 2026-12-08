@@ -39,14 +39,27 @@ const S = (
 const F = (over: Partial<Omit<Facts, "ui">> & { ui?: Partial<UiFacts> } = {}): Facts => ({
   script: S([["scene", "SCENE 1"], ["action"]]),
   view: "script",
+  paginated: true,
   saved: true,
   unsaved: false,
   format: "stage-us-modern",
+  formatName: "Proscenium House",
+  formatBuiltIn: true,
   cards: [{ id: "a", heading: "SCENE 1", synopsis: "" }],
-  front: { charactersPage: "", characters: [], pages: 0 },
+  front: { charactersPage: "", characters: [], pages: 0, author: "" },
   documents: [],
   material: null,
-  export: { open: false, range: false, rangeError: false, opening: false, preview: false },
+  export: {
+    open: false,
+    range: false,
+    rangeError: false,
+    opening: false,
+    preview: false,
+    anonymous: false,
+    naming: [],
+    fileType: "pdf",
+    fileName: "",
+  },
   ...over,
   ui: {
     menu: [],
@@ -538,11 +551,16 @@ describe("Arrange Scenes on the Board", () => {
 describe("Pages Before the Script", () => {
   const cast = F({
     view: "cast",
-    front: { charactersPage: "", characters: [], pages: 1 },
+    front: { charactersPage: "", characters: [], pages: 1, author: "" },
   });
   const listed = F({
     view: "script",
-    front: { charactersPage: "## CHARACTERS\n\n**SOREL**\n", characters: ["SOREL"], pages: 2 },
+    front: {
+      charactersPage: "## CHARACTERS\n\n**SOREL**\n",
+      characters: ["SOREL"],
+      pages: 2,
+      author: "",
+    },
   });
   test("Open Cast", () => {
     expect(cue("cast", F()).target).toEqual({ kind: "view", view: "cast" });
@@ -633,7 +651,7 @@ describe("Organize Files and Tags", () => {
 
 describe("Prepare a PDF or Print", () => {
   const sheet = F({
-    export: { open: true, range: false, rangeError: false, opening: false, preview: true },
+    export: { ...F().export, open: true, preview: true },
   });
   test("Open the preview", () => {
     expect(cue("export", F()).target).toEqual({ kind: "ui", id: "document-menu" });
@@ -667,6 +685,153 @@ describe("Prepare a PDF or Print", () => {
   });
 });
 
+describe("Set the Format a Theatre Asks For", () => {
+  const house = F({ format: "stage-us-modern", formatName: "Proscenium House" });
+  test("Choose a submission format: Dramatists Guild — Modern, from the play's menu", () => {
+    expect(cue("theatre-format", house).target).toEqual({ kind: "ui", id: "document-menu" });
+    expect(
+      cue("theatre-format", F({ ui: { menu: ["format:dg-modern", "edit-format"] } })).target,
+    ).toEqual({ kind: "menu", id: "format:dg-modern" });
+    const dg = F({ format: "dg-modern", formatName: "Dramatists Guild — Modern" });
+    expect(cue("theatre-format", dg, house).tone).toBe("done");
+    expect(says(cue("theatre-format", dg, house))).toContain("most theatres");
+    // In Times New Roman, the same layout counts; so does another built-in chosen.
+    expect(cue("theatre-format", F({ format: "dg-modern-times" }), house).tone).toBe("done");
+    expect(cue("theatre-format", F({ format: "samuel-french" }), house).tone).toBe("done");
+    // Both are named: the Times New Roman layout is a built-in of its own,
+    // and already in it, the step is done.
+    expect(says(cue("theatre-format", house))).toContain("(Times New Roman)");
+    const times = F({ format: "dg-modern-times" });
+    expect(cue("theatre-format", times, times).tone).toBe("done");
+    // A format of the writer's own is not one a theatre names.
+    expect(cue("theatre-format", F({ format: "mine", formatBuiltIn: false }), house).tone).toBe(
+      "do",
+    );
+  });
+  test("Open the format editor", () => {
+    expect(says(cue("format-editor", house))).toContain("Edit Script Format…");
+    expect(cue("format-editor", F({ ui: { menu: ["edit-format"] } })).target).toEqual({
+      kind: "menu",
+      id: "edit-format",
+    });
+    expect(cue("format-editor", F({ ui: { sheet: "format" } })).tone).toBe("done");
+  });
+  test("Change what the theatre names: the margin typed, then Duplicate, then the copy in use", () => {
+    const dg = F({ format: "dg-modern", formatName: "Dramatists Guild — Modern" });
+    const editor = F({ ...dg, ui: { sheet: "format" } });
+    const c = cue("format-copy", editor, dg);
+    expect(c.target).toEqual({ kind: "ui", id: "format-margin-left" });
+    expect(says(c)).toContain("Left margin");
+    expect(
+      says(
+        cue("format-copy", F({ ...dg, ui: { sheet: "format", focus: "format-margin-left" } }), dg),
+      ),
+    ).toContain("Type 1");
+    expect(cue("format-copy", F({ ...dg, ui: { sheet: "duplicate" } }), dg).target).toEqual({
+      kind: "ui",
+      id: "format-duplicate",
+    });
+    const copy = F({
+      format: "dramatists-guild-modern-left-margin-1-in",
+      formatName: "Dramatists Guild — Modern, Left Margin 1 in",
+      formatBuiltIn: false,
+      ui: { sheet: "format" },
+    });
+    const made = cue("format-copy", copy, dg);
+    expect(made.tone).toBe("done");
+    expect(says(made)).toContain("Dramatists Guild — Modern, Left Margin 1 in");
+    // The editor closed before the copy was made leads back to it.
+    expect(cue("format-copy", dg, dg).back).toBe(true);
+    // The play's own format open in the editor: a change there is saved, not copied.
+    const own = F({ format: "mine", formatBuiltIn: false, ui: { sheet: "format" } });
+    expect(cue("format-copy", own, own).target).toEqual({ kind: "ui", id: "format-close" });
+  });
+  test("Put your name on the title page, in page view", () => {
+    expect(cue("title-author", F()).target).toEqual({ kind: "ui", id: "title-page" });
+    expect(cue("title-author", F({ view: "cast" })).target).toEqual({
+      kind: "view",
+      view: "script",
+    });
+    // The editor the last step left open is closed first, the card inside it.
+    const closing = cue("title-author", F({ ui: { sheet: "format" } }));
+    expect(closing.target).toEqual({ kind: "ui", id: "format-close" });
+    expect(closing.sheet).toBe(true);
+    // Page view off, a setting of the writer's own: the menu turns it on.
+    expect(cue("title-author", F({ paginated: false })).target).toEqual({
+      kind: "ui",
+      id: "document-menu",
+    });
+    expect(
+      cue("title-author", F({ paginated: false, ui: { menu: ["page-view", "edit-format"] } }))
+        .target,
+    ).toEqual({ kind: "menu", id: "page-view" });
+    const writing = cue("title-author", F({ ui: { focus: "field-author", focusText: "" } }));
+    expect(says(writing)).toContain("David Bliss");
+    expect(
+      cue("title-author", F({ ui: { focus: "field-author", focusText: "Ada" } })).target,
+    ).toEqual({ kind: "ui", id: "page-done" });
+    expect(cue("title-author", F({ ui: { focus: "title-page" } })).target).toEqual({
+      kind: "ui",
+      id: "field-author",
+    });
+    const named = F({ front: { ...F().front, author: "Ada Lovelace" } });
+    expect(cue("title-author", named).tone).toBe("done");
+    expect(says(cue("title-author", named))).toContain("Ada Lovelace");
+  });
+});
+
+describe("Send a Play Out", () => {
+  const exporting = (over: Partial<Facts["export"]> = {}) =>
+    F({ export: { ...F().export, open: true, preview: true, ...over } });
+  test("Make an anonymous copy: the menu's item, or the box in Export", () => {
+    expect(says(cue("anonymous", F()))).toContain("Export Anonymous Copy…");
+    expect(cue("anonymous", F({ ui: { menu: ["export-anonymous"] } })).target).toEqual({
+      kind: "menu",
+      id: "export-anonymous",
+    });
+    expect(cue("anonymous", exporting()).target).toEqual({ kind: "ui", id: "export-anonymous" });
+    expect(cue("anonymous", exporting({ anonymous: true })).tone).toBe("done");
+  });
+  test("Check what it leaves out: a look, naming any sheet that still names the writer", () => {
+    expect(cue("anonymous-check", F()).back).toBe(true);
+    expect(cue("anonymous-check", exporting()).tone).toBe("do");
+    const clean = cue("anonymous-check", exporting({ anonymous: true }));
+    expect(clean.tone).toBe("done");
+    expect(says(clean)).toContain("No name");
+    const named = cue(
+      "anonymous-check",
+      exporting({ anonymous: true, naming: ["Title Page", "Page 3"] }),
+    );
+    // Said, not refused: words the writer typed there may be meant (docs/app/formatting/formats-and-layout.md#FMT-144).
+    expect(named.tone).toBe("done");
+    expect(says(named)).toContain("the title page and page 3");
+  });
+  test("PDF or .docx: a look at File type, which says what a .docx means", () => {
+    const pdf = cue("export-type", exporting({ anonymous: true }));
+    expect(pdf.tone).toBe("done");
+    expect(pdf.target).toEqual({ kind: "ui", id: "export-type" });
+    expect(says(pdf)).toContain(".docx");
+    expect(says(cue("export-type", exporting({ anonymous: true, fileType: "docx" })))).toContain(
+      "sets its own page breaks",
+    );
+    // File type is in sight, six tabs across the top: no menu to open first.
+    const fountain = cue("export-type", exporting({ anonymous: true, fileType: "fountain" }));
+    expect(says(fountain)).toContain(".fountain");
+    expect(says(fountain)).not.toContain("page breaks");
+  });
+  test("Name the file: the name the Save window will suggest, finished without saving", () => {
+    const c = cue(
+      "export-name",
+      exporting({ anonymous: true, fileName: "Practice Play (anonymous).pdf" }),
+    );
+    expect(c.tone).toBe("done");
+    expect(c.target).toEqual({ kind: "ui", id: "export-go" });
+    expect(says(c)).toContain("Practice Play (anonymous).pdf");
+    expect(says(c)).toContain("nothing is saved");
+    expect(cue("export-name", F()).back).toBe(true);
+  });
+});
+
 test("every step of every lesson has something to say, and a done state it can reach", () => {
   const seen = new Set<string>();
   for (const l of LESSONS)
@@ -678,7 +843,7 @@ test("every step of every lesson has something to say, and a done state it can r
       expect(says(c).length).toBeGreaterThan(4);
       expect(["do", "fix", "done"]).toContain(c.tone);
     }
-  expect(seen.size).toBe(26);
+  expect(seen.size).toBe(34);
 });
 test("no cue grades the writer's words: other names and speeches count the same", () => {
   const theirs = S([["scene", "SCENE 1"], ["character", "Z"], ["dialogue", "…"], ["action"]]);

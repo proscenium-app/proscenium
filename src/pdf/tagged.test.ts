@@ -243,3 +243,34 @@ test("the pages after the script are read after the script, each a section of it
     expect(depth).toBe(0);
   }
 });
+
+test("a text box is a Div of its paragraphs, and its border a ruled rectangle that says nothing (docs/app/formatting/formats-and-layout.md#FMT-216)", async () => {
+  const text = [
+    "Before the box.",
+    "<!-- proscenium:box cell=10 width=24 border -->",
+    "A play is a poem standing up.",
+    "After Frost.",
+    "<!-- proscenium:box-end -->",
+    "After the box.",
+  ].join("\n\n");
+  const frontMatter = { title: "Tideline", pages: [{ id: "note", name: "Note", text }] };
+  const layout = paginateDoc(parse("INT. ROOM\n\nWords.").doc, spec, { frontMatter });
+  const pdf = await PDFDocument.load(
+    await renderPdf({ layout, spec, meta: {}, fonts, frontMatter }),
+  );
+  const { nodes } = structure(pdf);
+  const divs = nodes.filter((node) => node.tag === "/Div");
+  expect(divs).toHaveLength(1);
+  const inBox = nodes.filter((node) => node.parent === String(divs[0]!.ref));
+  expect(inBox.map((node) => node.tag)).toEqual(["/P", "/P"]);
+  // The paragraphs either side of the box are the page's own, not the box's.
+  const section = divs[0]!.parent;
+  expect(nodes.filter((node) => node.parent === section).map((node) => node.tag)).toEqual([
+    "/P",
+    "/Div",
+    "/P",
+  ]);
+  const page = stream(pdf, 0);
+  // Four sides, closed and stroked, as an artifact.
+  expect(page).toMatch(/\/Artifact BMC\n(?:(?!EMC)[\s\S])*\n0 0 m\n(?:[\d.]+ [\d.]+ l\n){3}h\nS\n/);
+});

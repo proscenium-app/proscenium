@@ -102,12 +102,12 @@ kept in [withdrawn requirements](../../engineering/withdrawn-requirements.md#IMP
 
 | Source | Route in this implementation | Fidelity / boundary | Requirement |
 | --- | --- | --- | --- |
-| Word `.docx` | Direct | Paragraph order, named styles, basic bold/italic/underline, tabs, line breaks, body text and available text boxes. | <a id="IMPT-17"></a>IMPT-17 |
-| Google Docs | Download Microsoft Word, then import | `.gdoc` is a pointer, not document content. No Google sign-in. | <a id="IMPT-18"></a>IMPT-18 |
+| Word `.docx` | Direct | Paragraph order, named styles, basic bold/italic/underline, tabs, line breaks, body text and available text boxes. Where each paragraph sits, [IMPT-108](#IMPT-108). | <a id="IMPT-17"></a>IMPT-17 |
+| Google Docs | Download Microsoft Word, then import | `.gdoc` is a pointer, not document content. No Google sign-in. The download reads as Word does, [IMPT-111](#IMPT-111). | <a id="IMPT-18"></a>IMPT-18 |
 | Pages `.pages`, single file or package | Direct | Paragraph order, named styles, bold/italic/underline, tabs, line breaks, table text, text boxes, visible captions and footnotes. Page layout, headers and footers, images, comments and list numbering stay in the original. Password-protected, tracked-change and Pages ’09 documents: File → Export To → Word. | [IMPT-87](#IMPT-87), [IMPT-88](#IMPT-88) |
-| OpenDocument `.odt` | Direct | Paragraphs, style inheritance and supported inline emphasis. Tables become sequential text. | <a id="IMPT-20"></a>IMPT-20 |
-| Rich Text `.rtf` | Direct | Text, basic styles and emphasis, Unicode escapes and supported Windows code pages. Tables are read cell by cell, in row order, as from Word; a section break ends its paragraph. | <a id="IMPT-21"></a>IMPT-21 |
-| Text `.txt` | Direct | UTF-8 or BOM-marked UTF-16. Line types are inferred and reviewable. | <a id="IMPT-22"></a>IMPT-22 |
+| OpenDocument `.odt` | Direct | Paragraphs, style inheritance and supported inline emphasis. Tables are read cell by cell, in row order. Where each paragraph sits, table cells, comments and tracked changes, [IMPT-112](#IMPT-112). | <a id="IMPT-20"></a>IMPT-20 |
+| Rich Text `.rtf` | Direct | Text, basic styles and emphasis, Unicode escapes and supported Windows code pages. Tables are read cell by cell, in row order, as from Word; a section break ends its paragraph. Alignment, indents and page breaks, [IMPT-108](#IMPT-108); dual dialogue, comments and tracked changes, [IMPT-113](#IMPT-113). | <a id="IMPT-21"></a>IMPT-21 |
+| Text `.txt` | Direct | UTF-8 or BOM-marked UTF-16. Line types are inferred and reviewable; a form feed is a page break ([IMPT-108](#IMPT-108)). | <a id="IMPT-22"></a>IMPT-22 |
 | Markdown `.md` | Direct | Text and compatible inline emphasis. This is a script import, not a rich document or website migration. | <a id="IMPT-23"></a>IMPT-23 |
 | Fountain `.fountain`, `.spmd` | Direct | Existing parser; unchanged imports retain source text without reserialization. | <a id="IMPT-24"></a>IMPT-24 |
 | Final Draft `.fdx` | Direct | Named script elements, basic emphasis, lyrics, dual-dialogue cue flag. Unknown types remain stage directions and are flagged. | <a id="IMPT-25"></a>IMPT-25 |
@@ -312,20 +312,30 @@ file dropped on a folder, adding a script and documents to an open play.
 **IMPT-102** Heading: **Import a Draft**. Subtitle: **Review your draft before creating a
 play.**, or in a play, **Review your draft before adding it to** the play's name.
 
-<a id="IMPT-40"></a>
+**IMPT-40 — Withdrawn 2026-12-05.** Replaced by [IMPT-114](#IMPT-114): the opening screen read as cluttered, a dashed box and four notes around one action ([withdrawn wording](../../engineering/withdrawn-requirements.md#IMPT-40)).
 
-**IMPT-40** The leading area says “Choose a draft to bring in,” offers **Choose Files…**
-and accepts drops. Under it, list the direct formats in everyday language and
-explain multiple selection: one file becomes one play, reviewed in sequence.
+**IMPT-41 — Withdrawn 2026-12-05.** Replaced by [IMPT-115](#IMPT-115), the source guide as one line and its steps ([withdrawn wording](../../engineering/withdrawn-requirements.md#IMPT-41)).
 
-<a id="IMPT-41"></a>
+<a id="IMPT-114"></a>
 
-**IMPT-41** Below, **Coming from another app?** has a Source App popup, the recommended
-export, and instructions for that app alone. Pages is initially shown. Choosing
-an app changes the help, never how a file is parsed. The writer never has to
-select an app before selecting a readable file. The opening sheet is 720px wide;
-the paragraph review expands to 1060px, both constrained by the window. Body
-copy uses the shared 13px UI scale. The drop area uses a neutral field surface.
+**IMPT-114** The opening screen has one action. A field surface, where a draft
+is dropped, says **Drop drafts here, or** and holds **Choose Files…**, the one
+primary button, with one line under it naming the direct formats in everyday
+language and saying that each file becomes its own play; several are reviewed
+in sequence. Nothing else stands in it: no dashed outline, no second note
+about several drafts. The sheet's foot says in one line that a draft is read on
+the device and the original stays as it is.
+
+<a id="IMPT-115"></a>
+
+**IMPT-115** Under the drop area, **From another app** and a Source App popup
+stand on one line, and that app's recommended export and steps follow in the
+secondary voice, for that app alone. Pages is initially shown. Choosing an app
+changes the help, never how a file is parsed. The writer never has to select an
+app before selecting a readable file. The opening sheet is 720px wide, stands
+centred in the window and fits it without scrolling; the paragraph review
+expands to 1060px, both constrained by the window. Body copy uses the shared
+13px UI scale.
 
 <a id="IMPT-42"></a>
 
@@ -423,6 +433,85 @@ reading mode or fixing a cue recomputes the interpretation of following lines.
   that Fountain would reopen as action.
 - <a id="IMPT-66"></a> **IMPT-66** Import does not edit a writer's wording. General editing happens after
   creation in the normal editor.
+
+<a id="IMPT-D104"></a>
+
+#### A play typed in a word processor
+
+Most playwrights set a play in a word processor, each in their own way: a
+template's styles, or tabs, spaces and indents to push a cue across the page,
+Shift-Return between a cue and its speech, a title page and a Characters page
+before the first scene. These requirements read that work as the writer meant
+it, and every one of them is a reading the review shows and the writer can
+correct.
+
+- <a id="IMPT-106"></a> **IMPT-106** A paragraph style named in a template's own
+  words for a script element (*Dialog*, *Character Name*, *Stage Directions -
+  Indented*, *Parenthetical (wryly)*, *Act Title*) is read as that element,
+  through the style's parents as Word inherits it, and marked for review with
+  the reason **Read from the style name:** and the style's name. A style named
+  for a list or a page (*Cast List*, *Title Page*) is never a script element.
+- <a id="IMPT-107"></a> **IMPT-107** A draft's opening pages are the play's
+  title page, not its first lines. Under **Recognize Script Elements**, the
+  unstyled paragraphs before the first scene that make a title page (the
+  title, then a by-line, the lines after it and the writer's contact, or
+  everything before the first page break), a Characters page (its heading and
+  each name with who they are) and labelled time, place and setting lines fill
+  the title page's fields: title, subtitle, authors, source, draft, contact,
+  characters, time, place, setting, and the Characters page's other lines as
+  production notes. A paragraph styled *Title*, *Subtitle*, *Title Page*,
+  *Author*, *Contact* or *Cast List* goes there without a guess. Each line
+  shows the page it was read for (**Title**, **Title Page Text**, **Characters
+  Page**, **Production Notes**), the Element popup offers those beside the
+  script's elements, and choosing a script element puts a line back into the
+  script, or the reverse. The new play is named for the title; where a title
+  page sets it in capitals and the file's name is the same words, the name
+  keeps the file's case and the title page keeps the capitals.
+- <a id="IMPT-108"></a> **IMPT-108** Where a source places its paragraphs, the
+  reading knows it: alignment, the first line's indent (left and hanging
+  indents, tab stops, a tab's default stops, and tabs and spaces typed before
+  the words), and a page that begins at a page break, a section break or Page
+  Break Before. Word and RTF say so; in plain text a form feed is a page break
+  and leading tabs and spaces are the indent. Text under *All Caps* is read in
+  capitals, as the page shows it. Under Recognize Script Elements only, and
+  only in paragraphs no style names: a soft line with nothing on it parts two
+  paragraphs; a cue, an act or scene heading or a Characters heading on the
+  first line of a paragraph, then Shift-Return and the speech, is that line
+  and the rest, and a cue's next line in parentheses its own line; and a
+  speaker's name run into the speech (`SHERIFF. It’s just the same.`, `MAEVE:`
+  and a tab) is a cue and a speech, where the draft sets speeches that way for
+  two speakers at least, each twice or more, and sets no cues on lines of
+  their own. Every word stays; only the whitespace and the stop, colon or tab
+  after a name run in are layout. **Keep as Stage Directions** and a binder
+  document read the source's paragraphs as they are. Where the two readings
+  number the paragraphs differently, each keeps its own line corrections.
+- <a id="IMPT-109"></a> **IMPT-109** A speech goes on until a paragraph is set
+  apart from it: centred, 0.4 inch or more off the column the draft sets its
+  speeches in, or italic where its speeches are not. That paragraph, and a
+  paragraph in parentheses after a speech that does not go on, is a stage
+  direction. The column is the most common indent of the lines after cues,
+  where two of them agree. The end of a play, an act or a scene (`END OF
+  PLAY`) is centred where the draft centres it, and also where the draft
+  centres no line at all.
+- <a id="IMPT-110"></a> **IMPT-110** Two cues side by side in one row of a
+  table are spoken at once: the second is dual dialogue.
+- <a id="IMPT-112"></a> **IMPT-112** An OpenDocument text is read as a Word
+  document is. Its paragraphs are placed as [IMPT-108](#IMPT-108) says, from
+  the styles' alignment, left and first-line indents, tab stops (counted from
+  the indent, or from the margin where the document says so, as one opened
+  from Word does), the default tab distance, and a page break before or a page
+  style that starts a page. A style is known by the name its writer gave it,
+  an automatic style by its parent's, and read as [IMPT-106](#IMPT-106) reads a
+  style. Text set in capitals by the style is read in capitals. A table's
+  cells are read in row order, with [IMPT-110](#IMPT-110)'s dual dialogue.
+  Comments go after the script under “Comments from the original document”,
+  without their author or date; tracked deletions stay out, with a notice.
+- <a id="IMPT-113"></a> **IMPT-113** RTF tables are read as Word's are: each
+  paragraph knows its table, row and column, so two cues side by side in a row
+  are dual dialogue ([IMPT-110](#IMPT-110)). Text a tracked change deleted is
+  left out, with a notice; text under All Caps is read in capitals; comments go
+  after the script under “Comments from the original document”, without their
+  author or date; and an empty paragraph's page break starts the next page.
 
 <a id="IMPT-D7"></a>
 
@@ -548,6 +637,38 @@ Fountain, correction precedence, malformed and oversized inputs, source-byte
 round trips, source-copy failure ordering, native no-clobber writes and Finder
 routing. Full unit/native suites and the layout/design/type gates remain required.
 
+<a id="IMPT-105"></a>
+
+**IMPT-105** Fidelity is measured against what the writer meant. A suite of
+synthetic drafts, each set the way playwrights set plays in a word processor,
+carries what its writer meant by every paragraph: its element, a cue's name,
+a parenthetical, the title-page or Characters-page field it belongs in, or
+that it must not reach the play (a deleted line, a running header). The
+created play is read back through the parser and held against each, and
+every draft reads with no miss: a Dramatists Guild layout built with styles,
+the same typed by hand with tabs, spaces and indents, a traditional
+manuscript with centred cues and directions in parentheses, a ten-minute
+comedy with a title page, a Characters page and END OF PLAY, a messy draft
+(soft returns, manual page breaks, a running header, tracked changes,
+comments, a side-by-side table), a reading edition with each speaker's name
+run into the speech, a template's own style names, another writer's
+geometry with an agent's block, the British layout, and one play as macOS's
+own word processor writes it to Word, RTF and plain text. The words are
+original or public domain. The suite proves those layouts, not every real
+template: [IMPT-86](#IMPT-86) still holds.
+
+<a id="IMPT-111"></a>
+
+**IMPT-111** The same drafts are held as other apps save them, each file made
+by the app itself and read with no miss: Google Docs' Microsoft Word download
+of each draft, and LibreOffice's OpenDocument, RTF and Word. Google Docs keeps
+only its built-in styles' names, so a line a template's style named is read
+from where the line sits: the template's END OF PLAY, set in a scene heading's
+style, comes back centred, as its writer typed it. A non-breaking hyphen is a
+hyphen, whether the source marks it or types the character. A Pages export to
+Word is not yet measured: Pages, driven without a person, waits on its first
+window.
+
 <a id="IMPT-86"></a>
 
 **IMPT-86** Before advertising unrestricted Word-template fidelity, collect actual
@@ -564,5 +685,7 @@ self-test in the real WKWebView, whose accessibility tree it holds
 The import pipeline in `src/import/` reads bounded source bytes into an intermediate paragraph model. Recognized styles, deterministic inference and writer corrections remain distinct. The review sheet owns cancellation and focus while preserving the open writing session.
 
 A Pages document is an object graph ([IMPT-D12](#IMPT-D12)). `iwa.ts` decodes its archives: each `Index/*.iwa` is a run of raw Snappy chunks, and the decompressed stream is a sequence of objects, each a header naming its identifier and message types, then its protocol-buffer messages. That decoder is the import's own, about two hundred bounded lines, rather than a dependency: the wire format is small and stable, and a general protocol-buffer library would bring schemas Apple does not publish. `pages.ts` walks what it can account for, from the document object to its body text storage, the storage's run tables (paragraph styles, character styles, anchored objects, footnotes), the styles' names and parents, and the tables' tiles and value lists. Anything else stays in the original.
+
+A play typed in a word processor is read in two steps ([IMPT-D104](#IMPT-D104)). The readers record where each paragraph sits as its `Layout`: alignment, the first line's indent in inches, whether a page begins with it, and the table cell it is in. `shape.ts` then makes the lines a script reads out of the paragraphs no style names and keeps them beside the paragraphs as `recognized`; a binder document and Keep as Stage Directions read the paragraphs themselves, so a guess about where one line ends never reaches them. `front.ts` finds the opening pages and turns their lines into the title page's fields, `styles.ts` reads a style's name, and `cues.ts` holds the patterns of cues, headings and labelled lines that all of them share. `fidelity.ts` is the measure of [IMPT-105](#IMPT-105); `scripts/word-samples.mjs` builds its drafts with nothing but a ZIP writer, so smoke drives the review with the same files the unit tests read. The files other apps made of those drafts ([IMPT-111](#IMPT-111)) are kept as they came, in `src/import/fixtures/google-docs/` and `src/import/fixtures/libreoffice/`, so a reader change is held against what the apps write, not against what this repository thinks they write.
 
 Commit creates script and original source bytes through create-only guarded writes before publishing the play file. Finder, picker and drop routes share the pipeline. Parsing tests cover malformed and oversized input; native tests cover source preservation and no-clobber writes; smoke drives the correction and commit flow.

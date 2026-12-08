@@ -25,6 +25,7 @@ import { vault } from "../storage";
 import { pathKey } from "../storage/path-key";
 import { ulid } from "../storage/ulid";
 import { fileName, uniqueFileName } from "./filename";
+import { starterBody } from "./play-shape";
 import {
   choosePlayFile,
   commitPlay,
@@ -38,6 +39,7 @@ import {
   type PlayFile,
   type ScriptData,
 } from "./play-file";
+import { swallowed } from "../diagnostics/report";
 
 /** The most a play can weigh in a .zip, as an export may (src-tauri/src/export.rs). */
 export const PLAY_ZIP_LIMIT = 256 * 1024 * 1024;
@@ -251,7 +253,8 @@ export async function titleFacts(
     const { content } = await vault.read(at(script.path));
     const title = splitTitlePage(content.replace(/\r\n?/g, "\n")).frontMatter.title ?? null;
     return { title, isName: title !== null && sameTitle(title, name) };
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return { title: null, isName: false };
   }
 }
@@ -339,8 +342,8 @@ export function scriptToFollow(
   return taken ? null : { id: script.id, from };
 }
 
-/** The opening of a new play's script, under its title page (vault-plays.ts). */
-const NEW_PLAY_BODY = "# ACT ONE\n\n## Scene 1\n\nA bare stage.\n";
+/** The opening of a new play's script, under its title page (play-shape.ts). */
+const NEW_PLAY_BODY = starterBody("acts");
 
 /**
  * New Play Like This (docs/app/keeping-work/storage-and-file-format.md#STOR-198):
@@ -380,7 +383,8 @@ export async function newPlayLike(
         ]);
         titled = `${splitHead(page)}\n\n${NEW_PLAY_BODY}`;
       }
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* A script that cannot be read gives a new play's title page. */
     }
   }

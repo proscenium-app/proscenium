@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Settings › Writing — the page map, the name comments are signed with, spell
- * check, and the words the writer has taught the checker.
+ * Settings › Writing — the running time, capitals as typed, the name comments
+ * are signed with, spell check, and the words the writer has taught the
+ * checker. The scene navigation strip was here until it had styles to choose
+ * from: it is in Appearance now (docs/app/preferences-and-help/settings.md#SET-49).
  *
  * Spell check here and Check Spelling as You Type in the document menu are one
  * setting in one store (ui/settings-store.ts), so neither can show a state the
@@ -77,7 +79,7 @@ function CommentName() {
 }
 
 export function Writing() {
-  const { runningTimeStrip, scenePlaceMarker, spellcheck, learnedWords, autoCaps } = useSettings();
+  const { runningTime, spellcheck, learnedWords, autoCaps } = useSettings();
   const { machine, system } = systemWords();
   const documentsChecked = systemSpelling();
   const [newWord, setNewWord] = useState("");
@@ -121,27 +123,14 @@ export function Writing() {
   return (
     <SectionBody title="Writing">
       <Group label="Script">
-        {/* The running-time strip until its minutes went (a page is not a minute): what is
-            left maps pages, so it says so. The key keeps its old name, and the
-            strip's own name is "Scene navigation". */}
+        {/* docs/app/preferences-and-help/settings.md#SET-47: the running time
+            from the words, wherever it is said. */}
         <SwitchRow
-          label="Show scene navigation strip"
-          on={runningTimeStrip}
-          onChange={(on) => updateSettings({ runningTimeStrip: on })}
-          note="Each scene appears at the bottom of the script, sized by its length in pages. Click one to go to that scene."
-        />
-        {/* docs/app/preferences-and-help/settings.md#SET-45: the marker lives on
-            the strip, so with the strip off it has nothing to sit on. */}
-        <SwitchRow
-          label="Show your place in the scene"
-          on={scenePlaceMarker}
-          disabled={!runningTimeStrip}
-          onChange={(on) => updateSettings({ scenePlaceMarker: on })}
-          note={
-            runningTimeStrip
-              ? "A line on the strip shows how far through the scene on screen you are."
-              : "A line on the strip shows how far through the scene on screen you are. Turn on the scene navigation strip to use it."
-          }
+          label="Show running time"
+          tutorial="running-time-setting"
+          on={runningTime}
+          onChange={(on) => updateSettings({ runningTime: on })}
+          note="How long the play and each scene run, worked out from the words: in the status bar, the Scene tab and Export."
         />
         {/* docs/app/writing/editor-ux.md#EDIT-54: auto-caps, and with it the
             names in the directions (docs/app/writing/editor-ux.md#EDIT-202). */}

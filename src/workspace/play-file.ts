@@ -23,6 +23,7 @@
 import { vault, type WriteOutcome } from "../storage";
 import { PLAY_TMPL, parseJson, stringifyCanonical } from "./json-io";
 import { canonicalLanguage } from "./language";
+import { swallowed } from "../diagnostics/report";
 
 /** The extension that makes a directory a play (docs/app/keeping-work/storage-and-file-format.md#STOR-21 discovery). */
 export const PLAY_EXT = ".proscenium";
@@ -412,7 +413,8 @@ export function decodePlayFile(raw: string, hash: string): PlayRead {
     if (!validPlayShape(data))
       return { status: "malformed", raw, hash, message: "This play's details need repair." };
     return { status: isReadOnly(data.schemaVersion) ? "unsupported" : "valid", data, hash, raw };
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return { status: "malformed", raw, hash, message: "This play's details need repair." };
   }
 }

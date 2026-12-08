@@ -36,6 +36,7 @@
       ],
       "format": [
         "dg-modern",
+        "dg-modern-times",
         "stage-us-modern",
         "stage-uk",
         "samuel-french",
@@ -79,6 +80,7 @@
         "E-SCRIPT-OPEN",
         "E-PLAY-MISSING",
         "E-PLAY-CREATE",
+        "E-NAME-TAKEN",
         "E-SAVE",
         "E-SAVE-LOCKED",
         "E-SAVE-PERMISSION",
@@ -127,6 +129,7 @@
       "E-SCRIPT-OPEN": "A script in an open play could not be read.",
       "E-PLAY-MISSING": "A play is not in the Plays folder any more.",
       "E-PLAY-CREATE": "A new play could not be made.",
+      "E-NAME-TAKEN": "A play or file was not made: one of that name is already there.",
       "E-SAVE": "Words could not be saved.",
       "E-SAVE-LOCKED": "Words could not be saved: the file, or its folder, is locked in Finder.",
       "E-SAVE-PERMISSION": "Words could not be saved: the Mac's user may not change the folder.",
@@ -193,7 +196,9 @@
         "scene-cards",
         "characters",
         "files",
-        "export"
+        "export",
+        "submission-format",
+        "send-out"
       ],
       "moment": [
         "started",
@@ -212,7 +217,9 @@
         "scene-cards",
         "characters",
         "files",
-        "export"
+        "export",
+        "submission-format",
+        "send-out"
       ],
       "step": [
         "speaker",
@@ -240,7 +247,15 @@
         "export",
         "export-range",
         "export-opening",
-        "export-preview"
+        "export-preview",
+        "theatre-format",
+        "format-editor",
+        "format-copy",
+        "title-author",
+        "anonymous",
+        "anonymous-check",
+        "export-type",
+        "export-name"
       ]
     },
     "why": "See which step of a lesson writers leave at, so that step can be made clearer."

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** The same pre-image rule for open scripts and closed documents (docs/app/keeping-work/storage-and-file-format.md#STOR-119). */
+import { swallowed } from "../diagnostics/report";
 export async function revertReviewedFile(args: {
   afterHash: string;
   before: string;
@@ -15,7 +16,8 @@ export async function revertReviewedFile(args: {
   if (current.hash !== args.afterHash || !args.stillReviewed()) return "changed";
   try {
     await args.pin(current.content);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return "unpreserved";
   }
   if (!args.stillReviewed()) return "changed";

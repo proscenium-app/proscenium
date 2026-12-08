@@ -11,8 +11,8 @@
  * keyboard's B, I and U do the same. Left to WebKit, the format went into the
  * page behind the editor's back, or nowhere at all at a caret. So the editor
  * takes those input types itself: it cancels WebKit's and runs its own, the
- * one its keys and its bar run. A format a surface cannot hold (a document has
- * no underline) is cancelled and nothing else happens.
+ * one its keys and its bar run. A format a surface cannot hold is cancelled
+ * and nothing else happens.
  *
  * One press of ⌘B can reach an editor by more than one way: the page's own
  * key, the menu's item and the system's input. It runs once (`formatOnce`).

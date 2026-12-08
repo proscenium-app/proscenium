@@ -274,6 +274,40 @@ describe("what a tree's text leaves out", () => {
       ).toEqual(english);
   });
 
+  test("a play's Modified reads as one date in any year and language (docs/app/organizing/workspace-model.md#WORK-107)", () => {
+    const said = (lines: string[]) => normalize(lines.join("\n")).split("\n");
+    const english = said([
+      '- cell "Jun 18"',
+      '- cell "Jun 18, 2025"',
+      "- 'row \"The Lighthouse 1 page Status for The Lighthouse: Drafting Sep 5 More actions\"'",
+      "- text: Mara 20",
+      '- cell "Yesterday, 11:59 PM"',
+      '- cell "Today, 9:04 AM"',
+    ]);
+    expect(english).toEqual([
+      '- cell "<date>"',
+      '- cell "<date>"',
+      "- 'row \"The Lighthouse 1 page Status for The Lighthouse: Drafting <date> More actions\"'",
+      "- text: Mara 20",
+      '- cell "<date>"',
+      '- cell "Today, <time>"',
+    ]);
+    for (const [day, other, row] of [
+      ["18. Juni", "18. Juni 2025", "5. Sept."],
+      ["6月18日", "2025年6月18日", "9月5日"],
+    ])
+      expect(
+        said([
+          `- cell "${day}"`,
+          `- cell "${other}"`,
+          `- 'row "The Lighthouse 1 page Status for The Lighthouse: Drafting ${row} More actions"'`,
+          "- text: Mara 20",
+          '- cell "Yesterday, 23:59"',
+          '- cell "Today, 9:04"',
+        ]),
+      ).toEqual(english);
+  });
+
   test("About's version line holds no chip, so one tree serves both of a system's", () => {
     const lines = ["x64", "Arm64", "Apple silicon", "Intel"].map(
       (chip) => `    - paragraph: Version 1.0.2-alpha.799 · ${chip}`,

@@ -6,6 +6,7 @@ import ReactDOM from "react-dom/client";
 import { App } from "./app/App";
 import { isTauri } from "@tauri-apps/api/core";
 import { applyStoredAccent } from "./ui/use-accent";
+import { startScrollBars } from "./ui/scroll-bars";
 import { startSystemAccent } from "./app/settings/system-accent";
 import { startSystemCaret } from "./app/settings/system-caret";
 import { pageErrorSignal } from "./diagnostics/page-error";
@@ -25,6 +26,8 @@ applyStoredAccent();
 // Follow Mac asks the Mac for its accent now, and again whenever the window comes forward.
 startSystemAccent();
 startSystemCaret();
+// Scroll bars that take room are drawn in the backdrop's colours (scroll-bars.ts).
+startScrollBars();
 
 /*
  * A boot failure has to say so.

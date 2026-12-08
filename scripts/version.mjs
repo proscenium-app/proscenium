@@ -20,9 +20,21 @@
  *                            date, under a fresh Unreleased. The same change is
  *                            made where the line is cut and on main, so main's
  *                            next is 1.0.2 and the line's betas are 1.0.1's
+ *   node scripts/version.mjs taken 1.0.1
+ *                            a later beta's line, taken to a newer alpha: every
+ *                            file says 1.0.1, and Unreleased's entries move
+ *                            into 1.0.1's undated section, the alpha's own
  *   node scripts/version.mjs date 1.0.1 [--on 2026-10-14]
  *                            the release's one change on its line: its section's
  *                            date. What went out as a beta goes out as the release
+ *   node scripts/version.mjs date 1.2.1 --as 1.2.0 [--on 2026-12-14]
+ *                            the same, for a release that goes to Stable under
+ *                            the number of an earlier one that never got there:
+ *                            every file says 1.2.0, and 1.2.1's section, with every
+ *                            undated one between, is folded into 1.2.0's and dated
+ *   node scripts/version.mjs files 1.2.1
+ *                            every file says 1.2.1, and the changelog is left as
+ *                            it is: what a line merged back to main keeps
  *   node scripts/version.mjs lineof
  *                            the release this checkout is the line of, or nothing
  *
@@ -70,6 +82,9 @@ const PLACES = [
     pattern: /(<key>CFBundleVersion<\/key>\s*<string>)([^<]+)(<\/string>)/,
   },
 ];
+
+/** Every file that states the version, once each. */
+export const VERSION_FILES = [...new Set(PLACES.map((p) => p.file))];
 
 const read = (file) => readFileSync(resolve(ROOT, file), "utf8");
 
@@ -121,6 +136,123 @@ export function datedChangelog(text, version, date) {
   return text.replace(undated, `## [${version}] - ${date}`);
 }
 
+/** Keep a Changelog's kinds, in its order; any other kind follows them. */
+const KINDS = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"];
+
+/** The changelog in its sections: what comes before the first, then each with its heading and body. */
+function sectionsOf(text) {
+  const lines = text.split("\n");
+  const starts = lines.flatMap((l, i) => (/^## \[/.test(l) ? [i] : []));
+  return {
+    head: lines.slice(0, starts[0] ?? lines.length),
+    list: starts.map((s, k) => {
+      const m = /^## \[([^\]]*)\](.*)$/.exec(lines[s]);
+      return {
+        heading: lines[s],
+        name: m?.[1] ?? "",
+        dated: Boolean(m?.[2].trim()),
+        body: lines.slice(s + 1, starts[k + 1] ?? lines.length),
+      };
+    }),
+  };
+}
+
+/** A section's entries by kind (`""` before any `### Kind`), each a bullet and the lines that continue it. */
+function entriesOf(body) {
+  const kinds = new Map();
+  let kind = "";
+  let entry = null;
+  const put = (e) => kinds.set(kind, [...(kinds.get(kind) ?? []), e]);
+  for (const l of body) {
+    const heading = /^### (.+?)\s*$/.exec(l);
+    if (heading) {
+      kind = heading[1];
+      entry = null;
+    } else if (!l.trim()) entry = null;
+    else if (/^[-*] /.test(l) || !entry) {
+      entry = [l];
+      put(entry);
+    } else entry.push(l);
+  }
+  return kinds;
+}
+
+/** An entry's words, as a reader would compare two: no markup, no punctuation, no wrapping. */
+const wordsOf = (entry) =>
+  entry
+    .join(" ")
+    .replace(/^[-*]\s+/, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}'’\s]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+/**
+ * Whether two entries say the same thing: the same words, or the same first
+ * five, which name what it is. A later beta's notes, written again from the
+ * stable release before, often say an earlier beta's entry in other words
+ * after its name ("What's New: after an update to a new version, …" and
+ * "What's New: after an update, …"); the later one is kept.
+ */
+export function sameEntry(a, b) {
+  const [x, y] = [wordsOf(a), wordsOf(b)];
+  if (x.join(" ") === y.join(" ")) return true;
+  return x.length >= 5 && y.length >= 5 && x.slice(0, 5).join(" ") === y.slice(0, 5).join(" ");
+}
+
+/**
+ * A release that goes to Stable under the number of an earlier release that
+ * never got there: its own section, `from`'s, and every undated one between
+ * `into` and it, folded into `into`'s, which takes the place of the newest of
+ * them. Each entry is kept once, under its kind: the newest section's first, as its
+ * notes say it now, then each earlier one's that it does not already hold
+ * (`sameEntry`). With no section for `into`, `from`'s becomes it. Undated
+ * stays undated: `datedChangelog` dates it. A section of `into` that is
+ * dated was released, and is refused.
+ */
+export function foldedChangelog(text, { from, into }) {
+  if (!RELEASE.test(from) || !RELEASE.test(into))
+    throw new Error(`version: ${from} and ${into} are not both x.y.z`);
+  if (newer(into, from))
+    throw new Error(
+      `version: ${into} is newer than ${from}: a release goes to Stable under its own number or an earlier one`,
+    );
+  const { head, list } = sectionsOf(text);
+  const target = list.find((s) => s.name === into) ?? null;
+  if (target?.dated)
+    throw new Error(`version: CHANGELOG.md's ${into} section is dated: ${into} is released`);
+  const folded = list
+    .filter((s) => RELEASE.test(s.name) && !s.dated && newer(s.name, into) && !newer(s.name, from))
+    .sort((a, b) => (newer(a.name, b.name) ? -1 : 1));
+  if (!folded.length) {
+    if (target) return text;
+    throw new Error(`version: CHANGELOG.md has no undated section for ${from} or ${into}`);
+  }
+  const kinds = new Map();
+  for (const s of [...folded, ...(target ? [target] : [])])
+    for (const [kind, entries] of entriesOf(s.body)) {
+      const kept = kinds.get(kind) ?? [];
+      for (const e of entries) if (!kept.some((k) => sameEntry(k, e))) kept.push(e);
+      kinds.set(kind, kept);
+    }
+  const rank = (k) => (k === "" ? -1 : KINDS.includes(k) ? KINDS.indexOf(k) : KINDS.length);
+  const body = [""];
+  for (const k of [...kinds.keys()].sort((a, b) => rank(a) - rank(b))) {
+    if (!kinds.get(k).length) continue;
+    if (k) body.push(`### ${k}`, "");
+    for (const e of kinds.get(k)) body.push(...e);
+    body.push("");
+  }
+  const gone = new Set([...folded, ...(target ? [target] : [])]);
+  const first = list.findIndex((s) => gone.has(s));
+  const out = [...head];
+  list.forEach((s, i) => {
+    if (i === first) out.push(`## [${into}]`, ...body);
+    else if (!gone.has(s)) out.push(s.heading, ...s.body);
+  });
+  return out.join("\n");
+}
+
 /**
  * A fix carried to a line: what it added under Unreleased moves into the
  * line's own `version` section, each entry under its kind (`### Fixed`…),
@@ -169,6 +301,76 @@ export function unreleasedInto(text, version) {
   ]
     .join("\n")
     .replace(/\n{3,}/g, "\n\n");
+}
+
+/**
+ * Unreleased's entries, each with its kind: `{ kind, text }`, an entry being
+ * its `- ` line and the indented lines that carry it on.
+ */
+function unreleasedEntries(text) {
+  const lines = text.split("\n");
+  const u = lines.findIndex((l) => /^## \[Unreleased\]/.test(l));
+  if (u < 0) return [];
+  const end = lines.findIndex((l, i) => i > u && /^## \[/.test(l));
+  const out = [];
+  let kind = "### Fixed";
+  for (const l of lines.slice(u + 1, end < 0 ? lines.length : end)) {
+    if (/^### /.test(l)) kind = l.trim();
+    else if (/^\s+\S/.test(l) && out.length) out.at(-1).text += `\n${l}`;
+    else if (l.trim()) out.push({ kind, text: l });
+  }
+  return out;
+}
+
+/** Entries under their kinds, as Unreleased's body holds them. */
+function underKinds(entries) {
+  const kinds = new Map();
+  for (const e of entries) kinds.set(e.kind, [...(kinds.get(e.kind) ?? []), e.text]);
+  return [...kinds].flatMap(([k, texts]) => [k, "", ...texts, ""]);
+}
+
+/**
+ * A later beta of a release soaking takes its line to a newer alpha:
+ * the alpha's changelog, with what it has under Unreleased moved into the
+ * release's undated section, which the alpha has from the first beta's cut.
+ */
+export function takenChangelog(text, version) {
+  if (!lineVersion(text, version))
+    throw new Error(`version: CHANGELOG.md has no undated ${version} section to take entries into`);
+  return unreleasedInto(text, version);
+}
+
+/**
+ * `main`'s changelog once a later beta took the line to `alpha`'s commit:
+ * each entry it still has under Unreleased that the alpha had there moves
+ * into the release's section, as it did on the line, so main's next release
+ * does not say it again; what landed after the alpha stays. Pure.
+ */
+export function mainTakenChangelog({ main, alpha, version }) {
+  if (!lineVersion(main, version)) return main;
+  const had = new Map();
+  for (const e of unreleasedEntries(alpha)) had.set(e.text, (had.get(e.text) ?? 0) + 1);
+  const moved = [];
+  const stay = [];
+  for (const e of unreleasedEntries(main)) {
+    if (had.get(e.text)) {
+      had.set(e.text, had.get(e.text) - 1);
+      moved.push(e);
+    } else stay.push(e);
+  }
+  if (!moved.length) return main;
+  const lines = main.split("\n");
+  const u = lines.findIndex((l) => /^## \[Unreleased\]/.test(l));
+  const end = lines.findIndex((l, i) => i > u && /^## \[/.test(l));
+  const carried = unreleasedInto(
+    [...lines.slice(0, u + 1), "", ...underKinds(moved), ...lines.slice(end)].join("\n"),
+    version,
+  ).split("\n");
+  if (stay.length) {
+    const at = carried.findIndex((l) => /^## \[Unreleased\]/.test(l));
+    carried.splice(at + 1, 0, "", ...underKinds(stay));
+  }
+  return carried.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
 /** The release a checkout is the line of: its files' version, when its section has no date yet. */
@@ -235,14 +437,37 @@ function line(version) {
   check();
 }
 
-/** The release's one change on its line. */
-function date(version, on) {
+/** A later beta's change on its line, at the alpha it takes the line to. */
+function taken(version) {
+  const changelog = resolve(ROOT, "CHANGELOG.md");
+  const text = takenChangelog(readFileSync(changelog, "utf8"), version);
+  writeFiles(version);
+  writeFileSync(changelog, text);
+  console.log(`version: ${version}'s line taken here; Unreleased's entries are in its section`);
+  check();
+}
+
+/**
+ * The release's one change on its line; under a stable name of its own
+ * (`as`), its number too: every file says `as`, and its section is folded
+ * into `as`'s, which is dated.
+ */
+function date(version, on, as = null) {
   const changelog = resolve(ROOT, "CHANGELOG.md");
   const [{ version: now }] = current();
   if (now !== version) throw new Error(`version: the files say ${now}, not ${version}`);
   const day = on ?? new Date().toLocaleDateString("en-CA");
-  writeFileSync(changelog, datedChangelog(readFileSync(changelog, "utf8"), version, day));
-  console.log(`version: CHANGELOG.md — ${version} is dated ${day}`);
+  let text = readFileSync(changelog, "utf8");
+  if (as && as !== version) {
+    text = foldedChangelog(text, { from: version, into: as });
+    writeFiles(as);
+  }
+  const named = as ?? version;
+  writeFileSync(changelog, datedChangelog(text, named, day));
+  console.log(
+    `version: CHANGELOG.md — ${named} is dated ${day}${named !== version ? `, ${version}'s notes in it` : ""}`,
+  );
+  if (named !== version) check();
 }
 
 /**
@@ -281,7 +506,7 @@ function newer(a, b) {
  * a track's `X.Y.Z` is newer than the last release and never newer than the
  * next, which supersedes its own pre-releases.
  */
-function nextVersion(changelog, current) {
+export function nextVersion(changelog, current) {
   const heading = changelog.match(/^## \[Unreleased\](.*)$/m);
   if (!heading) throw new Error("version: CHANGELOG.md has no `## [Unreleased]` section");
   const named = heading[1].trim();
@@ -308,13 +533,18 @@ function next() {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [arg, value, ...rest] = process.argv.slice(2);
   const on = rest.includes("--on") ? rest[rest.indexOf("--on") + 1] : undefined;
+  const as = rest.includes("--as") ? rest[rest.indexOf("--as") + 1] : undefined;
   try {
     if (!arg || arg === "--check") check();
     else if (arg === "notes") notes(value ?? "");
     else if (arg === "next") next();
     else if (arg === "line") line(value ?? "");
-    else if (arg === "date") date(value ?? "", on);
-    else if (arg === "lineof") {
+    else if (arg === "taken") taken(value ?? "");
+    else if (arg === "date") date(value ?? "", on, as);
+    else if (arg === "files") {
+      writeFiles(value ?? "");
+      check();
+    } else if (arg === "lineof") {
       const [{ version: now }] = current();
       const of = lineVersion(readFileSync(resolve(ROOT, "CHANGELOG.md"), "utf8"), now);
       if (of) process.stdout.write(`${of}\n`);

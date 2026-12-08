@@ -1,0 +1,123 @@
+- banner:
+  - button "Hide the binder" [pressed]
+  - button "All Plays"
+  - button "The Weight of Water"
+  - tablist "What this pane shows":
+    - tab "Script" [selected]
+    - tab "Board"
+    - tab "Outline"
+    - tab "Cast"
+    - tab "Changes"
+  - button "Open another surface in this pane"
+  - button "Help & Tutorials"
+  - button "Feedback"
+  - button "Split side by side"
+  - button "Hide the inspector" [pressed]
+- navigation "Binder":
+  - text: The Weight of Water
+  - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
+  - tree "Binder items":
+    - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
+      - text: The Weight of Water
+      - button "Rename “The Weight of Water”"
+      - button "Actions for “The Weight of Water”"
+    - group "Scenes in The Weight of Water":
+      - treeitem "ACT ONE 1–2" [expanded] [level=2]
+      - group "Scenes in ACT ONE":
+        - treeitem "SCENE 1 1" [level=3]
+        - treeitem "SCENE 2 1–2" [level=3]
+      - treeitem "ACT TWO 2" [expanded] [level=2]
+      - group "Scenes in ACT TWO":
+        - treeitem "SCENE 1 2" [level=3] [selected]
+    - treeitem "Characters" [expanded] [level=1]
+    - group "Characters":
+      - treeitem "Mara" [level=2]
+      - treeitem "Jonah" [level=2]
+    - treeitem "Research" [expanded] [level=1]
+    - group "Research":
+      - treeitem "1953 North Sea Flood" [level=2]
+    - treeitem "Notes" [expanded] [level=1]
+    - group "Notes":
+      - treeitem "Structure" [level=2]
+    - treeitem "Loglines" [expanded] [level=1]
+    - group "Loglines":
+      - treeitem "Logline" [level=2]
+  - button "New"
+  - text: at the top level
+- separator "Resize the binder"
+- main "Play":
+  - list "Open in this pane":
+  - button "Add a surface to this pane"
+  - 'button "What this line is: Action"': Action
+  - button "Bold": ⌘B
+  - button "Italic": ⌘I
+  - button "Underline": ⌘U
+  - button "Line Break ⇧⏎"
+  - button "Page Break ⌘⏎"
+  - button "+ Comment ⌘⌥M"
+  - button "Comments ⌘⇧C"
+  - text: Page 2 of 2
+  - textbox "Script"
+  - 'img "Scene navigation: 2 pages. On screen: <scene>"'
+- separator "Resize the inspector"
+- complementary "Inspector":
+  - tablist "Inspector":
+    - tab "Scene" [selected]
+    - tab "Comments"
+  - button "Open as a pane"
+  - text: ACT TWO · Scene 1
+  - heading "SCENE 1" [level=2]
+  - text: Page 2 · 1 page · 1 speech Summary · not printed
+  - textbox "Summary"
+  - text: Color
+  - radiogroup "Scene color":
+    - radio "No Color" [checked]
+    - radio "Setup"
+    - radio "Turns"
+    - radio "Interior"
+    - radio "Subplot"
+    - radio "Revise"
+    - radio "Parked"
+    - text: no color
+  - text: Notes · never prints
+  - textbox "Notes"
+  - text: On stage MARA 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
+  - button "Show"
+  - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
+- contentinfo:
+  - button "/dev/sample-vault/The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
+  - text: <save status>
+  - button "Zoom out"
+  - 'button "Zoom: 100%"': 100%
+  - button "Zoom in"
+- status
+- alert
+- dialog "Export .fountain":
+  - heading "Export .fountain" [level=2]
+  - text: The Weight of Water
+  - tablist "File type":
+    - tab "PDF"
+    - tab ".docx"
+    - tab ".odt"
+    - tab ".rtf"
+    - tab ".fountain" [selected]
+    - tab "Play (.zip)"
+  - region "Preview of the .fountain file": "Title: The Weight of Water Credit: a play by Author: A. Playwright Draft date: 2026-06-18 Contact: playwright@example.com [[Proscenium: the pages before the script, as written in its Front Matter folder]] > CHARACTERS < !MARA — a hydrologist, 40s !JONAH — her brother, 30s === !**SETTING** A coastal kitchen, and the rooms of memory around it. !**TIME** The last night of winter. === [[Proscenium: end of the pages before the script]] # ACT ONE ## SCENE 1 = Mara, alone before dawn, can't stop the dripping. Jonah arrives uninvited. AT RISE: A kitchen, just before dawn. A tap drips. MARA stands at the sink in her coat, as if she never sat down. MARA The pipe's been crying all night. She turns off the tap. It keeps dripping. JONAH (from the doorway, half asleep) You and that pipe. MARA You weren't supposed to come. ## SCENE 2 = Morning. The truce that isn't one. Light now. The coats are off. Coffee between them, untouched. JONAH Mom left you the house. She left me the water. > BLACKOUT. # ACT TWO ## SCENE 1 = Three months later. The kitchen is half-packed. Boxes everywhere. The tap is gone, capped with a brass plug. MARA It's quiet now. I keep listening for it."
+  - checkbox "Anonymous copy" [disabled]
+  - text: Anonymous copy This file is the play whole, with your name on it. For a blind submission, choose a PDF or a word processor's file. The script and every page before and after it, for any Fountain app, which sets its own type and page breaks.
+  - button "Cancel"
+  - button "Export .fountain…"
+  - status
+  - alert

@@ -16,9 +16,16 @@
  */
 (function () {
   var appearance = "system";
+  // The backdrop too (docs/engineering/design-system.md#UI-D113): the desk is
+  // the launch screen's colour, so a frame of Muslin under Slate would show.
+  var backdrop = "muslin";
+  // And the page colour, which the launch screen's page shows.
+  var pageColor = "cream";
   try {
     var stored = JSON.parse(localStorage.getItem("proscenium:settings") || "null");
     if (stored && (stored.appearance === "light" || stored.appearance === "dark")) appearance = stored.appearance;
+    if (stored && ["muslin", "linen", "bronze", "graphite", "baize", "slate"].indexOf(stored.backdrop) >= 0) backdrop = stored.backdrop;
+    if (stored && ["cream", "white"].indexOf(stored.pageColor) >= 0) pageColor = stored.pageColor;
   } catch (e) {
     /* no mirror yet, or a torn one: follow the Mac, as settings do */
   }
@@ -26,5 +33,7 @@
   var root = document.documentElement;
   root.setAttribute("data-appearance", appearance);
   root.setAttribute("data-theme", dark ? "dark" : "light");
+  root.setAttribute("data-backdrop", backdrop);
+  root.setAttribute("data-page-color", pageColor);
   root.style.colorScheme = dark ? "dark" : "light";
 })();

@@ -15,13 +15,15 @@
 import { keys } from "../ui/keys";
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/core";
+import { swallowed } from "../diagnostics/report";
 
 const KEY = "proscenium:sawFirstRun";
 
 function alreadySeen(): boolean {
   try {
     return localStorage.getItem(KEY) === "1";
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return true; // no storage: never nag
   }
 }
@@ -42,7 +44,8 @@ export function FirstRunCard({ editor }: { editor: Editor | null }) {
       setShow(false);
       try {
         localStorage.setItem(KEY, "1");
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* chrome preference only */
       }
       editor.off("update", dismiss);

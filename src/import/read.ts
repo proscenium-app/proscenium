@@ -8,9 +8,12 @@ import { fountainDocument, plain, type ImportDocument, type Paragraph } from "./
 import { readDocx, readOdt } from "./office";
 import { readPages } from "./pages";
 import { readRtf } from "./rtf";
+import { shapeParagraphs } from "./shape";
 import { attr, child, children, decode, descendants, xml } from "./xml";
 import type { InlineNode, MarkType } from "../fountain/model";
 import { styleKind } from "./model";
+
+const NB_HYPHEN = String.fromCharCode(0x2011);
 
 function readFdx(name: string, text: string): ImportDocument {
   const root = xml(text);
@@ -86,6 +89,24 @@ function readFdx(name: string, text: string): ImportDocument {
   };
 }
 
+/** A text file's lines, each with words a paragraph; a form feed starts a new page. */
+function textParagraphs(text: string, markdown: boolean): Paragraph[] {
+  const out: Paragraph[] = [];
+  let breakBefore = false;
+  for (const line of text.split("\n"))
+    line.split("\f").forEach((part, k) => {
+      if (k) breakBefore = true;
+      if (!part.trim()) return;
+      out.push({
+        style: "Unstyled",
+        content: markdown ? parseInline(part) : plain(part),
+        ...(breakBefore ? { layout: { breakBefore } } : {}),
+      });
+      breakBefore = false;
+    });
+  return out;
+}
+
 export function readDocument(name: string, bytes: Uint8Array): ImportDocument {
   assertDocumentSize(bytes.byteLength);
   const help = guidance(name);
@@ -111,13 +132,7 @@ export function readDocument(name: string, bytes: Uint8Array): ImportDocument {
         name,
         format: ext === "md" ? "Markdown" : "Plain Text",
         frontMatter: {},
-        paragraphs: text
-          .split(/\n/)
-          .filter((t) => t.trim())
-          .map((t) => ({
-            style: "Unstyled",
-            content: ext === "md" ? parseInline(t) : plain(t),
-          })),
+        paragraphs: textParagraphs(text, ext === "md"),
         notices: [
           "Paragraph types are inferred from the text. Review character cues and stage directions before importing.",
         ],
@@ -128,9 +143,15 @@ export function readDocument(name: string, bytes: Uint8Array): ImportDocument {
       );
   }
   // A page break and a horizontal line have no words and are kept.
-  result.paragraphs = result.paragraphs.filter(
-    (p) => p.kind === "pageBreak" || styleKind(p.style) === "horizontalRule" || p.content.length,
-  );
+  const kept = (p: Paragraph) =>
+    p.kind === "pageBreak" || styleKind(p.style) === "horizontalRule" || p.content.length > 0;
+  result.paragraphs = result.paragraphs.filter(kept);
+  // A non-breaking hyphen is a hyphen, whether a source marks it or types the
+  // character (docs/app/importing/document-import.md#IMPT-111).
+  for (const p of result.paragraphs)
+    for (const n of p.content)
+      if (n.type === "text" && n.text.includes(NB_HYPHEN))
+        n.text = n.text.split(NB_HYPHEN).join("-");
   if (!result.paragraphs.length)
     throw new Error(
       "No editable text was found. This may be an empty document or an image-only file.",
@@ -139,5 +160,11 @@ export function readDocument(name: string, bytes: Uint8Array): ImportDocument {
     throw new Error(
       "This draft has more than 20,000 paragraphs. Export and import a smaller section at a time.",
     );
+  // The lines a script reads, with a word processor's layout undone, where
+  // the source names no elements; a binder document and Keep as Stage
+  // Directions read the paragraphs as they are
+  // (docs/app/importing/document-import.md#IMPT-108).
+  if (result.fountain === undefined && result.format !== "Final Draft")
+    result.recognized = shapeParagraphs(result.paragraphs).filter(kept);
   return result;
 }

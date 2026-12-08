@@ -14,6 +14,7 @@
  * path here fails soft — a missing, stale or out-of-range value just means
  * "start at the top", which is what the app did before.
  */
+import { swallowed } from "../diagnostics/report";
 
 const PREFIX = "proscenium:caret:";
 
@@ -26,7 +27,8 @@ export function rememberCaret(scriptPath: string, pos: number): void {
   if (!scriptPath || !Number.isFinite(pos) || pos < 0) return;
   try {
     localStorage.setItem(key(scriptPath), String(Math.round(pos)));
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* chrome preference only */
   }
 }
@@ -48,7 +50,8 @@ export function recallCaret(scriptPath: string, docSize: number): number | null 
     // `docSize` is doc.content.size; the last legal text position is inside the
     // final block, so leave a character of room.
     return Math.min(pos, Math.max(0, docSize - 1));
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }
@@ -56,7 +59,8 @@ export function recallCaret(scriptPath: string, docSize: number): number | null 
 export function forgetCaret(scriptPath: string): void {
   try {
     localStorage.removeItem(key(scriptPath));
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* chrome preference only */
   }
 }

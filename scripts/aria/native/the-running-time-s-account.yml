@@ -1,0 +1,27 @@
+- dialog "Running Time"
+  - heading "Running Time" [level=2]
+  - none
+    - term
+    - definition
+  - paragraph
+  - table "What this scene’s running time is made of"
+    - row
+      - rowheader
+      - cell
+      - cell
+    - row
+      - rowheader
+      - cell
+      - cell
+    - row
+      - rowheader
+      - cell
+      - cell
+    - row
+      - rowheader
+      - cell
+      - cell
+  - paragraph
+  - button "Done"
+  - status [live=polite]
+  - alert [live=assertive]

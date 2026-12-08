@@ -21,6 +21,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { canEmphasize, sigilAfterBreak } from "./breaks";
+import { openParenthetical, standsInSpeech } from "./parentheticals";
 
 /** The input range is authoritative: the DOM caret can move before the
  * selection transaction arrives (for example after clicking another cue). */
@@ -56,8 +57,29 @@ export const AutoDetect = Extension.create({
       textblockTypeInputRule({ find: /^~$/, type: t("lyric") }),
       textblockTypeInputRule({ find: /^!$/, type: t("action") }),
       // `(` → parenthetical; the closing paren is the node's CSS rendering, never
-      // stored text (so it can't double on round-trip).
-      textblockTypeInputRule({ find: /^\($/, type: t("parenthetical") }),
+      // stored text (so it can't double on round-trip). Only in a speech: a
+      // parenthetical is a speaker's, and outside one the `(` is a character
+      // of the stage direction (docs/app/writing/editor-ux.md#EDIT-223), where
+      // it became `()` and the caret went after both. A parenthetical is one
+      // line: before the words of a line of a speech it is an empty one of
+      // its own, and on an empty line of several, a soft one included, that
+      // line alone is the parenthetical (parentheticals.ts `openParenthetical`,
+      // docs/app/writing/editor-ux.md#EDIT-226). Anywhere else in a line the
+      // `(` is typed as itself.
+      (() => {
+        const base = textblockTypeInputRule({ find: /^\($/, type: t("parenthetical") });
+        return new InputRule({
+          find: /\($/,
+          handler: (props) => {
+            const { state, range } = props;
+            if (openParenthetical(state.tr, range.from)) return;
+            const $at = state.doc.resolve(range.from);
+            if ($at.depth !== 1 || $at.parentOffset !== 0) return null;
+            if (!standsInSpeech(state.doc, $at.index(0))) return null;
+            return base.handler(props);
+          },
+        });
+      })(),
       // `@` → forced character, preserving mixed case (auto-caps skips `forced`).
       textblockTypeInputRule({
         find: /^@$/,

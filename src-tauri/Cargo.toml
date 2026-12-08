@@ -1,6 +1,6 @@
 [package]
 name = "proscenium"
-version = "1.1.2"
+version = "1.2.1"
 description = "A local-first, cross-platform playwriting app"
 authors = ["Habiby LLC"]
 edition = "2021"
@@ -42,6 +42,9 @@ backtrace = "=0.3.74"
 # `\\?\C:\…` std hands back, which compares unequal to every path Windows gives
 # the app itself (the home folder, app data). std's own everywhere else.
 dunce = "1"
+# The platform's data folder, as Tauri finds the app's (its own `dirs`), before
+# the app is built: where a panic during the build writes its file.
+dirs = "7"
 unicode-normalization = "0.1.25"
 unicode-segmentation = "1"
 uuid = { version = "1", features = ["v4"] }
@@ -158,6 +161,24 @@ objc2-web-kit = { version = "0.3", default-features = false, features = [
   "WKSnapshotConfiguration",
   "WKWebView",
 ] }
+# The fonts installed on the Mac, listed and read through Core Text as their
+# tables, never by a path the sandbox may not grant (fonts.rs,
+# docs/app/formatting/formats-and-layout.md#FMT-200). The versions are the ones
+# AppKit's crate already brings.
+objc2-core-text = { version = "0.3", default-features = false, features = [
+  "std",
+  "CTFont",
+  "CTFontDescriptor",
+  "CTFontManager",
+] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "CFArray",
+  "CFCGTypes",
+  "CFData",
+  "CFDictionary",
+  "CFString",
+] }
 # Blocks: the self-test's WebKit snapshots, and CFRunLoopPerformBlock, which is
 # how quit.rs answers a quit AppKit is holding from inside the loop it holds it in.
 block2 = "0.6"
@@ -216,7 +237,9 @@ windows-sys = { version = "0.61", features = [
 # same webview2-com and windows wry builds the webview with, so its interfaces
 # are the ones Tauri hands over.
 webview2-com = "0.39"
-windows = "0.62"
+# DirectWrite lists and reads the fonts installed on the PC (fonts.rs,
+# docs/app/formatting/formats-and-layout.md#FMT-200).
+windows = { version = "0.62", features = ["Win32_Graphics_DirectWrite"] }
 
 [dev-dependencies]
 tempfile = "3"

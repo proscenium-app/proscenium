@@ -12,6 +12,7 @@
  * first.
  */
 import type { BlockType } from "../fountain/model";
+import { GENERIC_FAMILIES, SCRIPT_FACES, familyParts } from "./faces";
 import frontMatterDefaults from "../../formats/defaults/front-matter.json";
 import {
   FORMAT_ELEMENT_KEYS,
@@ -29,7 +30,6 @@ import {
 
 /** What a `type.family` may hold: font names and generic families, comma-separated. */
 const FONT_FAMILY = /^[A-Za-z0-9 ,'"._-]+$/;
-const COURIER_FALLBACKS = new Set(["courier prime", "courier new", "courier", "monospace"]);
 
 export type FormatValidation = { ok: true; spec: FormatSpec } | { ok: false; errors: string[] };
 
@@ -435,19 +435,21 @@ export function validateFormatSpec(raw: unknown): FormatValidation {
           "a font family is names separated by commas — letters, digits, spaces, quotes, hyphens and dots only",
         );
       } else {
-        const families = type.family.split(",").map((part) =>
-          part
-            .trim()
-            .replace(/^(['"])(.*)\1$/, "$2")
-            .toLowerCase(),
-        );
-        if (
-          families[0] !== "courier prime" ||
-          families.some((name) => !COURIER_FALLBACKS.has(name))
-        ) {
+        // One of the faces the app carries, then only its fallbacks; or a
+        // font installed on a computer, then a carried face to stand in for
+        // it and that face's fallbacks
+        // (docs/app/formatting/formats-and-layout.md#FMT-201).
+        const parts = familyParts(type.family);
+        const carried = (name: string | undefined) =>
+          SCRIPT_FACES.find((f) => f.name.toLowerCase() === name);
+        const installed = !carried(parts[0]) && !GENERIC_FAMILIES.has(parts[0]) && parts[0] !== "";
+        const [first, ...rest] = installed ? parts.slice(1) : parts;
+        const face = carried(first);
+        const allowed = (name: string) => name === first || face?.fallbacks.includes(name);
+        if (!face || !rest.every(allowed)) {
           c.fail(
             "type.family",
-            "start with Courier Prime, the embedded script face; supported fallbacks are Courier New, Courier and monospace",
+            `start with a face the app carries (${SCRIPT_FACES.map((f) => f.name).join(", ")}), or with a font's name and then a face the app carries to stand in for it; after the face, only its fallbacks (${SCRIPT_FACES.map((f) => `${f.name}: ${f.fallbacks.join(", ")}`).join("; ")})`,
           );
         }
       }

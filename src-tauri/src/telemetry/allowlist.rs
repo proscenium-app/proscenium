@@ -57,6 +57,11 @@ pub const LICENSE: &str = "https://go.proscenium.ink/license";
 /// Settings › About › The Program (docs/app/preferences-and-help/settings.md#SET-32).
 pub const SUPPORT: &str = "https://go.proscenium.ink/support";
 
+/// The Guide, docs.proscenium.ink, opened in the writer's browser from Help ›
+/// Proscenium Guide and from Help & Tutorials
+/// (docs/app/preferences-and-help/tutorials.md#TUT-D102).
+pub const GUIDE: &str = "https://go.proscenium.ink/guide";
+
 /// Every release, and one release's notes under `/v<version>`, opened in
 /// the writer's browser from Settings › Updates, in every build.
 pub const RELEASES: &str = "https://go.proscenium.ink/releases";
@@ -483,6 +488,7 @@ mod tests {
         for url in [
             LICENSE,
             SUPPORT,
+            GUIDE,
             RELEASES,
             PRIVACY,
             FEEDBACK,

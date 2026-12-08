@@ -28,6 +28,22 @@ import { openingParagraphs } from "./opening-prose";
  * (docs/app/formatting/formats-and-layout.md#FMT-160). */
 export const PRODUCTION_NOTES_HEADING = "PRODUCTION NOTES";
 
+/**
+ * A text box of a page (docs/app/formatting/formats-and-layout.md#FMT-216),
+ * which each of its paragraphs carries: the engine lays them out as one block,
+ * wrapped at its width.
+ */
+export interface FrontBox {
+  /** The id of its first paragraph, which the box is known by. */
+  key: string;
+  /** The cell of the text block its left edge stands at; 0 when absent. */
+  cell?: number;
+  /** Its width in cells; half the text block when absent. */
+  width?: number;
+  /** A thin rule stands round it. */
+  border?: true;
+}
+
 /** One paragraph of a page before the script, as the engine places it. */
 export interface FrontBlock {
   text: string;
@@ -62,6 +78,8 @@ export interface FrontBlock {
   beside?: true;
   /** Which of its band's top-level blocks it came from, for a page file's own editor. */
   top?: number;
+  /** The text box it stands in: `rows` and `beside` on its first paragraph are the box's. */
+  box?: FrontBox;
 }
 
 /** A page before the script: its blocks, where its first sheet starts, and its foot. */

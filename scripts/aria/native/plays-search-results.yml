@@ -19,8 +19,8 @@
         - textbox "Logline for The Lighthouse"
       - cell
       - cell
-        - button "Status for The Lighthouse: drafting" [haspopup]
-      - cell
+        - button "Status for The Lighthouse: Drafting" [haspopup]
+      - cell "<date and time>"
       - cell
         - button "More actions for “The Lighthouse”" [haspopup]
     - row
@@ -29,8 +29,8 @@
         - textbox "Logline for The Weight of Water"
       - cell
       - cell
-        - button "Status for The Weight of Water: drafting" [haspopup]
-      - cell
+        - button "Status for The Weight of Water: Drafting" [haspopup]
+      - cell "<date and time>"
       - cell
         - button "More actions for “The Weight of Water”" [haspopup]
     - row

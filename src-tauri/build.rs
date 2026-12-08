@@ -22,6 +22,21 @@ fn main() {
     }
     // A Windows track build's whole version (version.rs).
     println!("cargo:rerun-if-env-changed=PROSCENIUM_VERSION");
+    // A Windows executable looks for its program database by file name alone,
+    // where it ships beside it (scripts/windows/symbols.mjs), so the app names
+    // the functions on its own stack wherever it is installed, and no build
+    // machine's folder is written into it
+    // (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-109).
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/PDBALTPATH:%_PDB%");
+        // Every function at an address of its own. An optimized build asks
+        // the linker to fold functions whose code came out the same into one
+        // copy (/OPT:ICF), and a frame in it was then named after whichever of
+        // them the database names there: a settings patch's drop after a menu
+        // command's, 861 addresses in 1.1.2's x64 build, 231 of them the app's.
+        // Given after rustc's own /OPT, so it wins; about 0.55 MB of code.
+        println!("cargo:rustc-link-arg-bins=/OPT:NOICF");
+    }
     // The Mac's self-test runs in the page, with these inside the app; the
     // Windows test build is driven from outside and embeds neither.
     if env::var_os("CARGO_FEATURE_SELFTEST").is_some()

@@ -13,7 +13,13 @@ import {
   useState,
 } from "react";
 import { CommentsFeed } from "../comments";
-import { errorShown, playOpened, surfaceShown, workspaceErrorCode } from "../diagnostics";
+import {
+  errorShown,
+  playOpened,
+  reportState,
+  surfaceShown,
+  workspaceErrorCode,
+} from "../diagnostics";
 import { FeedbackSheet } from "../feedback/FeedbackSheet";
 import { PlayEditor, RedlineScript } from "../editor";
 import { PageOnSheet } from "./PageOnSheet";
@@ -61,6 +67,7 @@ import { Binder } from "../workspace/BinderView";
 import { CorkboardView } from "../workspace/CorkboardView";
 import { MaterialEditor } from "../workspace/MaterialEditor";
 import { OutlinerView } from "../workspace/OutlinerView";
+import { hasTag, tagKey, taggableItems } from "../workspace/play-tags";
 import { ProseCheckerContext } from "../markdown/prose-checker";
 import { AppDialogs } from "./AppDialogs";
 import { BannerActions } from "./BannerActions";
@@ -70,6 +77,8 @@ import type { ExportRequest } from "./ExportDialog";
 import { Inspector, type InspectorTab } from "./Inspector";
 import { PaneTree } from "./PaneTree";
 import { SceneInspector } from "./SceneInspector";
+import { minutesLabel, minutesSpoken } from "../layout";
+import { RunningTimeSheet, type RunningTimeOf } from "./RunningTimeGroup";
 import { SheetInspector } from "./SheetInspector";
 import { StatusBar } from "./StatusBar";
 import { Toolbar, type ViewId } from "./Toolbar";
@@ -77,8 +86,15 @@ import { VaultScreen } from "./VaultScreen";
 import { ImportPanel, type ImportRequest, type ImportSource } from "../import/ImportPanel";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { LaunchScreen } from "./LaunchScreen";
+import { CloudWait, CloudWaitCard } from "./CloudWait";
+import { comingDownLabel, keepDownloadedHint } from "../workspace/cloud-words";
 import { ZoomControl } from "./ZoomControl";
-import { openFormatDesigner, useFormatDesignerRequest } from "./formats/open";
+import {
+  closeFormatDesigner,
+  editScriptFormat,
+  formatDesignerUp,
+  useFormatDesignerRequest,
+} from "./formats/open";
 import { findLeaf, hasSurface, type Surface } from "./panes";
 import { usePrivacyNotice } from "./privacy-notice";
 import { useLeavingSettle, useQuitGate } from "./quit";
@@ -108,6 +124,7 @@ import { useWorkspace } from "./useWorkspace";
 import { useTutorial } from "../tutorial/useTutorial";
 import { Catalogue, TutorialInvitation } from "../tutorial/Catalogue";
 import { CueCard } from "../tutorial/CueCard";
+import { swallowed } from "../diagnostics/report";
 
 /** "2m ago" — the only place the app phrases a timestamp loosely, because a
     change that just landed is news and news has an age, not a clock time. */
@@ -134,6 +151,8 @@ const REPORTED_SURFACE: Record<ViewId, ReportedSurface> = {
 const BINDER_OPEN_KEY = "proscenium:binderOpen";
 const INSPECTOR_OPEN_KEY = "proscenium:inspectorOpen";
 const INSPECTOR_TAB_KEY = "proscenium:inspectorTab";
+/** The binder's scenes while the row selected is not the open script: one list, so nothing redraws for it. */
+const NO_SCENES: never[] = [];
 /** How long after a finger lifts Focus waits for the tap's click before its
  * chrome comes back anyway: a click comes well inside it. */
 const TAP_CLICK_WAIT_MS = 400;
@@ -277,6 +296,15 @@ function AppShell() {
      for an 816px page overflows too (use-zoom.ts). */
   // Binder ids whose file is gone from disk, for the greyed "missing" chip.
   const missingIds = useMemo(() => new Set(ws.missingItems.map((i) => i.id)), [ws.missingItems]);
+  // What of the open play is still in the cloud, marked in the binder
+  // (docs/app/keeping-work/storage-and-file-format.md#STOR-211).
+  const comingDown = useMemo(
+    () =>
+      ws.cloudDownload.pending.length
+        ? { paths: new Set(ws.cloudDownload.pending), label: comingDownLabel(ws.cloudWhere) }
+        : undefined,
+    [ws.cloudDownload.pending, ws.cloudWhere],
+  );
   /*
    * What the writer has not seen yet (docs/app/keeping-work/storage-and-file-format.md#STOR-183),
    * counted as Changes lists it: a burst of changes from outside is one, however
@@ -305,7 +333,7 @@ function AppShell() {
   useKeyboardInset();
 
   /**
-   * Versions… opens Changes on the writer's own versions of what was in front:
+   * Version History… opens Changes on the writer's own versions of what was in front:
    * the script, or the sheet or outline note being written in (docs/app/keeping-work/storage-and-file-format.md#STOR-119).
    */
   const [changesFocus, setChangesFocus] = useState<{ who: Who; docId: string | null } | null>(null);
@@ -353,6 +381,17 @@ function AppShell() {
     ws.playSettled &&
     (!!ws.error || visibleSurfaces.every((s) => s.kind !== "material" || !!ws.openMaterials[s.id]));
   const { launching, opening } = useOpenAtLaunch(ws, frontInPlace);
+  // An open waiting on its file: the card on the desk, or on the launch
+  // screen (docs/app/keeping-work/storage-and-file-format.md#STOR-210).
+  const cloudWait = ws.openingWait
+    ? {
+        wait: ws.openingWait,
+        coming: ws.cloudDownload.pending.includes(ws.openingWait.path),
+        where: ws.cloudWhere,
+        keep: keepDownloadedHint(ws.keepDownloaded),
+        onCancel: ws.cancelOpening,
+      }
+    : null;
   // A new document, sheet or script opens, and its page takes the cursor (docs/app/preferences-and-help/accessibility.md#A11Y-4).
   useCreatedPages(ws, onSelectBinderItem);
 
@@ -479,6 +518,25 @@ function AppShell() {
   );
   /** The same, for a page named by a row or by Cast: one argument, the page. */
   const showPage = useCallback((source: string) => openPageInScript(source), [openPageInScript]);
+  /**
+   * What's New's Show Me for text boxes (src/whats-new/places.ts): the first
+   * page before the script, where its bar offers Text Box. Read through a ref,
+   * since Show Me may have opened the play a moment before, and its pages come
+   * a little after it.
+   */
+  const latestPages = useRef({ ws, openPageInScript });
+  latestPages.current = { ws, openPageInScript };
+  const openFirstPage = useCallback(() => {
+    const started = performance.now();
+    const go = () => {
+      const { ws: now, openPageInScript: open } = latestPages.current;
+      const first =
+        now.mode === "workspace" && now.editable ? frontPageList(now.frontMatter)[0] : undefined;
+      if (first) open(first.id);
+      else if (performance.now() - started < 3000) window.setTimeout(go, 100);
+    };
+    go();
+  }, []);
   const addPage = useCallback(
     async (scaffoldId: string, side: PageSide) => {
       const scaffold = scaffoldById(scaffoldId);
@@ -632,7 +690,7 @@ function AppShell() {
     return byId;
   }, [ws.frontMatter]);
 
-  /* Play Version… (docs/app/formatting/formats-and-layout.md#FMT-185): the
+  /* Draft Label… (docs/app/formatting/formats-and-layout.md#FMT-185): the
      version, where else it prints, and whether the title page, a file, has a
      line for it yet. */
   const titlePageFile = titlePageOf(ws.frontPages);
@@ -751,7 +809,8 @@ function AppShell() {
   const [binderOpen, setBinderOpenState] = useState<boolean>(() => {
     try {
       return localStorage.getItem(BINDER_OPEN_KEY) !== "0";
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return true;
     }
   });
@@ -760,12 +819,39 @@ function AppShell() {
     if (on) setNarrowRail("binder");
     try {
       localStorage.setItem(BINDER_OPEN_KEY, on ? "1" : "0");
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* chrome preference only */
     }
   };
 
   const binderVisible = binderOpen && (!narrow || narrowRail === "binder");
+  /* The tag the binder shows (docs/app/organizing/workspace-model.md#WORK-100),
+     one at a time, and the play it was chosen in: another play opens with
+     every page shown. Said as it changes, since the rows change without focus. */
+  const [binderTag, setBinderTag] = useState<{ root: string; tag: string } | null>(null);
+  // Another play opens with no tag chosen.
+  if (binderTag && binderTag.root !== ws.root) setBinderTag(null);
+  const shownTag = binderTag && binderTag.root === ws.root ? binderTag.tag : null;
+  const chooseTag = (tag: string | null) => {
+    if ((tag === null ? null : tagKey(tag)) === (shownTag === null ? null : tagKey(shownTag)))
+      return;
+    setBinderTag(tag === null || !ws.root ? null : { root: ws.root, tag });
+    if (tag === null) {
+      announce("Showing every page.");
+      return;
+    }
+    const n = taggableItems(ws.binder).filter((it) => hasTag(ws.pageTags, it.id, tag)).length;
+    announce(`Showing the ${n === 1 ? "page" : `${n} pages`} tagged “${tag}”.`);
+  };
+  /* A tag pressed in a page's header: the binder opens on its pages. Held in
+     a ref so the surfaces, which hand it to every page, keep their identity. */
+  const showTagRef = useRef((_tag: string) => {});
+  showTagRef.current = (tag: string) => {
+    if (!binderVisible) setBinderOpen(true);
+    chooseTag(tag);
+  };
+  const showTagInBinder = useCallback((tag: string) => showTagRef.current(tag), []);
   /* Each rail's width, dragged by its edge within its range
      (docs/app/organizing/workspace-model.md#WORK-97). */
   const [railWidths, setRailWidths] = useState<Record<Rail, number>>(() => ({
@@ -988,6 +1074,7 @@ function AppShell() {
                 // Page and Source move the sheet: a fit counts what is above it.
                 onSheetMoved={refit}
                 pageFields={pageFields.get(surface.id)}
+                onShowTag={showTagInBinder}
               />
             </div>
           );
@@ -1009,6 +1096,7 @@ function AppShell() {
       seenCopies.see,
       pageIds,
       pageFields,
+      showTagInBinder,
     ],
   );
 
@@ -1022,7 +1110,8 @@ function AppShell() {
   const [inspectorOpen, setInspectorOpenState] = useState<boolean>(() => {
     try {
       return localStorage.getItem(INSPECTOR_OPEN_KEY) === "1";
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return false;
     }
   });
@@ -1030,7 +1119,8 @@ function AppShell() {
     try {
       const v = localStorage.getItem(INSPECTOR_TAB_KEY);
       return v === "comments" ? v : "scene";
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return "scene";
     }
   });
@@ -1039,7 +1129,8 @@ function AppShell() {
     if (on) setNarrowRail("inspector");
     try {
       localStorage.setItem(INSPECTOR_OPEN_KEY, on ? "1" : "0");
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* chrome preference only */
     }
   }, []);
@@ -1047,10 +1138,26 @@ function AppShell() {
     setInspectorTabState(t);
     try {
       localStorage.setItem(INSPECTOR_TAB_KEY, t);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* chrome preference only */
     }
   }, []);
+
+  // How a running time was worked out, a sheet while it is asked for: the
+  // scene's from the Scene tab, the play's from the status bar. Nothing of it
+  // is kept once it closes (docs/app/organizing/workspace-model.md#WORK-110).
+  // It reads the figure live, by the scene's ordinal (null for the play), so an
+  // outside change while it is up is counted in it.
+  const [timeSheet, setTimeSheet] = useState<{ of: RunningTimeOf; ordinal: number | null } | null>(
+    null,
+  );
+  const timeSheetFigure =
+    timeSheet && ws.runningTime
+      ? timeSheet.ordinal === null
+        ? ws.runningTime.play
+        : (ws.runningTime.scenes[timeSheet.ordinal] ?? null)
+      : null;
 
   // `binderVisible` is further up, beside the zoom whose fit it re-solves.
   const inspectorVisible =
@@ -1178,11 +1285,30 @@ function AppShell() {
     return ws.openMaterials[surface.id] ?? null;
   }, [paneTree, panes.focusedLeaf, ws.openMaterials]);
 
+  /* What the page shows, for the state an error report says it was in
+     (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8): a word for the
+     surface in front and whether a play, or a practice one, is open. */
+  const reportedSurface = launching
+    ? "starting"
+    : designer.request
+      ? "format-designer"
+      : ws.mode !== "workspace"
+        ? ws.root
+          ? "plays"
+          : "welcome"
+        : focusedMaterial || !ws.scriptTitle || !switcherView
+          ? "page"
+          : REPORTED_SURFACE[switcherView];
+  const reportedPlay = ws.mode !== "workspace" ? "none" : ws.practicing ? "practice" : "open";
+  useEffect(() => {
+    reportState({ surface: reportedSurface, play: reportedPlay });
+  }, [reportedSurface, reportedPlay]);
+
   /**
    * Whether the writer was last working in the outliner's notes or its rows.
    * Only focus INSIDE the outliner counts: the document menu, its trigger (which
    * gets focus back before the menu's action runs) and any sheet all take focus
-   * on the way to Versions…, and reading the focused element then always said
+   * on the way to Version History…, and reading the focused element then always said
    * "the script" to someone writing in the notes.
    */
   const inOutlineNotesRef = useRef(false);
@@ -1213,7 +1339,7 @@ function AppShell() {
 
   /** What the script says about the character whose sheet is showing. */
   const sheetDerived = useMemo(() => {
-    // A sheet filed away outside the Characters folder is not the character's
+    // A sheet filed away outside the play's folder of sheets is not the character's
     // own, so the script's word on them is not put beside it
     // (docs/app/organizing/workspace-model.md#WORK-84).
     if (!focusedMaterial || !isCastSheet(focusedMaterial.item)) return null;
@@ -1365,11 +1491,13 @@ function AppShell() {
       setBinderOpenState(true);
       setNarrowRail("binder");
     },
-    openExport: () => setShowExport({ sidesFor: null }),
+    openExport: (anonymous) =>
+      setShowExport(anonymous ? { sidesFor: null, anonymous: true } : { sidesFor: null }),
     closeDialogs: () => {
       setShowExport(null);
       setShowCastNames(false);
     },
+    formatEditor: { open: editScriptFormat, close: closeFormatDesigner, up: formatDesignerUp },
     // Asked one place at a time, not as one selector list: a list answers with its
     // first match in the page, and the toolbar's Help & Tutorials comes before any
     // pane, so Stop Tutorial handed that button the keyboard instead of the script.
@@ -1501,7 +1629,7 @@ function AppShell() {
                   onSaveAs: askSaveAs,
                   onSaveDraft: askSaveDraft,
                   onRenamePlay: askRenamePlay,
-                  onExportPlay: exportOpenPlay,
+                  onExportPlay: () => setShowExport({ sidesFor: null, type: "play" }),
                   formats: ws.formats,
                   activeFormatId: ws.format.id,
                   onSetFormat: ws.setFormat,
@@ -1517,13 +1645,14 @@ function AppShell() {
                   onSaveVersion: (text, print, titleLine) =>
                     ws.savePlayVersion(text, print, titleLine, ws.openScriptKey),
                   onShowHistory: () => openHistory(),
+                  onExportAny: () => setShowExport({ sidesFor: null, last: true }),
                   onExport: () => setShowExport({ sidesFor: null }),
                   onExportAs: (type) => setShowExport({ sidesFor: null, type }),
-                  onExportFountain: ws.exportFountain,
+                  onExportAnonymous: () => setShowExport({ sidesFor: null, anonymous: true }),
                   onPrint: () => setShowExport({ sidesFor: null, action: "print" }),
                   exporting: ws.exporting,
                   onSettings: () => openSettings(),
-                  onEditFormats: () => openFormatDesigner({ kind: "edit", formatId: ws.format.id }),
+                  onEditFormats: () => editScriptFormat(ws.format.id),
                   onCommand: runMenuCommand,
                   focusMode,
                 }
@@ -1589,6 +1718,9 @@ function AppShell() {
               activeId={ws.activeId}
               playTitle={ws.playTitle}
               readOnly={ws.readOnly}
+              tags={ws.pageTags}
+              tag={shownTag}
+              onTag={chooseTag}
               justCreated={ws.justCreated}
               onConsumeCreated={ws.consumeCreated}
               onSelect={(item) => {
@@ -1643,8 +1775,14 @@ function AppShell() {
               castActive={visibleSurfaces.some((s) => s.kind === "cast")}
               newlyFiled={ws.newlyFiled}
               missingIds={missingIds}
+              comingDown={comingDown}
               onAcknowledgeFiled={ws.acknowledgeFiled}
-              scenes={binderScenes}
+              /* The open script's scenes go under the row selected, and only
+                 while that row is the open script: a script still opening is
+                 selected at the click, and the scenes of the one still open
+                 never hang under it while its file comes down
+                 (docs/app/keeping-work/storage-and-file-format.md#STOR-210). */
+              scenes={ws.activeId === ws.activeScriptId() ? binderScenes : NO_SCENES}
               acts={binderActs}
               caretScene={caretOrdinal}
               onOpenScene={(ordinal) => {
@@ -1692,6 +1830,7 @@ function AppShell() {
                 addable={addableFor}
                 renderSurface={renderSurface}
               />
+              {cloudWait && <CloudWait {...cloudWait} />}
             </main>
           ) : (
             <main ref={mainRef} className="editor-frame">
@@ -1704,6 +1843,7 @@ function AppShell() {
                   hint={ws.playsFolderHint}
                   lookingBelow={ws.lookingBelow}
                   cloud={ws.cloudDownload}
+                  cloudWhere={ws.cloudWhere}
                   onUseFolder={ws.openFolderBelow}
                   onKeepFolder={ws.keepPlaysFolder}
                   onOpen={ws.enterPlay}
@@ -1758,6 +1898,7 @@ function AppShell() {
                   }}
                 />
               )}
+              {!launching && cloudWait && <CloudWait {...cloudWait} />}
               {!launching && !ws.root && (
                 <WelcomeScreen
                   cloudRoot={ws.cloudRoot}
@@ -1812,6 +1953,8 @@ function AppShell() {
                     key={caretCard?.id ?? "no-scene"}
                     scene={caretCard}
                     scenePages={ws.scenePages}
+                    running={prefs.runningTime ? ws.runningTime : null}
+                    onRunningTime={(of, ordinal) => setTimeSheet({ of, ordinal })}
                     whole={ws.wholeScript}
                     scriptTitle={ws.scriptTitle}
                     onSetCard={ws.setCard}
@@ -1881,6 +2024,7 @@ function AppShell() {
               scenePages={ws.scenePages}
               onJumpToScene={ws.openScene}
               showRunningTime={prefs.runningTimeStrip}
+              sceneStripStyle={prefs.sceneStripStyle}
               showScenePlace={prefs.scenePlaceMarker}
             />
           </div>
@@ -1892,10 +2036,22 @@ function AppShell() {
           status={ws.status}
           savedTime={savedTime}
           formatWarnings={ws.formatWarnings}
+          fontNotice={ws.fontNotice}
           conflictCopies={ws.conflictCopies}
           preserved={ws.preserved}
           saveNote={ws.saveNote}
           updateAtQuit={prefs.installUpdatesAutomatically}
+          runningTime={
+            prefs.runningTime && ws.mode === "workspace" && ws.scriptTitle && ws.runningTime
+              ? {
+                  label: minutesLabel(ws.runningTime.play).replace(/^about/, "About"),
+                  spoken: minutesSpoken(ws.runningTime.play),
+                  onOpen: () => {
+                    setTimeSheet({ of: "The play", ordinal: null });
+                  },
+                }
+              : null
+          }
         >
           {/* Zoom lives here, not in the document menu: it is a view transform,
             not a property of the script, and buried three clicks deep it read
@@ -1918,11 +2074,9 @@ function AppShell() {
             onDraft={keepDraft}
             onScript={ws.duplicateScript}
             onPlay={(name) => ws.duplicatePlay(ws.playTitle, name)}
-            onFile={(kind) => {
-              if (kind === "zip") exportOpenPlay();
-              else if (kind === "fountain") ws.exportFountain();
-              else setShowExport({ sidesFor: null, ...(kind === "pdf" ? {} : { type: kind }) });
-            }}
+            onFile={(kind) =>
+              setShowExport({ sidesFor: null, type: kind === "zip" ? "play" : kind })
+            }
             onVersions={() => openHistory()}
             onClose={() => setSaveAsOpen(false)}
           />
@@ -1936,6 +2090,13 @@ function AppShell() {
             busyLabel="Saving…"
             onSubmit={(name) => keepDraft(name)}
             onClose={() => setDraftAsk(false)}
+          />
+        )}
+        {timeSheet && timeSheetFigure && (
+          <RunningTimeSheet
+            of={timeSheet.of}
+            time={timeSheetFigure}
+            onClose={() => setTimeSheet(null)}
           />
         )}
         {ws.openDraft && (
@@ -2047,6 +2208,7 @@ function AppShell() {
           setShowCastNames={setShowCastNames}
           showExport={showExport}
           setShowExport={setShowExport}
+          exportPlay={exportOpenPlay}
           showShortcuts={showShortcuts}
           setShowShortcuts={setShowShortcuts}
           showGoToScene={showGoToScene}
@@ -2057,8 +2219,12 @@ function AppShell() {
           quitGate={quitGate}
           showRecovery={showRecovery}
           setShowRecovery={setShowRecovery}
+          launchSettled={!launching}
+          openFirstPage={openFirstPage}
         />
-        {launching && <LaunchScreen play={opening} />}
+        {launching && (
+          <LaunchScreen play={opening} wait={cloudWait ? <CloudWaitCard {...cloudWait} /> : null} />
+        )}
       </div>
       <Catalogue guide={guide} practicing={ws.practicing} />
       <CueCard guide={guide} editor={ws.editor} />

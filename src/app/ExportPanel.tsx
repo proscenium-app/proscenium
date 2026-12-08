@@ -36,14 +36,29 @@ import { CLOSED_EXPORT, publishExportFacts, tutorialActions } from "../tutorial/
  * menu item that opened it decides only the title and the default button.
  *
  * The export can also be a .docx or an .odt for a word processor
- * (docs/app/formatting/formats-and-layout.md#FMT-145): the same choices, the
+ * (docs/app/formatting/formats-and-layout.md#FMT-224): the same choices, the
  * same preview of the words, and a word processor's own page breaks, which the
  * dialog says can differ from what it shows. Print is always the PDF.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { elementColumnIn, formatCssVars, inchesToCh, pageSizeIn, type FormatSpec } from "../format";
-import type { FrontMatterLine, FrontMatterPage, LayoutPage, LayoutResult } from "../layout";
+import {
+  elementColumnIn,
+  faceOf,
+  pageFamilyOf,
+  formatCssVars,
+  inchesToCh,
+  pageSizeIn,
+  type FormatSpec,
+} from "../format";
+import {
+  boxRule,
+  type FrontMatterLine,
+  type FrontMatterPage,
+  type LayoutPage,
+  type LayoutResult,
+  type SheetBox,
+} from "../layout";
 import {
   frontSheetLabel,
   defaultFrontSheets,
@@ -59,29 +74,101 @@ import {
 } from "../pdf/plan";
 import { sheetList, sheetsNaming } from "../pdf/anonymous";
 import { measurePxPerInch } from "./use-zoom";
-import { Button, Checkbox, PopupButton, Sheet } from "../ui";
+import {
+  Button,
+  Checkbox,
+  PopupButton,
+  PullDownButton,
+  Segmented,
+  Sheet,
+  type MenuEntry,
+} from "../ui";
 import { useAnnouncedStatus } from "../ui/use-announced-status";
-import { canonicalLanguage, languageHelp as describeLanguage } from "../workspace/language";
 import type { ExportFileType } from "../storage/ipc";
 
 /** File ▸ Export PDF… or File ▸ Print… — the one dialog does both. */
 export type ExportAction = "export" | "print";
 
-/** How each file type is named where the writer chooses it: by extension, but PDF. */
-export const EXPORT_TYPE_LABEL: Record<ExportFileType, string> = {
+/**
+ * Everything the export screen writes (docs/app/formatting/formats-and-layout.md#FMT-221):
+ * the files made of the script's pages, the script as one .fountain, and the
+ * whole play as one .zip.
+ */
+export type ExportFormat = ExportFileType | "fountain" | "play";
+
+/** How each file type is named where the writer chooses it: by extension, but PDF and the play. */
+export const EXPORT_TYPE_LABEL: Record<ExportFormat, string> = {
   pdf: "PDF",
   docx: ".docx",
   odt: ".odt",
   rtf: ".rtf",
+  fountain: ".fountain",
+  play: "Play",
 };
+
+/**
+ * File type's choices, in the order the screen shows them, each with what it
+ * is for (docs/app/formatting/formats-and-layout.md#FMT-221).
+ */
+export const EXPORT_TYPES: readonly { id: ExportFormat; label: string; title: string }[] = [
+  { id: "pdf", label: "PDF", title: "The pages exactly as the preview shows them" },
+  { id: "docx", label: ".docx", title: "For a word processor" },
+  { id: "odt", label: ".odt", title: "For a word processor" },
+  { id: "rtf", label: ".rtf", title: "For a word processor that opens neither" },
+  { id: "fountain", label: ".fountain", title: "For another script app" },
+  { id: "play", label: "Play (.zip)", title: "The whole play, every file" },
+];
+
+/** What File type says when Export… opened the screen on the type last exported. */
+export const REMEMBERED_HINT = "The type you last exported. Choose any other here.";
+
+/** A file made of the script's pages: the ones Part, Pages, Include and Anonymous copy shape. */
+export function hasPages(type: ExportFormat): type is ExportFileType {
+  return type !== "fountain" && type !== "play";
+}
 
 /** Said beside the buttons, and announced, when the file is for a word processor. */
 export const WORD_PROCESSOR_HINT =
   "A word processor sets its own page breaks, so they can differ from this preview.";
 
+/** Said beside the buttons for a .fountain. */
+export const FOUNTAIN_HINT =
+  "The script and every page before and after it, for any Fountain app, which sets its own type and page breaks.";
+
+/** Said beside the buttons for the play's .zip. */
+export const PLAY_HINT =
+  "Unzipped, it is the play's folder as it is now, ready for any Plays folder.";
+
+/** Anonymous copy's hint where a file cannot be one (docs/app/formatting/formats-and-layout.md#FMT-207). */
+export const NOT_ANONYMOUS_HINT =
+  "This file is the play whole, with your name on it. For a blind submission, choose a PDF or a word processor's file.";
+
+/**
+ * Up to this many pages before and after the script, Include ticks each one
+ * where it stands; past it, one line says how many are going and opens the
+ * list (docs/app/formatting/formats-and-layout.md#FMT-222). The foot holds
+ * six ticks on two lines beside its buttons; a seventh would start a third
+ * line and take a line from the preview.
+ */
+export const INCLUDE_INLINE_MOST = 6;
+
+/** What Include says of its ticks when they are folded into one line. */
+export function includeSummary(on: number, of: number): string {
+  if (on === of) return `All ${of} pages`;
+  if (on === 0) return "No pages";
+  return `${on} of ${of} pages`;
+}
+
 export interface ExportPanelProps {
   scriptTitle: string;
+  /** The play's running time, "about 9–11 min", said beside the whole script's pages. */
+  runningTime?: string | null;
   spec: FormatSpec;
+  /**
+   * The format names a font this computer does not set: what the file is set
+   * in instead, and why (docs/app/formatting/formats-and-layout.md#FMT-203).
+   */
+  fontNotice?: string | null;
   /** The whole play (or the whole part), paginated — the export filters this, never re-flows it. */
   layout: LayoutResult;
   /** Every unnumbered sheet the play has to put before page 1, as the engine lays them out. */
@@ -101,26 +188,36 @@ export interface ExportPanelProps {
   /** Non-null when the layout is one character's sides rather than the play. */
   sidesFor: string | null;
   onSidesFor: (name: string | null) => void;
-  /** An anonymous copy: no name or contact details (docs/app/formatting/formats-and-layout.md#FMT-143). */
+  /** An anonymous copy: no name or contact details (docs/app/formatting/formats-and-layout.md#FMT-207). */
   anonymous: boolean;
   onAnonymous: (on: boolean) => void;
+  /** The name the Save window will suggest for these pages, before its extension (the tutorial says it). */
+  fileName?: (pages: number[] | null) => string;
   /** The writer's name and contact lines, looked for on every sheet an anonymous copy holds. */
   identity: readonly string[];
-  /** The file an export writes: a PDF, or a .docx or .odt. Print is always the PDF. */
-  fileType: ExportFileType;
-  onFileType: (type: ExportFileType) => void;
+  /**
+   * The file an export writes: a PDF, a word processor's file, the script as a
+   * .fountain, or the whole play as a .zip. Print is always the PDF.
+   */
+  fileType: ExportFormat;
+  onFileType: (type: ExportFormat) => void;
+  /** The .fountain the export would write, read when it is shown. */
+  fountainText?: () => string | null;
+  /** The play's name, which its .zip is named for. */
+  playName?: string;
   /** Which menu item opened the dialog: its title, and its default button. */
   action: ExportAction;
   /** The way out already under way, if one is: its button says so, and neither can be pressed. */
   busy: ExportAction | null;
-  language: string;
-  languageError: string | null;
-  onExport: (opts: {
-    pages: number[] | null;
-    front: FrontSheet[];
-    language: string;
-    action: ExportAction;
-  }) => void;
+  /**
+   * The screen opened on the type last exported rather than one its menu item
+   * names: File type takes the keyboard first, and says the type can change
+   * (docs/app/formatting/formats-and-layout.md#FMT-221).
+   */
+  remembered?: boolean;
+  /** Export… opened the screen, naming no type: the keyboard starts on File type. */
+  typeFirst?: boolean;
+  onExport: (opts: { pages: number[] | null; front: FrontSheet[]; action: ExportAction }) => void;
   onClose: () => void;
 }
 
@@ -148,18 +245,12 @@ function childTops(el: HTMLElement): number[] {
 }
 
 export function ExportPanel(props: ExportPanelProps) {
-  const { layout, spec, frontPages, onFrontChoice } = props;
+  const { layout, spec, frontPages, onFrontChoice, onAnonymous } = props;
   const backPages = props.backPages ?? NO_BACK_PAGES;
   const total = layout.pages.length;
   const printing = props.action === "print";
 
   const [range, setRange] = useState("");
-  const [language, setLanguage] = useState(props.language);
-  const languageCode = canonicalLanguage(language);
-  const languageHelp =
-    props.languageError ??
-    (!languageCode ? "Enter a language code, such as en-US or fr." : describeLanguage(language));
-  useAnnouncedStatus(!languageCode || props.languageError ? languageHelp : null);
 
   const selection = useMemo(() => parsePageRange(range, total), [range, total]);
 
@@ -221,15 +312,17 @@ export function ExportPanel(props: ExportPanelProps) {
   );
   const going = useMemo(() => new Set(plan.chosen.map((sheet) => sheet.key)), [plan]);
 
-  /* Words the writer typed into the play can still name them — a dedication,
-     a note, a header a custom format prints. The copy can't know which words
-     to cut, so it says where they are (docs/app/formatting/formats-and-layout.md#FMT-144). */
+  /* Unticked, one plain line of what the copy leaves out
+     (docs/app/formatting/formats-and-layout.md#FMT-207). Ticked, words the
+     writer typed into the play can still name them — a dedication, a note, a
+     header a custom format prints. The copy can't know which words to cut, so
+     it says where they are (docs/app/formatting/formats-and-layout.md#FMT-144). */
   const naming = useMemo(
     () => (props.anonymous ? sheetsNaming(plan.chosen, props.identity) : []),
     [props.anonymous, plan.chosen, props.identity],
   );
   const anonymousHelp = !props.anonymous
-    ? "For a blind reading: no name or contact details."
+    ? "For a blind submission: no name or contact details on the title page, in headers or footers, or in the file's properties."
     : naming.length
       ? `Your name or contact details are still on ${sheetList(naming)}.`
       : "No name or contact details on any page, or in the file.";
@@ -242,8 +335,25 @@ export function ExportPanel(props: ExportPanelProps) {
       rangeError: !!range.trim() && !!selection.error,
       opening: props.frontChoice !== null,
       preview: plan.chosen.length > 0,
+      anonymous: props.anonymous,
+      naming,
+      fileType: props.fileType,
+      fileName: props.fileName
+        ? `${props.fileName(selection.all ? null : selection.pages)}.${props.fileType}`
+        : "",
     });
-  }, [range, selection.error, props.frontChoice, plan.chosen.length]);
+  }, [
+    range,
+    selection.error,
+    selection.all,
+    selection.pages,
+    props.frontChoice,
+    plan.chosen.length,
+    props.anonymous,
+    naming,
+    props.fileType,
+    props.fileName,
+  ]);
   useEffect(() => () => publishExportFacts(CLOSED_EXPORT), []);
   useEffect(() => {
     tutorialActions.set("export-range", () => setRange("1"));
@@ -255,11 +365,12 @@ export function ExportPanel(props: ExportPanelProps) {
       ),
     );
     tutorialActions.set("export-preview", () => {});
+    tutorialActions.set("anonymous", () => onAnonymous(true));
     return () => {
-      for (const id of ["export-range", "export-opening", "export-preview"])
+      for (const id of ["export-range", "export-opening", "export-preview", "anonymous"])
         tutorialActions.delete(id);
     };
-  }, [onFrontChoice, frontKinds]);
+  }, [onFrontChoice, frontKinds, onAnonymous]);
 
   /**
    * The sheet being read, by key, so it survives the set changing around it:
@@ -343,12 +454,17 @@ export function ExportPanel(props: ExportPanelProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [props.onClose]);
 
-  const canExport = !!languageCode && !selection.error && selection.pages.length > 0 && !props.busy;
+  /* A .fountain and the play's .zip are the script and the play whole: no
+     part, no range, no choice of pages and no anonymous copy
+     (docs/app/formatting/formats-and-layout.md#FMT-221). */
+  const paged = hasPages(props.fileType);
+  const canExport = paged
+    ? !selection.error && selection.pages.length > 0 && !props.busy
+    : !props.busy;
   const send = (action: ExportAction) =>
     props.onExport({
       pages: selection.all ? null : selection.pages,
       front: frontKinds,
-      language: languageCode!,
       action,
     });
 
@@ -397,31 +513,46 @@ export function ExportPanel(props: ExportPanelProps) {
 
   // An empty script says so once, below — not twice.
   const summary =
-    total === 0
+    total === 0 || !paged
       ? ""
       : selection.error
         ? selection.error
         : selection.all
           ? `${props.sidesFor ? "The whole part" : "The whole script"} — ${total} ${
               total === 1 ? "page" : "pages"
-            }`
+            }${props.runningTime && !props.sidesFor ? `, ${props.runningTime}` : ""}`
           : `${selection.pages.length} of ${total} pages`;
 
   useAnnouncedStatus(summary || null);
   // Changing the file type changes the hint beside the buttons, away from
   // focus. Opened on a .docx or .odt, the title already says so, and the
   // summary is what is announced.
-  const forWordProcessor = props.fileType !== "pdf";
+  const forWordProcessor = paged && props.fileType !== "pdf";
   const openedOn = useRef(props.fileType);
-  useAnnouncedStatus(
-    forWordProcessor && props.fileType !== openedOn.current ? WORD_PROCESSOR_HINT : null,
-  );
+  const typeHint =
+    props.fileType === "fountain"
+      ? FOUNTAIN_HINT
+      : props.fileType === "play"
+        ? PLAY_HINT
+        : forWordProcessor
+          ? WORD_PROCESSOR_HINT
+          : null;
+  useAnnouncedStatus(typeHint && props.fileType !== openedOn.current ? typeHint : null);
   const typeLabel = EXPORT_TYPE_LABEL[props.fileType];
+  // Opened from Export…, which names no type, the first thing the keyboard
+  // and a screen reader meet is the type, so it reads as a choice.
+  const typeStrip = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as the screen opens
+  useEffect(() => {
+    if (props.typeFirst && !printing)
+      typeStrip.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+  }, []);
 
   const exportButton = (
     <Button
       key="export"
       treatment={printing ? "default" : "primary"}
+      data-tutorial={printing ? undefined : "export-go"}
       disabled={!canExport}
       onClick={() => send("export")}
     >
@@ -432,6 +563,7 @@ export function ExportPanel(props: ExportPanelProps) {
     <Button
       key="print"
       treatment={printing ? "primary" : "default"}
+      data-tutorial={printing ? "export-go" : undefined}
       disabled={!canExport}
       onClick={() => send("print")}
     >
@@ -445,29 +577,14 @@ export function ExportPanel(props: ExportPanelProps) {
       subtitle={props.scriptTitle}
       width={960}
       height={640}
+      tutorial="export-screen"
       onClose={props.onClose}
       /* Part and Pages live on the HEADING row so the body is nothing but
          pages — the thing the sheet exists to let you look at. */
       head={
         <>
           <span className="sheet__spacer" />
-          <label className="exportpanel__rangefield exportpanel__typefield">
-            <span>File type</span>
-            <PopupButton
-              label="File type — what the export writes"
-              menuWidth={220}
-              value={props.fileType}
-              disabled={!!props.busy}
-              onChange={props.onFileType}
-              options={[
-                { value: "pdf", label: EXPORT_TYPE_LABEL.pdf },
-                { value: "docx", label: EXPORT_TYPE_LABEL.docx, section: "For a word processor" },
-                { value: "odt", label: EXPORT_TYPE_LABEL.odt, section: "For a word processor" },
-                { value: "rtf", label: EXPORT_TYPE_LABEL.rtf, section: "For a word processor" },
-              ]}
-            />
-          </label>
-          {props.characters.length > 0 && (
+          {paged && props.characters.length > 0 && (
             <label className="exportpanel__rangefield exportpanel__partfield">
               <span>Part</span>
               <PopupButton
@@ -487,27 +604,31 @@ export function ExportPanel(props: ExportPanelProps) {
               />
             </label>
           )}
-          <label className="exportpanel__rangefield">
-            <span>Pages</span>
-            <input
-              data-tutorial="export-range"
-              className="field mono"
-              value={range}
-              autoFocus
-              placeholder="All pages"
-              aria-label={`Pages to ${printing ? "print" : "export"}`}
-              aria-invalid={!!selection.error}
-              aria-describedby="export-range-status"
-              onChange={(e) => editRange(e.target.value)}
-            />
-          </label>
-          <span
-            className={`exportpanel__summary${selection.error && total > 0 ? " is-error" : ""}`}
-            id="export-range-status"
-          >
-            {summary}
-          </span>
-          {!selection.all && !selection.error && (
+          {paged && (
+            <label className="exportpanel__rangefield">
+              <span>Pages</span>
+              <input
+                data-tutorial="export-range"
+                className="field mono"
+                value={range}
+                autoFocus
+                placeholder="All pages"
+                aria-label={`Pages to ${printing ? "print" : "export"}`}
+                aria-invalid={!!selection.error}
+                aria-describedby="export-range-status"
+                onChange={(e) => editRange(e.target.value)}
+              />
+            </label>
+          )}
+          {paged && (
+            <span
+              className={`exportpanel__summary${selection.error && total > 0 ? " is-error" : ""}`}
+              id="export-range-status"
+            >
+              {summary}
+            </span>
+          )}
+          {paged && !selection.all && !selection.error && (
             <Button
               size="small"
               treatment="borderless"
@@ -522,7 +643,52 @@ export function ExportPanel(props: ExportPanelProps) {
       footer={
         <>
           <div className="exportpanel__options">
-            {available.length > 0 ? (
+            {/* First of the options, above Include, so a writer sees it without
+                reading past a long list of pages
+                (docs/app/formatting/formats-and-layout.md#FMT-207). */}
+            <div className="exportpanel__anonymous" data-tutorial="export-anonymous">
+              <label className="exportpanel__check">
+                <Checkbox
+                  on={paged && props.anonymous}
+                  label="Anonymous copy"
+                  describedBy="export-anonymous-help"
+                  disabled={!!props.busy || !paged}
+                  onChange={props.onAnonymous}
+                />
+                <span>Anonymous copy</span>
+              </label>
+              <span
+                className={`sheet__hint${paged && naming.length ? " is-warning" : ""}`}
+                id="export-anonymous-help"
+              >
+                {paged ? anonymousHelp : NOT_ANONYMOUS_HINT}
+              </span>
+            </div>
+            {!paged ? null : available.length > INCLUDE_INLINE_MOST ? (
+              /* Past a handful, the ticks fold into one line that says how
+                 many are going and opens them, grouped on either side of the
+                 script (docs/app/formatting/formats-and-layout.md#FMT-222). */
+              <div
+                className="exportpanel__front exportpanel__front--folded"
+                data-tutorial="export-opening"
+                role="group"
+                aria-labelledby="export-front-label"
+              >
+                <span className="exportpanel__optlabel" id="export-front-label">
+                  Include
+                </span>
+                <IncludeMenu
+                  front={frontAvailable}
+                  back={backAvailable}
+                  frontPages={frontPages}
+                  backPages={backPages}
+                  chosen={frontKinds}
+                  disabled={!!props.busy}
+                  onToggle={toggleFront}
+                  onChoose={onFrontChoice}
+                />
+              </div>
+            ) : available.length > 0 ? (
               /* Any export can carry them — a cover and a cast list in front
                  of an excerpt, or of an actor's sides. */
               <div
@@ -571,103 +737,113 @@ export function ExportPanel(props: ExportPanelProps) {
                 No title page yet — add one from the document menu.
               </span>
             )}
-            <div className="exportpanel__anonymous">
-              <label className="exportpanel__check">
-                <Checkbox
-                  on={props.anonymous}
-                  label="Anonymous copy"
-                  describedBy="export-anonymous-help"
-                  disabled={!!props.busy}
-                  onChange={props.onAnonymous}
-                />
-                <span>Anonymous copy</span>
-              </label>
-              <span
-                className={`sheet__hint${naming.length ? " is-warning" : ""}`}
-                id="export-anonymous-help"
-              >
-                {anonymousHelp}
-              </span>
-            </div>
-            <label className="exportpanel__language">
-              <span>Language</span>
-              <input
-                className="field mono"
-                aria-label="Play language"
-                value={language}
-                aria-invalid={!languageCode}
-                aria-describedby="export-language-help"
-                disabled={!!props.busy}
-                maxLength={100}
-                onChange={(e) => setLanguage(e.target.value)}
-              />
-              <span className="sheet__hint" id="export-language-help">
-                {languageHelp}
-              </span>
-            </label>
           </div>
           <span className="sheet__spacer" />
           {/* One hint, beside the buttons, so sides don't cost the preview a
               row: what sides hold, and whose page numbers these are. */}
           <span className="sheet__hint exportpanel__foothint">
-            {forWordProcessor
-              ? WORD_PROCESSOR_HINT
-              : props.sidesFor
-                ? `${props.sidesFor}'s speeches, each after the line that cues it (in italics), and the scene headings. Sides number their own pages.`
-                : "Pages keep their own numbers — 7–10 prints as 7–10."}
+            {!paged
+              ? typeHint
+              : props.fontNotice
+                ? props.fontNotice
+                : forWordProcessor
+                  ? WORD_PROCESSOR_HINT
+                  : props.sidesFor
+                    ? `${props.sidesFor}'s speeches, each after the line that cues it (in italics), and the scene headings. Sides number their own pages.`
+                    : "Pages keep their own numbers — 7–10 prints as 7–10."}
           </span>
           <Button onClick={props.onClose}>Cancel</Button>
-          {/* The way out the writer asked for is the default, at the end. */}
-          {printing ? exportButton : printButton}
+          {/* The way out the writer asked for is the default, at the end.
+              Print is the PDF's, so a .fountain or the play's .zip has none. */}
+          {printing ? exportButton : paged ? printButton : null}
           {printing ? printButton : exportButton}
         </>
       }
     >
-      {total === 0 ? (
-        <p className="exportpanel__none">This script has no pages yet — write a line first.</p>
-      ) : (
-        <div className="exportpanel__body">
-          {/* A list of sheets, each a button to look at it and a box to
+      <div className="exportpanel__frame">
+        {/* Every file the app writes, chosen in plain sight rather than behind a
+          popup, since Export… opens on the type last exported and a writer has
+          to see at once that it can change. Print is paper, which has no file
+          type (docs/app/formatting/formats-and-layout.md#FMT-221,
+          docs/app/formatting/formats-and-layout.md#FMT-223). */}
+        {!printing && (
+          <div
+            className="exportpanel__typestrip exportpanel__typefield"
+            data-tutorial="export-type"
+            ref={typeStrip}
+          >
+            <span className="exportpanel__optlabel" aria-hidden="true">
+              File type
+            </span>
+            <Segmented
+              size="small"
+              label="File type"
+              value={props.fileType}
+              onChange={(type) => {
+                if (!props.busy) props.onFileType(type);
+              }}
+              options={EXPORT_TYPES.map((t) => ({
+                id: t.id,
+                label: t.label,
+                title: t.title,
+                tutorial: `export-type:${t.id}`,
+              }))}
+            />
+            {props.remembered && props.fileType === openedOn.current && (
+              <span className="sheet__hint">{REMEMBERED_HINT}</span>
+            )}
+          </div>
+        )}
+        {props.fileType === "fountain" ? (
+          <FountainPreview text={props.fountainText} />
+        ) : props.fileType === "play" ? (
+          <PlayPreview name={props.playName ?? props.scriptTitle} />
+        ) : total === 0 ? (
+          <p className="exportpanel__none">This script has no pages yet — write a line first.</p>
+        ) : (
+          <div className="exportpanel__body">
+            {/* A list of sheets, each a button to look at it and a box to
               include it. It was a `listbox` of `option`s with checkboxes
               inside, which a listbox may not hold, so VoiceOver read the
               rail as options and lost the one control that changes the file. */}
-          <div
-            className="exportpanel__rail"
-            role="list"
-            aria-label="Pages"
-            ref={rail}
-            onScroll={raiseMark}
-          >
-            {plan.all.map((sheet, i) => (
-              <PageThumb
-                key={sheet.key}
-                sheet={sheet}
-                spec={spec}
-                built={i <= builtThrough}
-                included={going.has(sheet.key)}
-                focused={sheet.key === focusedSheet?.key}
-                onFocus={() => lookAt(sheet)}
-                onToggle={() =>
-                  sheet.kind === "front"
-                    ? toggleFront(sheet.front.kind)
-                    : togglePage(sheet.page.pageNumber)
-                }
-              />
-            ))}
+            <div
+              className="exportpanel__rail"
+              role="list"
+              aria-label="Pages"
+              ref={rail}
+              onScroll={raiseMark}
+            >
+              {plan.all.map((sheet, i) => (
+                <PageThumb
+                  key={sheet.key}
+                  sheet={sheet}
+                  spec={spec}
+                  built={i <= builtThrough}
+                  included={going.has(sheet.key)}
+                  focused={sheet.key === focusedSheet?.key}
+                  onFocus={() => lookAt(sheet)}
+                  onToggle={() =>
+                    sheet.kind === "front"
+                      ? toggleFront(sheet.front.kind)
+                      : togglePage(sheet.page.pageNumber)
+                  }
+                />
+              ))}
+            </div>
+            <PreviewScroller
+              sheets={plan.chosen}
+              spec={spec}
+              focused={focused}
+              jump={jump}
+              note={note}
+              empty={`Nothing to ${printing ? "print" : "export"} until the page range above can be read.`}
+              label={printing ? "Preview of what will print" : "Preview of what will export"}
+              onScrolledTo={onScrolledTo}
+              onGoTo={onGoTo}
+            />
           </div>
-          <PreviewScroller
-            sheets={plan.chosen}
-            spec={spec}
-            focused={focused}
-            jump={jump}
-            note={note}
-            empty={`Nothing to ${printing ? "print" : "export"} until the page range above can be read.`}
-            label={printing ? "Preview of what will print" : "Preview of what will export"}
-            onScrolledTo={onScrolledTo}
-            onGoTo={onGoTo}
-          />
-        </div>
-      )}
+        )}
+      </div>
     </Sheet>
   );
 }
@@ -825,6 +1001,120 @@ function PreviewScroller(props: {
   );
 }
 
+/**
+ * Include past a handful of pages: one pull-down that says how many are
+ * going and opens the ticks, all and none first, then the pages before the
+ * script and the pages after it, each under its heading. The menu stays up
+ * while ticks are set, and its rows are a menu's checkboxes, so the arrows,
+ * Space and Escape work as in every other menu, and a screen reader says
+ * each page's name and whether it is going.
+ */
+function IncludeMenu(props: {
+  front: readonly FrontSheet[];
+  back: readonly FrontSheet[];
+  frontPages: readonly FrontMatterPage[];
+  backPages: readonly FrontMatterPage[];
+  chosen: readonly FrontSheet[];
+  disabled: boolean;
+  onToggle: (kind: FrontSheet) => void;
+  onChoose: (kinds: FrontSheet[]) => void;
+}) {
+  const all = [...props.front, ...props.back];
+  const on = all.filter((kind) => props.chosen.includes(kind)).length;
+  /* A menu's headings are not read as a row is, so each row says its side
+     of the script itself, to a screen reader alone: "Production Notes,
+     after the script". */
+  const rows = (
+    kinds: readonly FrontSheet[],
+    pages: readonly FrontMatterPage[],
+    side: string,
+  ): MenuEntry[] =>
+    kinds.map((kind) => {
+      const sheets = pages.filter((page) => page.kind === kind).length;
+      const { label } = frontSheetLabel(pages.find((page) => page.kind === kind) ?? { kind });
+      return {
+        id: `include-${kind}`,
+        label: (
+          <>
+            {label}
+            <span className="sr-only">, {side}</span>
+          </>
+        ),
+        text: label,
+        checked: props.chosen.includes(kind),
+        hint: sheets > 1 ? `${sheets} sheets` : undefined,
+        stay: true,
+        onSelect: () => props.onToggle(kind),
+      };
+    });
+  const entries: MenuEntry[] = [
+    { id: "include-all", label: "Select All", stay: true, onSelect: () => props.onChoose(all) },
+    { id: "include-none", label: "Select None", stay: true, onSelect: () => props.onChoose([]) },
+    ...(props.front.length
+      ? [
+          { kind: "section" as const, label: "Before the script" },
+          ...rows(props.front, props.frontPages, "before the script"),
+        ]
+      : []),
+    ...(props.back.length
+      ? [
+          { kind: "section" as const, label: "After the script" },
+          ...rows(props.back, props.backPages, "after the script"),
+        ]
+      : []),
+  ];
+  return (
+    <PullDownButton
+      size="small"
+      label={includeSummary(on, all.length)}
+      entries={entries}
+      menuWidth={260}
+      disabled={props.disabled}
+    />
+  );
+}
+
+/**
+ * A .fountain's preview is its words: the file is text, and this is the text
+ * it holds, so what a Fountain app will open is what is read here.
+ */
+function FountainPreview(props: { text?: () => string | null }) {
+  const { text: read } = props;
+  const text = useMemo(() => read?.() ?? null, [read]);
+  return (
+    <div className="exportpanel__body exportpanel__body--text">
+      <div
+        className="exportpanel__textpane"
+        tabIndex={0}
+        role="region"
+        aria-label="Preview of the .fountain file"
+      >
+        {text === null ? (
+          <p className="exportpanel__empty">Open a script to export it as a .fountain.</p>
+        ) : (
+          <pre className="exportpanel__text">{text}</pre>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The play's .zip: nothing to preview but what it holds, said plainly. */
+function PlayPreview(props: { name: string }) {
+  return (
+    <div className="exportpanel__body exportpanel__body--text">
+      <div className="exportpanel__playnote">
+        <p className="exportpanel__playname">{props.name}.zip</p>
+        <p>
+          Every file of {props.name}, byte for byte, in one folder named for the play: its scripts,
+          the pages before and after them, its notes and its play file.
+        </p>
+        <p>On the Plays screen, New Play › Add a Play from a .zip… opens it in Proscenium.</p>
+      </div>
+    </div>
+  );
+}
+
 /** One kind of unnumbered sheet in the Include list: its name, its tick, and how many sheets it runs to. */
 function IncludeCheck(props: {
   kind: FrontSheet;
@@ -917,13 +1207,24 @@ function SheetPreview(props: { sheet: PlannedSheet; spec: FormatSpec; scale: num
  * the sheet itself is drawn at full size and transformed, which keeps every
  * inch inside it exactly the format's inch. */
 export function sheetStyle(spec: FormatSpec, scale: number): React.CSSProperties {
+  const face = faceOf(spec);
   return {
     ...formatCssVars(spec),
     ["--prev-scale" as string]: `${scale}`,
     // From the spec, like everything else on this page: the type is the
-    // format's type, at the format's size.
-    ["--prev-font" as string]: spec.type.family,
+    // format's type, at the format's size. A measured face is the bundled
+    // file the PDF embeds, kerning and ligatures off, as the page draws it
+    // (docs/app/formatting/formats-and-layout.md#FMT-192).
+    ["--prev-font" as string]: pageFamilyOf(spec),
     ["--prev-size" as string]: `${spec.type.size}pt`,
+    ...(face.widths
+      ? {
+          fontKerning: "none",
+          fontVariantLigatures: "none",
+          fontFeatureSettings: '"kern" 0, "liga" 0, "clig" 0, "calt" 0',
+          fontSynthesis: "none",
+        }
+      : {}),
   } as React.CSSProperties;
 }
 
@@ -952,6 +1253,36 @@ function MarginSlots(props: { slots: NonNullable<LayoutPage["header"]>; classNam
  * Front-matter lines at the shared engine's positions, on a separate sheet
  * or above a sketch's dialogue on its numbered opening page.
  */
+/**
+ * A sheet's bordered text boxes, each a ruled rectangle where the PDF draws
+ * one (docs/app/formatting/formats-and-layout.md#FMT-216). It says nothing to a
+ * screen reader: the box's words are its lines.
+ */
+function FrontBoxes({ boxes, spec }: { boxes?: readonly SheetBox[]; spec: FormatSpec }) {
+  return (
+    <>
+      {(boxes ?? [])
+        .filter((box) => box.border)
+        .map((box) => {
+          const rule = boxRule(box, spec);
+          return (
+            <span
+              key={box.id}
+              className="exportpanel__box"
+              aria-hidden="true"
+              style={{
+                top: `calc(${rule.top} * var(--fmt-line))`,
+                height: `calc(${rule.bottom - rule.top} * var(--fmt-line))`,
+                left: `${inchesToCh(spec, rule.xIn)}ch`,
+                width: `${inchesToCh(spec, rule.widthIn)}ch`,
+              }}
+            />
+          );
+        })}
+    </>
+  );
+}
+
 function FrontLines({ lines, spec }: { lines: FrontMatterLine[]; spec: FormatSpec }) {
   return (
     <>
@@ -1004,6 +1335,7 @@ export function FrontPreviewPage(props: {
       <div className="exportpanel__paper">
         <div className="exportpanel__block">
           <FrontLines lines={page.lines} spec={spec} />
+          <FrontBoxes boxes={page.boxes} spec={spec} />
         </div>
       </div>
     </div>

@@ -232,14 +232,22 @@ export function titleOf(item: BinderItem): string {
  * The subtree of `binder` whose titles match `query`, with every ancestor of a
  * match kept so a hit is never orphaned from the folder it lives in. A folder
  * that matches keeps all of its children — you searched for the folder.
+ *
+ * `keep`, when given, must hold too: a tag chosen in the binder's tag bar
+ * (docs/app/organizing/workspace-model.md#WORK-100). A folder carries no tags,
+ * so under it a folder is kept only for a page in it that does.
  */
-export function filterBinder(binder: BinderItem[], query: string): BinderItem[] {
+export function filterBinder(
+  binder: BinderItem[],
+  query: string,
+  keep?: (item: BinderItem) => boolean,
+): BinderItem[] {
   const q = query.trim().toLowerCase();
-  if (!q) return binder;
+  if (!q && !keep) return binder;
   const walk = (items: BinderItem[]): BinderItem[] => {
     const out: BinderItem[] = [];
     for (const it of items) {
-      const hit = titleOf(it).toLowerCase().includes(q);
+      const hit = (!q || titleOf(it).toLowerCase().includes(q)) && (!keep || keep(it));
       if (hit) {
         out.push(it);
         continue;

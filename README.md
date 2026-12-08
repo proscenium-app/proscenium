@@ -211,7 +211,7 @@ are here: nothing planned, nothing on an iPad.
 
 - **Plain files.** Each play is a folder of ordinary files you can open with
   anything.
-- **Versions.** A copy about every five minutes as you write, what changed
+- **Version History.** A copy about every five minutes as you write, what changed
   since, and a way back.
 - **Changes.** If a file changes on another Mac, both versions are kept and you
   choose.
@@ -286,7 +286,7 @@ the complete contract for everything on disk. The short form:
 - **Atomic writes, both versions kept, nothing silently overwritten.** Nothing
   is ever deleted by the app except to the OS trash
   ([safe writes](docs/app/keeping-work/storage-and-file-format.md#STOR-D9)).
-  Versions, a copy about every five minutes, live in the app’s own data
+  Version History, a copy about every five minutes, lives in the app’s own data
   directory, outside the folder
   ([recovery and versions](docs/app/keeping-work/storage-and-file-format.md#STOR-D10)).
 - **Sync is somebody else’s folder sync.** The app talks to no service. Put the
@@ -504,7 +504,7 @@ service's, so neither can send something this page does not list.
 | `app_launched` | no extra properties | Count how often the app opens each day. |
 | `play_opened` | `plays`: `1`, `2-5`, `6-20`, `21+` | Guide work on the Plays screen without an exact play count. |
 | `surface_shown` | `surface`: `script`, `board`, `outline`, `cast`, `changes`, `format-designer` | See which parts of the app get used and which need work. |
-| `pdf_exported` | `kind`: `whole`, `range`, `sides`; `format`: `dg-modern`, `stage-us-modern`, `stage-uk`, `samuel-french`, `dg-traditional`, `dg-musical`, `sketch-comedy`, `user` | Decide which exports and built-in formats to improve. |
+| `pdf_exported` | `kind`: `whole`, `range`, `sides`; `format`: `dg-modern`, `dg-modern-times`, `stage-us-modern`, `stage-uk`, `samuel-french`, `dg-traditional`, `dg-musical`, `sketch-comedy`, `user` | Decide which exports and built-in formats to improve. |
 | `format_saved` | no extra properties | Know whether writers make their own formats. |
 | `update_installed` | `from`: released version numbers; `to`: released version numbers | Check whether updates arrive and how far behind copies fall. |
 | `error_shown` | `code`: `E-BOOT`, `E-FOLDER-OPEN`, `E-FOLDER-REFUSED`, `E-FOLDER-ACCESS`, `E-ICLOUD`, `E-PLAY-OPEN`, `E-PLAY-NO-SCRIPT`, `E-PLAY-DETAILS`, `E-PLAY-SETTINGS`, `E-PLAY-TRASH`, `E-IMPORT-OPEN`, `E-SCRIPT-OPEN`, `E-PLAY-MISSING`, `E-PLAY-CREATE`, `E-SAVE`, `E-SAVE-LOCKED`, `E-SAVE-PERMISSION`, `E-SAVE-NOT-ALLOWED`, `E-SAVE-DISK-FULL`, `E-SAVE-READ-ONLY`, `E-SAVE-FOLDER-GONE`, `E-SAVE-UNREACHABLE`, `E-CHANGED-ON-DISK`, `E-VERSIONS`, `E-BINDER`, `E-ACTION-STALE`, `E-VAULT-READ`, `E-VAULT-PERMISSION`, `E-EXPORT-PDF`, `E-EXPORT-FONT`, `E-PRINT`, `E-FORMAT-READ`, `E-FORMAT-IMPORT`, `E-FORMAT-EXPORT`, `E-FORMAT-SAVE`, `E-FORMAT-TRASH`, `E-FORMATS-FOLDER`, `E-REVEAL`, `E-FINDER-OPEN`, `E-UPDATE-RESTART`, `E-WATCH`, `E-PRACTICE`, `E-WORKSPACE`, `E-OTHER` | Fix the errors writers actually meet without collecting error messages. |
@@ -518,11 +518,11 @@ service's, so neither can send something this page does not list.
 | Optional feedback details | The exact text under View Details, only when Include technical details is checked | Help understand the problem you are reporting. |
 | Included diagnostic facts | app version/channel, chip, macOS version, accent, built-in format ids or `user`, default format, preference switches, sync-provider kind | Reproduce the setup that matters to your feedback. No play, user-format name, learned word or path appears. |
 | Included diagnostic history | last 20 error codes with their local times/repeat counts; safe local crash summaries | Understand the failures you chose to show us. These precise local times appear only in details you inspect and include. |
-| A browser link you choose | releases, one release version, license, support or privacy | Open the page you requested. These links are not usage events. |
+| A browser link you choose | releases, one release version, license, support, privacy or the Guide | Open the page you requested. These links are not usage events. |
 
 The failure kinds are `RustPanic` for a native panic and `Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `EvalError`, `URIError`, `AggregateError`, `InternalError`, `UnhandledRejection`, `PageError`, `AbortError`, `DataCloneError`, `InvalidStateError`, `NotFoundError`, `NotAllowedError`, `NotSupportedError`, `SecurityError`, `QuotaExceededError`, `NetworkError`, `TimeoutError`, `InvalidCharacterError`, `HierarchyRequestError`, `IndexSizeError` for a page failure. An unrecognized page failure uses `Error`.
 
-The built-in format values are `dg-modern`, `stage-us-modern`, `stage-uk`, `samuel-french`, `dg-traditional`, `dg-musical`, `sketch-comedy`, and
+The built-in format values are `dg-modern`, `dg-modern-times`, `stage-us-modern`, `stage-uk`, `samuel-french`, `dg-traditional`, `dg-musical`, `sketch-comedy`, and
 `user` for every format you made. The error code values are `E-BOOT`, `E-FOLDER-OPEN`, `E-FOLDER-REFUSED`, `E-FOLDER-ACCESS`, `E-ICLOUD`, `E-PLAY-OPEN`, `E-PLAY-NO-SCRIPT`, `E-PLAY-DETAILS`, `E-PLAY-SETTINGS`, `E-PLAY-TRASH`, `E-IMPORT-OPEN`, `E-SCRIPT-OPEN`, `E-PLAY-MISSING`, `E-PLAY-CREATE`, `E-SAVE`, `E-SAVE-LOCKED`, `E-SAVE-PERMISSION`, `E-SAVE-NOT-ALLOWED`, `E-SAVE-DISK-FULL`, `E-SAVE-READ-ONLY`, `E-SAVE-FOLDER-GONE`, `E-SAVE-UNREACHABLE`, `E-CHANGED-ON-DISK`, `E-VERSIONS`, `E-BINDER`, `E-ACTION-STALE`, `E-VAULT-READ`, `E-VAULT-PERMISSION`, `E-EXPORT-PDF`, `E-EXPORT-FONT`, `E-PRINT`, `E-FORMAT-READ`, `E-FORMAT-IMPORT`, `E-FORMAT-EXPORT`, `E-FORMAT-SAVE`, `E-FORMAT-TRASH`, `E-FORMATS-FOLDER`, `E-REVEAL`, `E-FINDER-OPEN`, `E-UPDATE-RESTART`, `E-WATCH`, `E-PRACTICE`, `E-WORKSPACE`, `E-OTHER`.
 
 There are no usage/session/user ids, exact play counts, location fields,
@@ -644,9 +644,9 @@ each export lets you choose which of those pages go with it.
 
 **They want it as a `.docx` file.**
 
-Choose Export .docx… or Export .odt… from the title menu. Each line arrives
-with a named style - Character, Dialogue and the rest - on your format’s page,
-with Courier Prime built in. Their word processor sets its own page breaks, so
+Choose Export .docx… from the title menu, or .odt under File type in the
+window it opens. Each line arrives with a named style - Character, Dialogue
+and the rest - on your format’s page, with Courier Prime built in. Their word processor sets its own page breaks, so
 the pages can differ a little from the PDF. If they need Rich Text, choose
 .rtf under File type in the same window; it is set in Courier New, which
 every reader has.
@@ -659,7 +659,7 @@ format.
 
 **Can I get back something I cut last week?**
 
-Yes. Versions, in the title menu, keeps a copy as you write - about one every
+Yes. Version History, in the title menu, keeps a copy as you write - about one every
 five minutes - and shows what changed between any of them and the script now.
 Restore puts one back, and the script you had is kept too.
 

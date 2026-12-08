@@ -32,15 +32,26 @@ import { moveToTrash, systemWords } from "../ui/system-words";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BINDER_MIME } from "./binder-drag";
 import { ancestorsOf, dropPlan, filterBinder, findItem, folderIds, type DropWhere } from "./binder";
+import { hasTag, NO_TAGS, playTagList, tagKey, type PageTags } from "./play-tags";
 import { BinderIcon, DisclosureIcon, PencilIcon, type IconKind } from "./BinderIcons";
-import { Menu, PlusIcon, announce, requestPageFocus, useMenu, type MenuEntry } from "../ui";
+import {
+  CloudDownIcon,
+  Menu,
+  PlusIcon,
+  announce,
+  requestPageFocus,
+  useMenu,
+  type MenuEntry,
+} from "../ui";
 import { normalizeType } from "../materials/schema";
 import { isKeptScript, titleOf } from "./binder";
 import type { BinderItem, BinderItemType, CardColor } from "./play-file";
 import { BinderMoveSheet } from "./BinderMoveSheet";
+import { TagBar } from "./TagBar";
 import { CARD_COLORS, ColorChoice } from "./card-colors";
 import { AS_TYPED } from "../ui/as-typed";
 import { expandedKey } from "./play-memory";
+import { swallowed } from "../diagnostics/report";
 
 /** One scene, as the rail shows it. Not a file: it opens, and takes a color, and that is all. */
 export interface BinderScene {
@@ -160,6 +171,11 @@ export interface BinderProps {
   newlyFiled?: Set<string>;
   /** Ids whose file is missing on disk. Greyed and labelled, never removed. */
   missingIds?: Set<string>;
+  /**
+   * Paths still coming down from the cloud, and what their mark says
+   * (docs/app/keeping-work/storage-and-file-format.md#STOR-211).
+   */
+  comingDown?: { paths: ReadonlySet<string>; label: string };
   /** The writer has seen what arrived — drop the dots. */
   onAcknowledgeFiled?: () => void;
   /**
@@ -174,6 +190,12 @@ export interface BinderProps {
   onAddPage?: (side: "front" | "back") => void;
   /** Change Template…, asked for from a page of the script (docs/app/formatting/formats-and-layout.md#FMT-178). */
   onChangeTemplate?: (id: string) => void;
+  /** Every page's tags, by id, for the tag bar (docs/app/organizing/workspace-model.md#WORK-100). */
+  tags?: PageTags;
+  /** The tag chosen in the tag bar, or null: only its pages, and their folders, show. */
+  tag?: string | null;
+  /** Choose a tag, or none. */
+  onTag?: (tag: string | null) => void;
 }
 
 /**
@@ -346,7 +368,8 @@ export function Binder(props: BinderProps) {
     try {
       const raw = localStorage.getItem(expandKey(playTitle));
       return raw ? new Set<string>(JSON.parse(raw) as string[]) : new Set<string>();
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return new Set<string>();
     }
   });
@@ -369,16 +392,43 @@ export function Binder(props: BinderProps) {
   useEffect(() => {
     try {
       localStorage.setItem(expandKey(playTitle), JSON.stringify([...collapsed]));
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* a preference that won't persist still works this session */
     }
   }, [collapsed, playTitle]);
 
-  const filtered = useMemo(() => filterBinder(binder, query), [binder, query]);
+  /* The tag bar (docs/app/organizing/workspace-model.md#WORK-100): the play's
+     tags, and the one chosen. A filter typed as "#name" keeps the pages with
+     a tag that begins so, quietly: nothing points to it, the bar is the way. */
+  const pageTags = props.tags ?? NO_TAGS;
+  const tagList = useMemo(() => playTagList(binder, pageTags), [binder, pageTags]);
+  const chosenTag =
+    props.tag && tagList.some((t) => tagKey(t) === tagKey(props.tag ?? "")) ? props.tag : null;
+  const typedTag = query.trim().startsWith("#") ? tagKey(query.trim().slice(1)) : null;
+  const keep = useMemo(
+    () =>
+      chosenTag === null && typedTag === null
+        ? undefined
+        : (item: BinderItem) =>
+            (chosenTag === null || hasTag(pageTags, item.id, chosenTag)) &&
+            (typedTag === null ||
+              (pageTags.get(item.id) ?? []).some((t) => tagKey(t).startsWith(typedTag))),
+    [chosenTag, typedTag, pageTags],
+  );
+  const filtered = useMemo(
+    () => filterBinder(binder, typedTag === null ? query : "", keep),
+    [binder, query, typedTag, keep],
+  );
+  // A tag no page carries any more is no longer chosen.
+  const onTag = props.onTag;
+  useEffect(() => {
+    if (props.tag && !chosenTag) onTag?.(null);
+  }, [props.tag, chosenTag, onTag]);
   // A filter that left folders shut would hide its own results.
   const isOpen = useCallback(
-    (id: string) => (query.trim() ? true : !collapsed.has(id)),
-    [collapsed, query],
+    (id: string) => (query.trim() || chosenTag ? true : !collapsed.has(id)),
+    [collapsed, query, chosenTag],
   );
   const groups = useMemo(
     () => sceneGroups(props.scenes ?? [], props.acts),
@@ -589,7 +639,8 @@ export function Binder(props: BinderProps) {
       keyStyle() === "pc"
         ? e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey
         : e.ctrlKey && e.metaKey && !e.altKey;
-    if (moveChord && row && !readOnly && !query.trim()) {
+    // Not while filtered, by words or a tag: the row it would pass could be hidden.
+    if (moveChord && row && !readOnly && !query.trim() && !chosenTag) {
       const here = findItem(binder, row.item.id);
       if (here) {
         const siblings = here.parentId
@@ -793,6 +844,8 @@ export function Binder(props: BinderProps) {
           }}
         />
       </div>
+
+      {tagList.length > 0 && onTag && <TagBar tags={tagList} chosen={chosenTag} onChoose={onTag} />}
 
       {(props.newlyFiled?.size ?? 0) > 0 && (
         <button
@@ -1035,6 +1088,7 @@ function BinderNode(p: NodeProps) {
   const editing = p.renamingId === item.id;
   const isNew = actions.newlyFiled?.has(item.id) ?? false;
   const isMissing = actions.missingIds?.has(item.id) ?? false;
+  const coming = !isFolder && !!item.path && !!actions.comingDown?.paths.has(item.path);
   const dropping = p.drop?.targetId === item.id ? p.drop : null;
 
   const [draft, setDraft] = useState(titleOf(item));
@@ -1232,6 +1286,18 @@ function BinderNode(p: NodeProps) {
           <span className="binder__label">
             {titleOf(item)}
             {isDraft && <span className="sr-only">, saved draft</span>}
+          </span>
+        )}
+        {/* Beside the name, never inside it: a long name is cut short, and
+            the mark with it. */}
+        {coming && !editing && actions.comingDown && (
+          <span
+            className="cloud-mark"
+            role="img"
+            aria-label={actions.comingDown.label}
+            title={actions.comingDown.label}
+          >
+            <CloudDownIcon size={12} />
           </span>
         )}
         {isNew && !editing && (

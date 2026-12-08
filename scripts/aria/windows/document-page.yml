@@ -17,6 +17,14 @@
   - text: The Weight of Water
   - button "Collapse all folders"
   - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
   - tree "Binder items":
     - treeitem "The Weight of Water" [level=1]
     - treeitem "Characters" [expanded] [level=1]
@@ -42,16 +50,17 @@
   - list "Open in this pane":
   - button "Add a surface to this pane"
   - textbox "File name"
-  - text: water history image-system
+  - button "water"
+  - button "history"
+  - button "image-system"
   - button "Edit Tags"
   - status
-  - group "View":
-    - button "Page" [pressed]
-    - button "Source"
+  - button "Source"
   - toolbar "Formatting":
     - 'button "Paragraph style: Heading 1"': Heading 1
     - button "Bold"
     - button "Italic"
+    - button "Underline"
     - button "Inline code":
       - img
     - button "Link":
@@ -59,6 +68,8 @@
     - button "Bulleted list":
       - img
     - button "Numbered list":
+      - img
+    - button "Checklist":
       - img
     - button "Insert table":
       - img
@@ -82,6 +93,7 @@
   - paragraph: A document is a blank page — it carries no front matter to edit. The whole file is yours.
 - contentinfo:
   - button "<plays>\\The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: 100%"': 100%

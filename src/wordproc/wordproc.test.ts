@@ -155,6 +155,22 @@ function attr(node: Element | undefined, name: string): string {
   return node?.getAttribute(name) ?? "";
 }
 
+/** A .docx body's own children: its paragraphs, tables and closing section, in order. */
+function bodyChildren(document: Element): Element[] {
+  return [...(all(document, "w:body")[0].childNodes as unknown as Element[])].filter(
+    (n) => n.nodeType === 1,
+  );
+}
+
+/** The space before each cell's first paragraph of a body's first pair, where it states one. */
+function cellBefores(document: Element): (string | undefined)[] {
+  const row = all(document, "w:tr")[0];
+  return all(row, "w:tc").map((cell) => {
+    const spacing = all(all(cell, "w:p")[0], "w:spacing")[0];
+    return spacing ? attr(spacing, "w:before") : undefined;
+  });
+}
+
 function docxStyle(parts: Record<string, Uint8Array>, name: string): Element {
   const found = all(xmlOf(parts, "word/styles.xml"), "w:style").find(
     (style) => attr(all(style, "w:name")[0], "w:val") === name,
@@ -449,12 +465,173 @@ describe("what goes in", () => {
       ),
       "word/document.xml",
     );
+    const scene1 = all(docx, "w:p").find((p) => p.textContent === "SCENE 1")!;
     const scene2 = all(docx, "w:p").find((p) => p.textContent === "SCENE 2")!;
-    // Scene 2's two blank lines, less the hairline's point that carries the section break above it.
     const pitch = Math.round(DG.type.size * DG.type.lineHeight * 20);
+    // The pair's blank line hangs below the heading above it, less the
+    // hairline's point, so Scene 2 keeps its style's two
+    // (docs/app/formatting/formats-and-layout.md#FMT-209,
+    // docs/app/formatting/formats-and-layout.md#FMT-210).
+    expect(attr(all(scene1, "w:spacing")[0], "w:after")).toBe(String(pitch - 20));
+    expect(all(scene2, "w:spacing")).toHaveLength(0);
+    expect(cellBefores(docx)).toEqual(["0", "0"]);
+  });
+
+  it("docs/app/formatting/formats-and-layout.md#FMT-209: a pair and the hairline below it are as tall as the engine's pair, so a page the pair fills keeps the hairline", () => {
+    const pitch = Math.round(DG.type.size * DG.type.lineHeight * 20);
+    const numbered = spec({
+      ...dgModernRaw,
+      id: "numbered",
+      header: { ...dgModernRaw.header, content: { right: "{actRoman}-{sceneNumber}-{page}" } },
+    });
+    const pairThenAct =
+      "# ACT ONE\n\n## SCENE 1\n\nA room.\n\nMARA\nLeft.\n\nJONAH ^\nRight.\n\n# ACT TWO\n\n## SCENE 1\n\nMARA\nOn.\n";
+    for (const [play, format] of [
+      [pairThenAct, numbered],
+      // A play that ends on a pair: the body's closing hairline.
+      ["# ACT ONE\n\n## SCENE 1\n\nA room.\n\nMARA\nLeft.\n\nJONAH ^\nRight.\n", DG],
+    ] as const) {
+      const body = xmlOf(
+        unzip(writeScriptDocument("docx", input({ spec: format, frontSheets: [] }, play), FONTS)),
+        "word/document.xml",
+      );
+      const children = bodyChildren(body);
+      const table = children.findIndex((n) => n.localName === "tbl");
+      const hair = children[table + 1];
+      expect(attr(all(hair, "w:spacing")[0], "w:line")).toBe("20");
+      // One blank line below the direction above the pair, less the
+      // hairline's point: the line, the pair and the hairline are together
+      // the engine's line and the pair's rows.
+      expect(attr(all(children[table - 1], "w:spacing")[0], "w:after")).toBe(String(pitch - 20));
+      expect(cellBefores(body)).toEqual(["0", "0"]);
+      // The heading after the break takes nothing back.
+      const next = children[table + 2];
+      if (next?.localName === "p") expect(all(next, "w:spacing")).toHaveLength(0);
+    }
+
+    // The .rtf the same way: the direction's space after gives the point, and
+    // the act after the section break keeps its own space before.
+    const rtf = new TextDecoder().decode(
+      writeScriptDocument("rtf", input({ spec: numbered, frontSheets: [] }, pairThenAct), null),
+    );
+    const room = rtf.split("\\pard").find((p) => p.includes("A room."))!;
+    expect(room).toContain(`\\sa${pitch - 20}`);
+    const cells = rtf.split("\\pard").filter((p) => p.includes("\\intbl"));
+    expect(cells.filter((p) => /\\sb[1-9]/.test(p))).toHaveLength(0);
+    expect(rtf).toContain("\\sl-20\\slmult0\\fs2 \\sect");
+    const act2 = rtf.split("\\pard").find((p) => p.includes("ACT TWO"))!;
+    expect(act2).toContain("\\sb0");
+  });
+
+  it("docs/app/formatting/formats-and-layout.md#FMT-209: a pair with no space above it leaves the next paragraph to give the hairline's point back", () => {
+    const pitch = Math.round(DG.type.size * DG.type.lineHeight * 20);
+    const numbered = spec({
+      ...dgModernRaw,
+      id: "numbered",
+      header: { ...dgModernRaw.header, content: { right: "{actRoman}-{sceneNumber}-{page}" } },
+    });
+    // A page break puts the pair at the top of a page, with no line above it.
+    const play =
+      "# ACT ONE\n\n## SCENE 1\n\nA room.\n\n===\n\nMARA\nLeft.\n\nJONAH ^\nRight.\n\n## SCENE 2\n\nMARA\nOn.\n";
+    const body = xmlOf(
+      unzip(writeScriptDocument("docx", input({ spec: numbered, frontSheets: [] }, play), FONTS)),
+      "word/document.xml",
+    );
+    expect(cellBefores(body).every((before) => before === undefined || before === "0")).toBe(true);
+    const scene2 = all(body, "w:p").find((p) => p.textContent === "SCENE 2")!;
     expect(attr(all(scene2, "w:spacing")[0], "w:before")).toBe(
       String(DG.elements.scene.spacingBefore * pitch - 20),
     );
+  });
+
+  it("docs/app/formatting/formats-and-layout.md#FMT-210: the blank lines above a pair hang below the paragraph before it, in all three files", () => {
+    const pitch = Math.round(DG.type.size * DG.type.lineHeight * 20);
+    const pitchPt = DG.type.size * DG.type.lineHeight;
+    const play = "# ACT ONE\n\nA room.\n\nMARA\nLeft.\n\nJONAH ^\nRight.\n\nMARA\nAfter.\n";
+    const make = (type: DocumentType) =>
+      writeScriptDocument(type, input({ frontSheets: [] }, play), FONTS);
+
+    // The model: the direction holds the pair's gap, the pair none.
+    const items = buildDocument(input({ frontSheets: [] }, play)).sections.flatMap((s) => s.items);
+    const pair = items.findIndex((i) => i.kind === "dual");
+    const above = items[pair - 1];
+    expect(above.kind === "p" && above.spaceAfterRows).toBe(1);
+
+    const docx = xmlOf(unzip(make("docx")), "word/document.xml");
+    const children = bodyChildren(docx);
+    const table = children.findIndex((n) => n.localName === "tbl");
+    const spacing = all(children[table - 1], "w:spacing")[0];
+    expect(attr(spacing, "w:after")).toBe(String(pitch));
+    // A paragraph that states its space after states its space before too.
+    expect(attr(spacing, "w:before")).not.toBe("");
+    expect(cellBefores(docx)).toEqual(["0", "0"]);
+
+    // The .odt states both margins, or a reader drops the style's space
+    // before when only the space after is given.
+    const odt = unzip(make("odt"));
+    const content = xmlOf(odt, "content.xml");
+    const room = all(content, "text:p").find((p) => p.textContent === "A room.")!;
+    const style = all(content, "style:style").find(
+      (s) => attr(s, "style:name") === attr(room, "text:style-name"),
+    )!;
+    const props = all(style, "style:paragraph-properties")[0];
+    expect(Number.parseFloat(attr(props, "fo:margin-bottom"))).toBeCloseTo(pitchPt, 3);
+    expect(attr(props, "fo:margin-top")).not.toBe("");
+
+    const rtf = new TextDecoder().decode(make("rtf"));
+    expect(rtf.split("\\pard").find((p) => p.includes("A room."))).toContain(`\\sa${pitch}\\`);
+    const cells = rtf.split("\\pard").filter((p) => p.includes("\\intbl"));
+    expect(cells.filter((p) => /\\sb[1-9]/.test(p))).toHaveLength(0);
+  });
+
+  it("docs/app/formatting/formats-and-layout.md#FMT-210: a pair straight after a pair has an empty paragraph between them as tall as the gap, kept with neither", () => {
+    const pitch = Math.round(DG.type.size * DG.type.lineHeight * 20);
+    const pairs =
+      "# ACT ONE\n\nA room.\n\nMARA\nLeft.\n\nJONAH ^\nRight.\n\nMARA\nAgain.\n\nJONAH ^\nAnd again.\n";
+    // Ending on the second pair, its hairline's point comes out of the gap
+    // paragraph; with a speech after it, the gap is whole.
+    for (const [play, height] of [
+      [`${pairs}\nMARA\nAfter.\n`, pitch],
+      [pairs, pitch - 20],
+    ] as const) {
+      const make = (type: DocumentType) =>
+        writeScriptDocument(type, input({ frontSheets: [] }, play), FONTS);
+
+      const docx = xmlOf(unzip(make("docx")), "word/document.xml");
+      const children = bodyChildren(docx);
+      const tables = children.flatMap((n, i) => (n.localName === "tbl" ? [i] : []));
+      expect(tables).toHaveLength(2);
+      expect(tables[1] - tables[0]).toBe(2);
+      const gap = children[tables[0] + 1];
+      expect(all(gap, "w:pStyle")).toHaveLength(0);
+      expect(all(gap, "w:keepNext")).toHaveLength(0);
+      expect(all(gap, "w:t")).toHaveLength(0);
+      const spacing = all(gap, "w:spacing")[0];
+      expect(attr(spacing, "w:line")).toBe(String(height));
+      expect(attr(spacing, "w:lineRule")).toBe("exact");
+      expect([attr(spacing, "w:before"), attr(spacing, "w:after")]).toEqual(["0", "0"]);
+
+      const content = xmlOf(unzip(make("odt")), "content.xml");
+      const body = all(content, "office:text")[0];
+      const kids = [...(body.childNodes as unknown as Element[])].filter((n) => n.nodeType === 1);
+      const odtTables = kids.flatMap((n, i) => (n.localName === "table" ? [i] : []));
+      expect(odtTables[1] - odtTables[0]).toBe(2);
+      const odtGap = kids[odtTables[0] + 1];
+      const style = all(content, "style:style").find(
+        (s) => attr(s, "style:name") === attr(odtGap, "text:style-name"),
+      )!;
+      const props = all(style, "style:paragraph-properties")[0];
+      expect(Number.parseFloat(attr(props, "fo:line-height"))).toBeCloseTo(height / 20, 3);
+      expect(attr(props, "fo:keep-with-next")).toBe("");
+      // A body that ends on a pair ends on a hairline paragraph in the .odt too.
+      const last = kids[kids.length - 1];
+      expect(last.localName === "p" && attr(last, "text:style-name") === "Hairline").toBe(
+        height !== pitch,
+      );
+
+      const rtf = new TextDecoder().decode(make("rtf"));
+      expect(rtf).toContain(`\\pard\\plain\\sb0\\sa0\\sl-${height}\\slmult0\\fs2 \\par\n\\trowd`);
+    }
   });
 
   it("docs/app/formatting/formats-and-layout.md#FMT-150: the chosen front sheets come first, each kind on a new page, unnumbered", () => {
@@ -523,7 +700,7 @@ describe("what goes in", () => {
     expect(first.kind === "p" && first.style).toBe("title");
   });
 
-  it("docs/app/formatting/formats-and-layout.md#FMT-145: an excerpt holds the words of those pages, numbered from the first", () => {
+  it("docs/app/formatting/formats-and-layout.md#FMT-224: an excerpt holds the words of those pages, numbered from the first", () => {
     const text = longPlay(1, 4);
     const whole = buildDocument(input({ frontSheets: [] }, text));
     const excerpt = buildDocument(input({ pages: [3], frontSheets: [] }, text));
@@ -533,7 +710,7 @@ describe("what goes in", () => {
     const words = (d: typeof whole) =>
       d.sections
         .flatMap((s) => s.items)
-        .flatMap((i) => (i.kind === "p" ? [i] : [...i.left, ...i.right]))
+        .flatMap((i) => (i.kind === "p" ? [i] : i.kind === "dual" ? [...i.left, ...i.right] : []))
         .map((p) => p.inlines.map((i) => (i.kind === "text" ? i.text : " ")).join(""));
     expect(words(excerpt).length).toBeLessThan(words(whole).length);
     expect(words(excerpt).join(" ")).not.toContain("Line 1.1.0");
@@ -777,6 +954,22 @@ describe("the round trip through the importer", () => {
         expect.arrayContaining(["crying:strong", "tap:em", "pipe:underline"]),
       );
       expect(back.frontMatter.title).toBe("The Tide Table");
+    });
+
+    it(`a .${type} with pairs in a row, ending on one, comes back with no element the gap or hairline paragraphs made`, () => {
+      // docs/app/formatting/formats-and-layout.md#FMT-210
+      const source = input(
+        { frontSheets: [] },
+        "Title: The Tide Table\n\n# ACT ONE\n\nA room.\n\nMARA\nLeft.\n\nJONAH ^\nRight.\n\nMARA\nAgain.\n\nJONAH ^\nAnd again.\n",
+      );
+      const imported = read(type, writeScriptDocument(type, source, FONTS));
+      expect(
+        reviewLines(imported, "detect", EMPTY_CORRECTIONS)
+          .filter((line) => line.review)
+          .map((line) => line.style),
+      ).toEqual([]);
+      const back = parse(makeScript(imported, "The Tide Table", "detect", EMPTY_CORRECTIONS));
+      expect(blocks(back.doc)).toEqual(blocks(source.doc));
     });
 
     it(`a .${type} in a format that decorates returns the decoration as text, and a whole element's emphasis as emphasis`, () => {

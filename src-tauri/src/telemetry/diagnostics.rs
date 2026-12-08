@@ -23,6 +23,7 @@ use serde_json::{Map, Value};
 use super::crash::{self, CrashRecord};
 use super::errors::{self, Entry};
 use super::events::{Channel, FormatRef};
+use super::report::{self, ErrorRecord};
 use crate::settings::{self, OpenAtLaunch, Settings, UpdateTrack};
 
 /// Error codes shown, newest first.
@@ -42,6 +43,8 @@ pub struct Facts {
     pub can_send: bool,
     pub errors: Vec<Entry>,
     pub crashes: Vec<CrashRecord>,
+    /// Error reports kept to send (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8), newest first.
+    pub error_reports: Vec<ErrorRecord>,
 }
 
 /// Where the facts are read from.
@@ -97,6 +100,10 @@ pub fn gather(sources: &Sources) -> Facts {
         can_send: sources.can_send,
         errors: shown,
         crashes: crash::read_all(&sources.data_dir.join(super::CRASH_DIR))
+            .into_iter()
+            .map(|(_, record)| record)
+            .collect(),
+        error_reports: report::read_all(&sources.data_dir.join(super::ERROR_REPORT_DIR))
             .into_iter()
             .map(|(_, record)| record)
             .collect(),
@@ -257,6 +264,21 @@ pub fn text(facts: &Facts) -> String {
             record.version
         ));
     }
+
+    out.push_str(&format!(
+        "\nError reports waiting to be sent from this {MACHINE}\n"
+    ));
+    if facts.error_reports.is_empty() {
+        out.push_str("  none\n");
+    }
+    for record in &facts.error_reports {
+        out.push_str(&format!(
+            "  {}  {}  in {}\n",
+            when(&record.at),
+            record.summary(),
+            record.version
+        ));
+    }
     out
 }
 
@@ -412,6 +434,7 @@ mod tests {
                 function: Some("proscenium_lib::vault::save".into()),
                 lineno: Some(120),
                 colno: None,
+                chunk: None,
             }],
             "0.9.1",
             crate::telemetry::example::SENT,
@@ -496,6 +519,7 @@ mod tests {
             "Intel (x86_64)"
         };
         let crashes = format!("Crashes on this {MACHINE}\n  none");
+        let error_reports = format!("Error reports waiting to be sent from this {MACHINE}\n  none");
         for said in [
             "(app-store)",
             chip,
@@ -506,6 +530,7 @@ mod tests {
             "reports disabled and sends nothing",
             "Recent errors, newest first\n  none",
             &crashes,
+            &error_reports,
         ] {
             assert!(text.contains(said), "{said:?}:\n{text}");
         }

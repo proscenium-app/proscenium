@@ -20,14 +20,14 @@
       - cell "—"
       - cell "More actions for “The Lighthouse”":
         - button "More actions for “The Lighthouse”"
-    - 'row "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull. 2 pages Status for The Weight of Water: drafting <date and time> More actions for “The Weight of Water”"':
+    - 'row "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull. 2 pages Status for The Weight of Water: Drafting <date> More actions for “The Weight of Water”"':
       - cell "The Weight of Water A flooded house, a brother who came back, and a plug nobody will pull.":
         - button "The Weight of Water"
         - textbox "Logline for The Weight of Water"
       - cell "2 pages"
-      - 'cell "Status for The Weight of Water: drafting"':
-        - 'button "Status for The Weight of Water: drafting"': drafting
-      - cell "<date and time>"
+      - 'cell "Status for The Weight of Water: Drafting"':
+        - 'button "Status for The Weight of Water: Drafting"': Drafting
+      - cell "<date>"
       - cell "More actions for “The Weight of Water”":
         - button "More actions for “The Weight of Water”"
     - row "Play Progress Status Modified Actions":

@@ -423,6 +423,25 @@ export function pageRangeLabel(pages: number[]): string {
 }
 
 /**
+ * The name an export suggests, before its extension: the script's, then what
+ * the copy is, so sides, an excerpt or an anonymous copy can never be taken
+ * for (or overwrite) the whole script beside it — "Practice Play (anonymous)",
+ * "Hay Fever (SOREL sides, pages 3-5)".
+ */
+export function exportBaseName(
+  script: string,
+  opts: { sidesFor?: readonly string[]; pages?: number[] | null; anonymous?: boolean },
+): string {
+  const parts = [
+    // An actor's roles joined by "&": a slash is no character of a file's name.
+    opts.sidesFor?.length ? `${opts.sidesFor.join(" & ")} sides` : "",
+    opts.pages ? pageRangeLabel(opts.pages) : "",
+    opts.anonymous ? "anonymous" : "",
+  ].filter(Boolean);
+  return script + (parts.length ? ` (${parts.join(", ")})` : "");
+}
+
+/**
  * Narrow a layout to the chosen printed pages. Nothing is re-flowed: the pages
  * that survive are byte-for-byte the pages the editor is showing, headers and
  * numbering included, which is the whole point of having one paginator.

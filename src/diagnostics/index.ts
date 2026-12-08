@@ -20,6 +20,7 @@ import {
 import type { LessonId, Task } from "../tutorial/lessons";
 import type { ToastSpec } from "../ui";
 import type { ErrorCode } from "./error-codes";
+import { reportShown } from "./report";
 
 export {
   ERROR_CODES,
@@ -29,10 +30,17 @@ export {
   type ShownError,
 } from "./error-codes";
 export { pageErrorSignal } from "./page-error";
+export { noteRaised } from "./raised";
+export { reportLogged, reportState } from "./report";
 
-/** An error toast was shown: kept in the local log, and reported if reports are on. */
-export function errorShown(code: ErrorCode): void {
+/**
+ * An error was shown: kept in the local log by its code, and reported, with
+ * where it was raised, if reports are on (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8).
+ * The words only find where it was raised; they never leave the page.
+ */
+export function errorShown(code: ErrorCode, title = "", detail?: string): void {
   telemetry.record({ name: "error_shown", code });
+  reportShown(code, title, detail);
 }
 
 /** A surface came on screen. Rust reports each one once a launch. */

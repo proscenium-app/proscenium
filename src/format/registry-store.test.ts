@@ -54,6 +54,6 @@ describe("format origins", () => {
     const registry = FormatRegistry.withBuiltins();
     registry.addUserFormat("broken.json", "{ nope");
     expect(registry.warnings).toHaveLength(1);
-    expect(registry.list()).toHaveLength(7);
+    expect(registry.list()).toHaveLength(8);
   });
 });

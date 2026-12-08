@@ -110,37 +110,40 @@ export function TrashSheet({
         </>
       }
     >
-      {entries === null ? (
-        <p className="trash__note">Reading {trash}…</p>
-      ) : entries.length === 0 ? (
-        <p className="trash__note">Nothing is in {trash}.</p>
-      ) : (
-        <ul className="trash__list" ref={list} aria-label={`What ${trash} keeps`}>
-          {entries.map((entry, i) => {
-            const title = trashTitle(entry);
-            const ring = entry.ring.kind === "play" ? `play:${entry.ring.playId}` : entry.ring.kind;
-            return (
-              <li className="trash__row" key={`${ring}/${entry.name}`}>
-                <span className="trash__what">
-                  <span className="trash__title">{title}</span>
-                  <span className="trash__where">
-                    {trashWhat(entry, plays)} · Deleted {deletedLabel(entry.deletedMs)}
+      <div className="trash">
+        {entries === null ? (
+          <p className="trash__note">Reading {trash}…</p>
+        ) : entries.length === 0 ? (
+          <p className="trash__note">Nothing is in {trash}.</p>
+        ) : (
+          <ul className="trash__list" ref={list} aria-label={`What ${trash} keeps`}>
+            {entries.map((entry, i) => {
+              const title = trashTitle(entry);
+              const ring =
+                entry.ring.kind === "play" ? `play:${entry.ring.playId}` : entry.ring.kind;
+              return (
+                <li className="trash__row" key={`${ring}/${entry.name}`}>
+                  <span className="trash__what">
+                    <span className="trash__title">{title}</span>
+                    <span className="trash__where">
+                      {trashWhat(entry, plays)} · Deleted {deletedLabel(entry.deletedMs)}
+                    </span>
                   </span>
-                </span>
-                <Button
-                  className="trash__putback"
-                  disabled={busy}
-                  aria-label={`Put Back “${title}”`}
-                  onClick={() => void putBack(entry, i)}
-                >
-                  Put Back
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {said && <p className="trash__said">{said}</p>}
+                  <Button
+                    className="trash__putback"
+                    disabled={busy}
+                    aria-label={`Put Back “${title}”`}
+                    onClick={() => void putBack(entry, i)}
+                  >
+                    Put Back
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {said && <p className="trash__said">{said}</p>}
+      </div>
     </Sheet>
   );
 }

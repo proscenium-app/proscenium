@@ -19,8 +19,8 @@
   - searchbox "Filter the binder"
   - tree "Binder items":
     - treeitem "Practice Play" [level=1]
-    - treeitem "Characters" [expanded] [level=1]
-    - group "Characters": Empty
+    - treeitem "Character Notes" [expanded] [level=1]
+    - group "Character Notes": Empty
     - treeitem "Notes" [expanded] [level=1]
     - group "Notes": Empty
     - treeitem "Untitled Rename “Untitled” Actions for “Untitled”" [level=1] [selected]:

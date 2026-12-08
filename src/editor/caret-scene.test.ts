@@ -8,7 +8,32 @@
  * marker could leave its segment.
  */
 import { describe, expect, it } from "bun:test";
-import { throughScene } from "./caret-scene";
+import { heldScene, throughScene } from "./caret-scene";
+
+describe("heldScene: what the page map lights when a read finds nothing", () => {
+  it("keeps the scene it held, while the script has it, wherever the caret is", () => {
+    expect(heldScene(0, 3, 2)).toBe(0);
+    expect(heldScene(2, 3, 0)).toBe(2);
+  });
+
+  it("lights the caret's scene where it held nothing: a play opened after the empty one between", () => {
+    expect(heldScene(null, 1, 0)).toBe(0);
+    expect(heldScene(null, 3, 2)).toBe(2);
+    // The caret above every scene heading: the start of the play.
+    expect(heldScene(null, 3, null)).toBe(0);
+  });
+
+  it("never keeps a scene the script does not have, another play's or one taken out", () => {
+    expect(heldScene(2, 1, 0)).toBe(0);
+    expect(heldScene(5, 3, 1)).toBe(1);
+    expect(heldScene(5, 3, null)).toBe(0);
+  });
+
+  it("lights none in a script with no scenes", () => {
+    expect(heldScene(null, 0, null)).toBeNull();
+    expect(heldScene(2, 0, null)).toBeNull();
+  });
+});
 
 describe("throughScene", () => {
   it("is the share of the scene above the reading point", () => {

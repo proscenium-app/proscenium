@@ -24,7 +24,8 @@
  * divide it, since nothing else on the page says a scene begins at `##`.
  */
 import { useEffect, useRef, useState } from "react";
-import type { ScenePageMap } from "../layout";
+import type { PlayRunningTime, ScenePageMap } from "../layout";
+import { RunningTimeRow, type RunningTimeOf } from "./RunningTimeGroup";
 import type { SceneCard } from "../workspace";
 import { CARD_COLORS as COLORS } from "../workspace/card-colors";
 import type { Card } from "../workspace";
@@ -101,7 +102,16 @@ export function SceneInspector({
   onReviewChange,
   whole = false,
   scriptTitle = "",
+  running = null,
+  onRunningTime,
 }: {
+  /** How long the play and each scene run (layout/running-time.ts). */
+  running?: PlayRunningTime | null;
+  /**
+   * Opens the sheet that says how this scene's figure was worked out: the
+   * scene by its ordinal, or null where the play is one scene.
+   */
+  onRunningTime?: (of: RunningTimeOf, ordinal: number | null) => void;
   scene: SceneCard | null;
   scenePages?: ScenePageMap;
   /** The scene is the whole script, which no scene line divides. */
@@ -119,7 +129,10 @@ export function SceneInspector({
   pendingChange: { when: string } | null;
   onReviewChange: () => void;
 }) {
-  if (!scene) {
+  // Above the first scene line the caret is in no scene, so there is no
+  // scene's time to give; the play's is in the status bar
+  // (docs/app/organizing/workspace-model.md#WORK-110).
+  if (!scene)
     return (
       <div className="emptysurface">
         <span className="emptysurface__glyph">
@@ -132,7 +145,6 @@ export function SceneInspector({
         </p>
       </div>
     );
-  }
 
   // The whole play runs from the script's first page to its last; the page
   // map lists only scenes a line begins, so it has no entry for this one.
@@ -147,6 +159,13 @@ export function SceneInspector({
     ?.scenes.indexOf(scene.anchor.ordinal);
   const sceneNo = (ordinalInAct ?? scene.anchor.ordinal) + 1;
   const speechCount = speakers.reduce((n, s) => n + s.speeches, 0);
+  // This scene's running time, or the play's where the play is one scene. A
+  // scene with no words runs no time and says none.
+  const sceneTime = running
+    ? whole
+      ? running.play
+      : (running.scenes[scene.anchor.ordinal] ?? null)
+    : null;
 
   return (
     <div className="inspector__scroll insp">
@@ -188,7 +207,7 @@ export function SceneInspector({
           label="Summary"
           area
           value={scene.synopsis ?? ""}
-          placeholder="What happens, in one line."
+          placeholder="Summary of the scene"
           onCommit={(v) => onEditSynopsis(scene.anchor.ordinal, v)}
         />
       </section>
@@ -253,7 +272,7 @@ export function SceneInspector({
           label="Notes"
           area
           value={scene.card.boardNote ?? ""}
-          placeholder="Thinking that is not in the script yet."
+          placeholder="Notes for the scene"
           onCommit={(v) => onSetCard(scene.id, { boardNote: v })}
         />
       </section>
@@ -269,6 +288,15 @@ export function SceneInspector({
             ))}
           </div>
         </section>
+      )}
+
+      {sceneTime && sceneTime.mid > 0 && (
+        <RunningTimeRow
+          time={sceneTime}
+          onOpen={() =>
+            onRunningTime?.(whole ? "The play" : "This scene", whole ? null : scene.anchor.ordinal)
+          }
+        />
       )}
 
       <section className="insp__group">

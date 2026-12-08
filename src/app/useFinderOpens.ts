@@ -29,6 +29,7 @@ import { onOpened, opened } from "../storage";
 import type { ToastSpec } from "../ui";
 import { classifyOpened, inPlaysFolder, type PlayLocation } from "../workspace";
 import type { Workspace } from "./useWorkspace";
+import { swallowed } from "../diagnostics/report";
 
 /** A question for the writer, shown as a sheet until answered. */
 export type OpenRequest =
@@ -202,7 +203,8 @@ export function useFinderOpens(
       try {
         const paths = await opened.take();
         for (const p of paths) if (!queue.current.includes(p)) queue.current.push(p);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         return;
       }
       void pump();

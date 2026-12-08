@@ -716,8 +716,8 @@ pub async fn update_restart(app: AppHandle) -> Result<RestartOutcome, String> {
         }
     })
     .await
-    .map_err(|e| e.to_string())
-    .and_then(|r| r.map_err(|e| e.to_string()));
+    .map_err(crate::telemetry::report::refused)
+    .and_then(|r| r.map_err(crate::telemetry::report::refused));
     if let Err(e) = installed {
         // Still downloaded and verified: the writer can try again.
         let updates = app.state::<Updates>();
@@ -735,7 +735,7 @@ pub async fn update_restart(app: AppHandle) -> Result<RestartOutcome, String> {
     }
     #[cfg(target_os = "macos")]
     {
-        relaunch::ask(install::running_bundle().map_err(|e| e.to_string())?);
+        relaunch::ask(install::running_bundle().map_err(crate::telemetry::report::refused)?);
         app.exit(0);
         // The app is ending; this command's answer is never read.
         match std::future::pending::<std::convert::Infallible>().await {}
@@ -819,6 +819,7 @@ pub fn install_at_quit(app: &AppHandle) {
         .install(bytes.as_slice());
     if let Err(e) = installed {
         eprintln!("updates: the update could not be installed at quit: {e}");
+        crate::telemetry::report::logged(None);
     }
 }
 
@@ -857,6 +858,7 @@ pub mod relaunch {
             // The writer still gets the app back: started directly, as
             // before, rather than left closed.
             eprintln!("Proscenium could not reopen itself through LaunchServices");
+            crate::telemetry::report::logged(None);
             if let Ok(exe) = std::env::current_exe() {
                 let _ = Command::new(exe).spawn();
             }

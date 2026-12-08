@@ -1,0 +1,156 @@
+- banner:
+  - button "Hide the binder" [pressed]
+  - button "All Plays"
+  - button "The Weight of Water"
+  - tablist "What this pane shows":
+    - tab "Script" [selected]
+    - tab "Board"
+    - tab "Outline"
+    - tab "Cast"
+    - tab "Changes"
+  - button "Open another surface in this pane"
+  - button "Help & Tutorials"
+  - button "Feedback"
+  - button "Split side by side"
+  - button "Show the inspector"
+- navigation "Binder":
+  - text: The Weight of Water
+  - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "act-1"
+    - button "act-2"
+    - button "history"
+    - button "image-system"
+    - button "outline"
+    - button "protagonist"
+    - button "water"
+  - tree "Binder items":
+    - treeitem "The Weight of Water Rename “The Weight of Water” Actions for “The Weight of Water”" [level=1] [selected]:
+      - text: The Weight of Water
+      - button "Rename “The Weight of Water”"
+      - button "Actions for “The Weight of Water”"
+    - group "Scenes in The Weight of Water":
+      - treeitem "ACT ONE 1–2" [expanded] [level=2]
+      - group "Scenes in ACT ONE":
+        - treeitem "SCENE 1 1" [level=3]
+        - treeitem "SCENE 2 1–2" [level=3]
+      - treeitem "ACT TWO 2" [expanded] [level=2]
+      - group "Scenes in ACT TWO":
+        - treeitem "SCENE 1 2" [level=3] [selected]
+    - treeitem "Characters" [expanded] [level=1]
+    - group "Characters":
+      - treeitem "Mara" [level=2]
+      - treeitem "Jonah" [level=2]
+    - treeitem "Research" [expanded] [level=1]
+    - group "Research":
+      - treeitem "1953 North Sea Flood" [level=2]
+    - treeitem "Notes" [expanded] [level=1]
+    - group "Notes":
+      - treeitem "Structure" [level=2]
+    - treeitem "Loglines" [expanded] [level=1]
+    - group "Loglines":
+      - treeitem "Logline" [level=2]
+  - button "New"
+  - text: at the top level
+- separator "Resize the binder"
+- main "Play":
+  - list "Open in this pane":
+  - button "Add a surface to this pane"
+  - 'button "What this line is: Action"': Action
+  - text: Tab cycles · ; menu
+  - button "Bold": ⌘B
+  - button "Italic": ⌘I
+  - button "Underline": ⌘U
+  - button "Line Break ⇧⏎"
+  - button "Page Break ⌘⏎"
+  - button "+ Comment ⌘⌥M"
+  - button "Comments ⌘⇧C"
+  - text: Page 2 of 2
+  - textbox "Script"
+  - 'img "Scene navigation: 2 pages. On screen: <scene>"'
+- contentinfo:
+  - button "/dev/sample-vault/The Weight of Water"
+  - 'button "Running time: about 1 minute"': About 1 min
+  - text: <save status>
+  - button "Zoom out"
+  - 'button "Zoom: 100%"': 100%
+  - button "Zoom in"
+- status
+- alert
+- toolbar "What’s New in Proscenium 1.2":
+  - text: What’s New 4 of 5
+  - button "Previous"
+  - button "Next"
+  - button "Back to What’s New"
+  - button "Close What’s New"
+- dialog "Settings":
+  - button "Close"
+  - heading "Settings" [level=2]
+  - tablist "Settings sections":
+    - tab "General"
+    - tab "Appearance" [selected]
+    - tab "Writing"
+    - tab "Formats"
+    - tab "Keyboard Shortcuts"
+    - tab "Help & Feedback"
+    - tab "Privacy"
+    - tab "Updates"
+    - tab "About"
+  - tabpanel "Appearance":
+    - heading "Appearance" [level=3]
+    - heading "Text" [level=4]
+    - text: Text size
+    - combobox "Text size":
+      - option "100%" [selected]
+      - option "125%"
+      - option "150%"
+      - option "175%"
+      - option "200%"
+    - paragraph: Applies to menus, panels and buttons. The pages you write on keep their size; to enlarge them, choose View › Zoom In.
+    - heading "Accent color" [level=4]
+    - radiogroup "Accent color":
+      - radio "Gilt" [checked]
+      - radio "Velvet"
+      - radio "Ink"
+      - radio "Iris"
+      - radio "Follow Mac"
+    - text: Gilt Default
+    - paragraph: Used for selections, switches, links and the text cursor.
+    - heading "Backdrop" [level=4]
+    - radiogroup "Backdrop":
+      - radio "Muslin" [checked]
+      - radio "Linen"
+      - radio "Bronze"
+      - radio "Graphite"
+      - radio "Baize"
+      - radio "Slate"
+    - text: Muslin Default
+    - paragraph: The desk around the page, the sidebars and the toolbar.
+    - heading "Page" [level=4]
+    - text: Page color
+    - 'button "Page color: Cream"': Cream
+    - paragraph: On screen only. An exported PDF has no page color, so it prints on the paper.
+    - heading "Scene navigation strip" [level=4]
+    - radiogroup "Scene navigation strip":
+      - radio "Off"
+      - radio "Accent"
+      - radio "Soft accent"
+      - radio "Progress" [checked]
+      - radio "Quiet"
+      - radio "Scene colors"
+    - text: Progress Default
+    - paragraph: "Scenes you’ve passed in the accent color, the one on screen filling with it as you read, the rest in gray. To see the colors you’ve given scenes, choose Scene colors. Each scene appears at the bottom of the script, sized by its length in pages: click one to go to that scene."
+    - text: Show your place in the scene
+    - switch "Show your place in the scene" [checked]
+    - paragraph: A line on the strip shows how far through the scene on screen you are.
+    - heading "Light and dark" [level=4]
+    - text: Appearance
+    - 'button "Appearance: Follow Mac"': Follow Mac
+    - paragraph: The pages you write on stay light when the rest of the app is dark.
+  - text: Settings are saved on this Mac, not in your plays.
+  - status
+  - alert
+  - 'complementary "What’s New: Backdrops"':
+    - text: New in 1.2
+    - status

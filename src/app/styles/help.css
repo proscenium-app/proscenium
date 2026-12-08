@@ -359,6 +359,20 @@
 .tutorials__more {
   padding-top: var(--s-2);
 }
+/* The Guide, under the lessons and their practice: reading, where the lessons
+   are doing (docs/app/preferences-and-help/tutorials.md#TUT-D102). */
+.tutorials__guide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding-top: var(--s-4);
+  border-top: 0.5px solid var(--rule);
+}
+.tutorials__guide p {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
 .tutorials .btn {
   white-space: normal;
   height: auto;
@@ -387,7 +401,8 @@
   gap: var(--s-3);
 }
 .tutorials__dialog {
-  padding: var(--s-6);
+  /* The sheet's inset at its sides (docs/engineering/design-system.md#UI-76). */
+  padding: var(--s-6) var(--s-7);
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
@@ -411,7 +426,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
-  background: #f8f2e4;
+  background: color-mix(in srgb, var(--paper), var(--cream));
   border: 0.5px solid var(--rule);
   border-radius: var(--r-control);
   font-size: var(--t-small);
@@ -546,4 +561,107 @@
   white-space: normal;
   height: auto;
   min-height: var(--h-small);
+}
+
+/* What's New (docs/app/preferences-and-help/tutorials.md#TUT-14): a line each,
+   its Show Me at the end. The card it points with is the tutorials' own. */
+.whatsnew {
+  list-style: none;
+  margin: 0;
+  padding: var(--s-2) var(--s-7);
+}
+.whatsnew__item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  padding: var(--s-4) 0;
+  border-bottom: 0.5px solid var(--rule);
+  font-size: var(--t-body);
+}
+.whatsnew__item:last-child {
+  border-bottom: 0;
+}
+.whatsnew__line {
+  flex: 1;
+}
+
+/* What's New's tour bar (docs/app/preferences-and-help/tutorials.md#TUT-18):
+   one place, the middle of the window's bottom edge, above the status bar and
+   over every sheet. While it is up the sheets keep their buttons above it,
+   as a toast's corner does (toast-place.ts), so nothing ever covers the way
+   back and it covers nothing. WhatsNew.tsx writes its height and the status
+   bar's (the floor, which grows with the interface text) as they are drawn. */
+:root[data-whatsnew-tour] {
+  --whatsnew-tour-floor: 26px;
+  --whatsnew-tour-height: 36px;
+  --whatsnew-tour-bottom: calc(var(--whatsnew-tour-floor) + var(--s-6));
+}
+:root[data-whatsnew-tour] .modal-scrim {
+  padding-bottom: calc(
+    var(--whatsnew-tour-bottom) +
+    var(--whatsnew-tour-height) +
+    var(--s-3) +
+    var(--kb-inset, 0px)
+  );
+}
+.whatsnew-tour {
+  position: fixed;
+  z-index: 80;
+  left: 50%;
+  bottom: calc(var(--whatsnew-tour-bottom) + var(--kb-inset, 0px));
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  background: var(--paper);
+  color: var(--ink);
+  border: 0.5px solid var(--rule-strong);
+  border-radius: var(--r-menu);
+  box-shadow:
+    var(--sh-menu),
+    inset 3px 0 0 0 var(--accent);
+  font-family: var(--font-ui);
+  font-size: var(--t-small);
+  white-space: nowrap;
+}
+.whatsnew-tour__where {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-right: var(--s-2);
+  min-width: 0;
+}
+.whatsnew-tour__tag {
+  flex: none;
+  padding: 1px var(--s-2);
+  border-radius: var(--r-chip-sm);
+  background: var(--accent-softer);
+  color: var(--accent-text);
+  font-size: var(--t-label);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.whatsnew-tour__count {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.whatsnew-tour .btn {
+  height: auto;
+  min-height: var(--h-small);
+}
+/* The card keeps its line length as the interface text grows: at 300px and
+   twice the text, its words ran to five lines and it stood taller than the
+   room on either side of Export's file types in the smallest window. */
+.whatsnew-cue {
+  width: min(calc(300px * var(--ui-scale)), calc(100vw - 24px));
+}
+/* A card with no side clear of its control is drawn over the ring, so the
+   ring never runs through its words (WhatsNew.tsx sets it). Otherwise it
+   stays under a menu, as the tutorials' card does. */
+.whatsnew-cue[data-covers] {
+  z-index: 77;
 }

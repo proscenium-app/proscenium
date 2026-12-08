@@ -26,6 +26,7 @@
  * colour deeper rather than a greyer one; chroma is cut only as far as sRGB
  * needs.
  */
+import { swallowed } from "../diagnostics/report";
 
 /** sRGB components, 0…1. */
 type Rgb = [number, number, number];
@@ -57,7 +58,7 @@ const INK = "#1f2933";
 const CREAM = "#fcf8ef";
 const NIGHT_INK = "#1a1613";
 /** Where accent text sits by day: a field, paper, cream, the chrome, the rails, the desk. */
-export const DAY_SURFACES = ["#fffdf8", "#fcf8ef", "#f4ecd8", "#f0e7d2", "#ebe1c9", "#dcd2c0"];
+export const DAY_SURFACES = ["#fffdf8", "#fcf8ef", "#f3ecdc", "#efe7d6", "#eae1ce", "#dbd2c4"];
 /** And at night: cream, paper, the chrome, the rails, the desk. */
 export const NIGHT_SURFACES = ["#3a342d", "#332e28", "#2e2a25", "#262320", "#191714"];
 /** The lightness the hand-picked accents lift to at night (OKLCH). */
@@ -248,7 +249,8 @@ const REMEMBERED = "proscenium:system-accent";
 export function rememberedSystemAccent(): string | null {
   try {
     return localStorage.getItem(REMEMBERED);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return null;
   }
 }
@@ -265,7 +267,8 @@ export function applySystemAccent(hex: string | null): void {
   try {
     if (derived) localStorage.setItem(REMEMBERED, derived.swatch);
     else localStorage.removeItem(REMEMBERED);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* no storage: the next launch asks again before painting its colour */
   }
   for (const name of PROPERTY_NAMES) root.style.removeProperty(name);

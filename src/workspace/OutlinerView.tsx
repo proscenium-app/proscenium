@@ -24,6 +24,7 @@ import type { BufferLease, MaterialBuffer, ParkedWords } from "./material-buffer
 import { colorOptions } from "./card-colors";
 import type { Card, CardColor } from "./play-file";
 import { ArrowDownIcon, ArrowUpIcon, OutlineIcon, PopupButton } from "../ui";
+import { swallowed } from "../diagnostics/report";
 
 /** Collapsed state is a view preference, so it rides along app-level. */
 const NOTES_OPEN_KEY = "proscenium:outlineNotesOpen";
@@ -180,7 +181,8 @@ function OutlineNotes({
   const [open, setOpen] = useState(() => {
     try {
       return localStorage.getItem(NOTES_OPEN_KEY) !== "0";
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       return true;
     }
   });
@@ -309,7 +311,8 @@ function OutlineNotes({
       const next = !wasOpen;
       try {
         localStorage.setItem(NOTES_OPEN_KEY, next ? "1" : "0");
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         /* a preference that won't persist still works this session */
       }
       return next;

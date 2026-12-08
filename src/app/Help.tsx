@@ -10,8 +10,8 @@ export function HelpContent({ onOpen }: { onOpen: () => void }) {
   return (
     <SectionBody title="Help & Feedback">
       <p className="settings__note">
-        Six short tutorials write one practice play. The guide appears where you work and tells you
-        as you go. Send Feedback lets you share an idea, ask a question, or tell us what could be
+        Short tutorials write one practice play. The guide appears where you work and tells you as
+        you go. Send Feedback lets you share an idea, ask a question, or tell us what could be
         better.
       </p>
       <div className="settings__actions">
