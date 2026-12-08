@@ -13,12 +13,20 @@ pub fn formatting_symbols() -> Result<std::collections::BTreeMap<String, String>
         };
         use objc2_foundation::{NSDictionary, NSString};
         let mut out = std::collections::BTreeMap::new();
-        for name in ["bold", "italic", "underline"] {
+        // The page's name for each glyph, and the system symbol drawn for it.
+        for (name, symbol) in [
+            ("bold", "bold"),
+            ("italic", "italic"),
+            ("underline", "underline"),
+            ("alignLeft", "text.alignleft"),
+            ("alignCenter", "text.aligncenter"),
+            ("alignRight", "text.alignright"),
+        ] {
             let image = NSImage::imageWithSystemSymbolName_accessibilityDescription(
-                &NSString::from_str(name),
+                &NSString::from_str(symbol),
                 None,
             )
-            .ok_or_else(|| format!("System symbol {name} is unavailable"))?;
+            .ok_or_else(|| format!("System symbol {symbol} is unavailable"))?;
             let config = NSImageSymbolConfiguration::configurationWithPointSize_weight(48.0, 0.0);
             let image = image
                 .imageWithSymbolConfiguration(&config)

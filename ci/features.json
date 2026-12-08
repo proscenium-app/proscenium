@@ -66,7 +66,7 @@
     "uses": ["tokens", "ui"]
   },
   "diagnostics": {
-    "paths": ["src/diagnostics/**"],
+    "paths": ["src/diagnostics/**", "services/edge/error-vocabulary.json"],
     "narrowable": true,
     "uses": ["format", "storage", "tokens"]
   },
@@ -82,6 +82,7 @@
     "narrowable": true,
     "uses": [
       "comments",
+      "diagnostics",
       "format",
       "fountain",
       "layout",
@@ -152,7 +153,7 @@
       "src/app/styles/panes.css"
     ],
     "narrowable": true,
-    "uses": ["markdown", "storage", "tokens", "ui", "workspace"]
+    "uses": ["diagnostics", "markdown", "storage", "tokens", "ui", "workspace"]
   },
   "spell": {
     "paths": ["src/spell/**", "dictionaries/**"],
@@ -162,7 +163,7 @@
   "storage": {
     "paths": ["src/storage/**"],
     "narrowable": false,
-    "uses": ["build", "fixture", "tokens"]
+    "uses": ["build", "fixture", "pdf", "tokens"]
   },
   "tokens": {
     "paths": [
@@ -176,9 +177,19 @@
     "uses": []
   },
   "tutorial": {
-    "paths": ["src/tutorial/**", "src/app/styles/help.css"],
+    "paths": ["src/tutorial/**", "src/whats-new/**", "src/app/styles/help.css"],
     "narrowable": true,
-    "uses": ["diagnostics", "editor", "layout", "storage", "tokens", "ui", "workspace"]
+    "uses": [
+      "diagnostics",
+      "editor",
+      "format",
+      "layout",
+      "pdf",
+      "storage",
+      "tokens",
+      "ui",
+      "workspace"
+    ]
   },
   "ui": {
     "paths": [
@@ -188,7 +199,7 @@
       "src/editor/stage-format.css"
     ],
     "narrowable": true,
-    "uses": ["storage", "tokens"]
+    "uses": ["diagnostics", "storage", "tokens"]
   },
   "wordproc": {
     "paths": ["src/wordproc/**"],
@@ -213,6 +224,7 @@
     "narrowable": true,
     "uses": [
       "build",
+      "diagnostics",
       "format",
       "fountain",
       "layout",

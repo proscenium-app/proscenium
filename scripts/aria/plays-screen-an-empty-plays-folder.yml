@@ -1,0 +1,23 @@
+- banner:
+  - button "Help & Tutorials"
+  - button "Feedback"
+- main:
+  - heading "outside" [level=1]
+  - textbox "Search plays"
+  - button "New Play"
+  - button "Import a Draft…"
+  - heading "Plays" [level=2]
+  - paragraph: No plays here yet — start one, or drop a draft you already have.
+  - paragraph: Your plays live in a folder on this Mac only. They will not appear on other devices.
+  - region "Three ways to begin":
+    - heading "Three ways to begin" [level=3]
+    - button "Start a Blank Play"
+    - paragraph: Name it, and write from its first page.
+    - button "Import a Draft…"
+    - paragraph: A script you already have, as a .docx, .fdx, .fountain or another file. The original stays as it is.
+    - button "Open the Sample Play"
+    - paragraph: Scenes from Noël Coward's Hay Fever, in two acts.
+- contentinfo:
+  - button "/dev/outside"
+- status
+- alert

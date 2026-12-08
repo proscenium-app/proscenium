@@ -9,7 +9,7 @@ import {
   type SaveRefusal,
   type SaveSubject,
 } from "../storage";
-import type { ShownError } from "../diagnostics";
+import { raisedError, type ShownError } from "../diagnostics";
 import { findItem } from "../workspace/binder";
 import { matchingPath } from "../storage/path-key";
 import type { RecoveryBuffer } from "../storage/buffer-recovery";
@@ -32,6 +32,7 @@ import { oneAtATime, type Line } from "./one-at-a-time";
 import type { SaveStatus, VersionsTarget } from "./useWorkspace";
 import type { MaterialSettlement } from "./workspace-transition";
 import type { DocumentScope } from "./document-scope";
+import { swallowed } from "../diagnostics/report";
 
 /**
  * An external change to the material the writer has open, held while they
@@ -284,7 +285,7 @@ export function useMaterialSessions(host: Host) {
         setActiveId(item.id);
         setSheetStatus("saved");
       } catch (e) {
-        if (scope.isCurrent()) setError(String(e));
+        if (scope.isCurrent()) setError(raisedError(e, "E-VAULT-READ"));
       } finally {
         matPendingRef.current.delete(item.id);
       }
@@ -396,7 +397,7 @@ export function useMaterialSessions(host: Host) {
         // "Saving…" until something else set it.
         if (e instanceof VaultWriteError)
           saveRefused(`sheet:${id}`, e, saveSubject("document", m.path));
-        else setError(String(e));
+        else setError(raisedError(e, "E-SAVE"));
         setSheetStatus("idle");
         return refused();
       }
@@ -435,8 +436,9 @@ export function useMaterialSessions(host: Host) {
           if (!playId || !matsRef.current.has(id)) throw new Error("no sheet");
           const pinned = await versions.snapshot(playId, id, "collision", full, "md");
           setPreserved((p) => [...p, pinned]);
-          setError(`“${key}” couldn't be saved to “${title}”, so it is kept in Versions.`);
-        } catch {
+          setError(`“${key}” couldn't be saved to “${title}”, so it is kept in Version History.`);
+        } catch (caught) {
+          swallowed(caught);
           setError(`“${key}” couldn't be saved to “${title}” or kept.`);
         }
         return false;
@@ -501,11 +503,12 @@ export function useMaterialSessions(host: Host) {
             const pinned = await versions.snapshot(playId, id, "pre-reload-at-banner", text, "md");
             setPreserved((p) => [...p, pinned]);
           }
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           if (!scope.isCurrent()) return;
           matGatesRef.current.set(id, gate);
           setMaterialGates((cur) => ({ ...cur, [id]: gate }));
-          setError("Your version couldn't be kept in Versions, so nothing was replaced.");
+          setError("Your version couldn't be kept in Version History, so nothing was replaced.");
           return;
         }
         if (!scope.isCurrent()) return;
@@ -534,17 +537,18 @@ export function useMaterialSessions(host: Host) {
         if (!playId) throw new Error("no play");
         const pinned = await versions.snapshot(playId, id, "pre-keep", gate.theirs, "md");
         setPreserved((p) => [...p, pinned]);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         if (!scope.isCurrent()) return;
         matGatesRef.current.set(id, gate);
         setMaterialGates((cur) => ({ ...cur, [id]: gate }));
-        setError("The other version couldn't be kept in Versions, so nothing was replaced.");
+        setError("The other version couldn't be kept in Version History, so nothing was replaced.");
         return;
       }
       if (!scope.isCurrent()) return;
       const now = matsRef.current.get(id);
       if (!now) return;
-      // Our next save goes over theirs, once: they are in Versions now.
+      // Our next save goes over theirs, once: they are in Version History now.
       matsRef.current.set(id, { ...now, hash: gate.hash, content: gate.theirs, keepMine: true });
       setSheetStatus("dirty");
       const editors = [...(matBuffersRef.current.get(id) ?? [])];
@@ -649,7 +653,8 @@ export function useMaterialSessions(host: Host) {
           if (!playId) throw new Error("no play");
           const pinned = await versions.snapshot(playId, id, "collision", text, "md");
           setPreserved((p) => [...p, pinned]);
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           lost.add(id);
         }
       }
@@ -684,10 +689,11 @@ export function useMaterialSessions(host: Host) {
             if (!playId) throw new Error("no play");
             await versions.snapshot(playId, id, "collision", text, "md");
             kept++;
-          } catch {
+          } catch (caught) {
+            swallowed(caught);
             lost = true;
             setError(
-              `What was typed in “${m ? titleFromFileName(m.path) : "that sheet"}” couldn't be saved or kept in Versions. Its words stay in this window: open the sheet again to see them.`,
+              `What was typed in “${m ? titleFromFileName(m.path) : "that sheet"}” couldn't be saved or kept in Version History. Its words stay in this window: open the sheet again to see them.`,
             );
           }
         }
@@ -697,7 +703,7 @@ export function useMaterialSessions(host: Host) {
         if (refused && kept > 0 && !lost) {
           const cause = saveProblem(refused.refusal, refused.subject);
           setError({
-            title: `What was typed in “${refused.subject.name}” is kept in Versions, because it couldn't be saved.`,
+            title: `What was typed in “${refused.subject.name}” is kept in Version History, because it couldn't be saved.`,
             detail: cause.title,
             code: cause.code,
           });
@@ -856,7 +862,7 @@ export function useMaterialSessions(host: Host) {
             }
             return ok;
           } catch (e) {
-            setError(String(e));
+            setError(raisedError(e, "E-VERSIONS"));
             return false;
           }
         },
@@ -891,7 +897,8 @@ export function useMaterialSessions(host: Host) {
             adopt(id, fresh.content, fresh.hash);
             setSheetStatus("saved");
           }
-        } catch {
+        } catch (caught) {
+          swallowed(caught);
           /* Unreadable: keep the buffer unchanged. */
         }
       })();
@@ -930,7 +937,7 @@ export function useMaterialSessions(host: Host) {
           if (!forgetRemoved) continue;
           // Deleted, or filed out of the binder: drop the buffer rather than
           // leave a pane writing into nothing — after what it held that never
-          // landed is kept in Versions. Taken now, while the editors still
+          // landed is kept in Version History. Taken now, while the editors still
           // hold it: they go away with the sheet.
           const texts = unsavedTextsOf(id);
           const title = titleFromFileName(m.path);
@@ -941,7 +948,8 @@ export function useMaterialSessions(host: Host) {
                 if (!playId) throw new Error("no play");
                 const pinned = await versions.snapshot(playId, id, "collision", text, "md");
                 setPreserved((p) => [...p, pinned]);
-              } catch {
+              } catch (caught) {
+                swallowed(caught);
                 setError(`What was typed in “${title}” couldn't be kept.`);
               }
             }

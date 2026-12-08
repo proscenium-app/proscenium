@@ -1,0 +1,64 @@
+- toolbar "What’s New in Proscenium 1.2"
+  - button "Previous"
+  - button "Next"
+  - button "Back to What’s New"
+  - button "Close What’s New"
+- dialog "Settings"
+  - button "Close"
+  - heading "Settings" [level=2]
+  - tablist "Settings sections"
+    - tab "General"
+    - tab "Appearance" [selected]
+    - tab "Writing"
+    - tab "Formats"
+    - tab "Keyboard Shortcuts"
+    - tab "Help & Feedback"
+    - tab "Privacy"
+    - tab "Updates"
+    - tab "About"
+  - tabpanel "Appearance"
+    - heading "Appearance" [level=3]
+    - heading "TEXT" [level=4]
+    - none
+      - button "Text size" [haspopup]
+    - paragraph
+    - heading "ACCENT COLOR" [level=4]
+    - radiogroup "Accent color"
+      - radio "Gilt" [checked]
+      - radio "Velvet"
+      - radio "Ink"
+      - radio "Iris"
+      - radio "Follow Mac"
+    - paragraph
+    - heading "BACKDROP" [level=4]
+    - radiogroup "Backdrop"
+      - radio "Muslin" [checked]
+      - radio "Linen"
+      - radio "Bronze"
+      - radio "Graphite"
+      - radio "Baize"
+      - radio "Slate"
+    - paragraph
+    - heading "PAGE" [level=4]
+    - button "Page color: Cream" [haspopup]
+    - paragraph
+    - heading "SCENE NAVIGATION STRIP" [level=4]
+    - radiogroup "Scene navigation strip"
+      - radio "Off"
+      - radio "Accent"
+      - radio "Soft accent"
+      - radio "Progress" [checked]
+      - radio "Quiet"
+      - radio "Scene colors"
+    - paragraph
+    - none
+      - switch "Show your place in the scene"
+    - paragraph
+    - heading "LIGHT AND DARK" [level=4]
+    - button "Appearance: Follow Mac" [haspopup]
+    - paragraph
+  - generic
+    - status [live=polite]
+    - alert [live=assertive]
+    - complementary "What’s New: Backdrops"
+      - status [live=polite]

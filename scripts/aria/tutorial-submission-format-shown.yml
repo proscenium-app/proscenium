@@ -1,0 +1,259 @@
+- banner:
+  - button "Hide the binder" [pressed]
+  - button "All Plays"
+  - button "Practice Play"
+  - tablist "What this pane shows":
+    - tab "Script" [selected]
+    - tab "Board"
+    - tab "Outline"
+    - tab "Cast"
+    - tab "Changes"
+  - button "Open another surface in this pane"
+  - button "Help & Tutorials"
+  - button "Feedback"
+  - button "Split side by side"
+  - button "Hide the inspector" [pressed]
+- navigation "Binder":
+  - text: Practice Play
+  - button "Collapse all folders"
+  - searchbox "Filter the binder"
+  - toolbar "Tags":
+    - button "rehearsal"
+  - tree "Binder items":
+    - treeitem "Front Matter" [expanded] [level=1]
+    - group "Front Matter":
+      - treeitem "Title Page" [level=2]
+      - treeitem "Characters" [level=2]
+      - treeitem "Setting" [level=2]
+    - treeitem "Practice Play" [level=1]
+    - treeitem "Character Notes" [expanded] [level=1]
+    - group "Character Notes": Empty
+    - treeitem "Notes" [expanded] [level=1]
+    - group "Notes": Empty
+    - treeitem "Rehearsal Notes Rename “Rehearsal Notes” Actions for “Rehearsal Notes”" [level=1] [selected]:
+      - text: Rehearsal Notes
+      - button "Rename “Rehearsal Notes”"
+      - button "Actions for “Rehearsal Notes”"
+  - button "New"
+  - text: at the top level
+- separator "Resize the binder"
+- main "Play":
+  - list "Open in this pane":
+  - button "Add a surface to this pane"
+  - 'button "What this line is: Action"': Action
+  - button "Bold": ⌘B
+  - button "Italic": ⌘I
+  - button "Underline": ⌘U
+  - button "Line Break ⇧⏎"
+  - button "Page Break ⌘⏎"
+  - button "+ Comment ⌘⌥M"
+  - button "Comments ⌘⇧C"
+  - text: Page 2 of 2
+  - textbox "Script"
+  - 'img "Scene navigation: 2 pages. On screen: <scene>"'
+- separator "Resize the inspector"
+- complementary "Inspector":
+  - tablist "Inspector":
+    - tab "Scene" [selected]
+    - tab "Comments"
+  - button "Open as a pane"
+  - text: Scene 2
+  - heading "SCENE 1" [level=2]
+  - text: Pages 1–2 · 2 pages · 2 speeches Summary · not printed
+  - textbox "Summary"
+  - text: Color
+  - radiogroup "Scene color":
+    - radio "No Color" [checked]
+    - radio "Setup"
+    - radio "Turns"
+    - radio "Interior"
+    - radio "Subplot"
+    - radio "Revise"
+    - radio "Parked"
+    - text: no color
+  - text: Notes · never prints
+  - textbox "Notes"
+  - text: On stage JUNIPER 1 SIMON 1 Running time under a minute
+  - button "Running time details": Details
+  - text: Comments here 0 in this scene
+  - button "Show"
+  - paragraph: The summary is saved in the script file, though it never prints. Color and notes stay in Proscenium.
+- contentinfo:
+  - button "/dev/app-data/tutorials/sessions/<id>/Practice Play"
+  - 'button "Running time: under a minute"': under a minute
+  - text: <save status>
+  - button "Zoom out"
+  - 'button "Zoom: Fit width · 84%"': Fit width · 84%
+  - button "Zoom in"
+- status
+- alert
+- dialog "Dramatists Guild — Modern":
+  - heading "Dramatists Guild — Modern" [level=2]
+  - text: Built-in format
+  - group "Format settings":
+    - paragraph: Built-in formats can’t be changed, so plays that use them keep their layout. Change anything here to make a copy with your change.
+    - button "Duplicate"
+    - region "Format":
+      - heading "Format" [level=3]
+      - text: Name
+      - textbox "Name"
+      - paragraph: Also used for the file name in the Formats folder.
+      - paragraph
+    - region "Page":
+      - heading "Page" [level=3]
+      - text: Paper
+      - tablist "Paper":
+        - tab "US Letter" [selected]
+        - tab "A4"
+      - text: Left margin , inches
+      - textbox "Left margin , inches"
+      - paragraph
+      - text: Right margin , inches
+      - textbox "Right margin , inches"
+      - paragraph
+      - text: Top margin , inches
+      - textbox "Top margin , inches"
+      - paragraph
+      - text: Bottom margin , inches
+      - textbox "Bottom margin , inches"
+      - paragraph
+    - region "Type":
+      - heading "Type" [level=3]
+      - text: Face
+      - 'button "Face: Courier Prime"': Courier Prime
+      - paragraph: Every character is one cell wide, as on a typewriter. A PDF and a word processor file carry the face.
+      - text: Size , points
+      - textbox "Size , points"
+      - paragraph
+      - text: Line height , times the type size
+      - textbox "Line height , times the type size"
+      - paragraph
+    - region "Header":
+      - heading "Header" [level=3]
+      - text: Header left
+      - textbox "Header left"
+      - button "Insert into Header left": Insert
+      - paragraph
+      - text: Header center
+      - textbox "Header center"
+      - button "Insert into Header center": Insert
+      - paragraph
+      - text: Header right
+      - textbox "Header right"
+      - button "Insert into Header right": Insert
+      - paragraph
+      - text: From the top edge , inches
+      - textbox "From the top edge , inches"
+      - paragraph
+      - text: Hide on first page
+      - switch "Hide on first page (header)" [checked]
+    - region "Footer":
+      - heading "Footer" [level=3]
+      - text: Footer left
+      - textbox "Footer left"
+      - button "Insert into Footer left": Insert
+      - paragraph
+      - text: Footer center
+      - textbox "Footer center"
+      - button "Insert into Footer center": Insert
+      - paragraph
+      - text: Footer right
+      - textbox "Footer right"
+      - button "Insert into Footer right": Insert
+      - paragraph
+      - text: From the bottom edge , inches
+      - textbox "From the bottom edge , inches"
+      - paragraph
+      - text: Hide on first page
+      - switch "Hide on first page (footer)"
+    - region "Title Page":
+      - heading "Title Page" [level=3]
+      - text: Title page
+      - tablist "Title page":
+        - tab "Its Own Page" [selected]
+        - tab "Top of Page 1"
+      - text: Title starts
+      - 'button "Title starts: A third of the way down"': A third of the way down
+      - text: Contact details
+      - tablist "Contact details":
+        - tab "Left" [selected]
+        - tab "Center"
+        - tab "Right"
+      - text: Title style
+      - 'button "Title style: Regular"': Regular
+    - region "Elements":
+      - heading "Elements" [level=3]
+      - list:
+        - listitem:
+          - button "Act 0 in · centered · caps · new page"
+        - listitem:
+          - button "Scene 0 in · centered · caps · 2 lines before"
+        - listitem:
+          - button "Scene Heading 0 in · centered · italic · 1 line before"
+        - listitem:
+          - button "Action 2.5 in · 1 line before"
+        - listitem:
+          - button "Character 2.5 in · caps · 1 line before"
+        - listitem:
+          - button "Parenthetical 2 in · ( )"
+        - listitem:
+          - button "Dialogue 0 in"
+        - listitem:
+          - button "Transition 0 in · right · caps · 1 line before"
+        - listitem:
+          - button "Lyric 0.5 in · italic"
+        - listitem:
+          - button "Centered Text 0 in · centered · 1 line before"
+    - region "Page breaks":
+      - heading "Page breaks" [level=3]
+      - text: Continued marker
+      - textbox "Continued marker"
+      - paragraph: Added after the character name when a speech continues on the next page.
+      - paragraph
+      - text: Repeat the character name on the next page
+      - switch "Repeat the character name on the next page" [checked]
+      - paragraph: The fewest lines of a speech or of action that a page break can leave on either side.
+      - text: Dialogue before a break , lines
+      - textbox "Dialogue before a break , lines"
+      - paragraph
+      - text: Dialogue after a break , lines
+      - textbox "Dialogue after a break , lines"
+      - paragraph
+      - text: Action on each side , lines
+      - textbox "Action on each side , lines"
+      - paragraph
+    - region "Dual dialogue":
+      - heading "Dual dialogue" [level=3]
+      - text: Gap between the two speeches , inches
+      - textbox "Gap between the two speeches , inches"
+      - paragraph
+  - text: Format sampler · 9 pages
+  - tablist "Preview size":
+    - tab "Whole Page" [selected]
+    - tab "Fit Width"
+  - text: Preview with This Play
+  - switch "Preview with This Play"
+  - 'region "Preview: the format sampler, 9 pages"':
+    - img "Title page. Title a third of the way down. Contact details left-aligned.": HAY FEVER a light comedy in three acts by Noël Coward Ernest Benn Limited 8 Bouverie Street, E.C. 4 London June 1925
+    - img "Page 1 of 9. Act centered. Scene centered. Scene Heading centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge.": ACT ONE SCENE 1 THE HALL OF THE BLISSES' HOUSE AT COOKHAM. SATURDAY AFTERNOON. The hall of DAVID BLISS's house is very comfortable and extremely untidy. There are several of SIMON's cartoons scattered about the walls, masses of highly coloured American and classical music strewn about the piano, and lots of flowers and comfortable furniture. A staircase ascends to a small balcony leading to the bedrooms, DAVID's study and SIMON's room. There is a door leading to the library down R. A service door above it under the stairs. There are French windows at back, and the front door on the L. When the curtain rises it is about three o'clock on a Saturday afternoon in June. SIMON, in an extremely dirty tennis shirt and baggy grey flannel trousers, is crouched in the middle of the floor, cutting out squares from cartridge paper. SOREL, more neatly dressed, is stretched on the sofa, reading a very violently bound volume of poems which have been sent to her by an aspiring friend. SOREL Listen to this, Simon.
+    - 'img "Page 2 of 9. Header right: 2.. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Lyric at 2 inches from the left edge. Action at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Continues SOREL (CONT''D)."': 2. SOREL (CONT'D) (she reads) Love's a Trollop stained with wine— Clawing at the breasts of Adolescence— Nuzzling, tearing, shrieking, beating— God, why were we fashioned so! She laughs. SIMON The poor girl's potty. SOREL I wish she hadn't sent me the beastly book. I must say something nice about it. SIMON The binding's very dashing. SOREL She used to be such fun before she married that gloomy little man. SIMON She was always a fierce poseuse. It's so silly of people to try and cultivate the artistic temperament. Au fond she's just a normal, bouncing Englishwoman. SOREL You didn't shave this morning. SIMON I know I didn't, but I'm going to in a minute, when I've finished this. SOREL I sometimes wish we were more normal and bouncing, Simon. SIMON Why? SOREL I should like to be a fresh, open-air girl with a passion for games.
+    - 'img "Page 3 of 9. Header right: 3.. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Parenthetical at 3.5 inches from the left edge."': 3. SIMON Thank God you're not. SOREL It would be so soothing. SIMON Not in this house. SOREL Where's Mother? SIMON In the garden, practising. SOREL Practising? SIMON She's learning the names of the flowers by heart. SOREL What's she up to? SIMON I don't know.—Damn! that's crooked. SOREL I always distrust her when she becomes the Squire's lady. SIMON So do I. SOREL She's been at it hard all day—she tapped the barometer this morning. SIMON She's probably got a plan about impressing somebody. SOREL (taking a cigarette) I wonder who.
+    - 'img "Page 4 of 9. Header right: 4.. Scene centered. Action at 4 inches from the left edge. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Transition right-aligned."': 4. SCENE 2 Everybody sits down. SIMON (ungraciously) Here you are. SANDY Thanks. There is a long pause; then MYRA and RICHARD speak together. RICHARD How far are you from Maidenhead exactly? MYRA What a pity it's raining—we might have had some tennis—— They both stop, to let the other go on. There is another terrible silence. MYRA I adore the shape of this hall—it's so—— RICHARD The train was awfully crowded coming down—— They both stop again, and there is another dead silence, during which THE CURTAIN SLOWLY FALLS.
+    - 'img "Page 5 of 9. Header right: 5.. Act centered. Scene centered. Character at 4 inches from the left edge. Dialogue at 1.5 inches from the left edge. Parenthetical at 3.5 inches from the left edge."': 5. ACT TWO SCENE 1 JUDITH "Saucily." I've got a lovely idea for "saucily." MYRA (at SIMON) I should think "rudely" would be the easiest. SIMON Don't be sour, Myra. JUDITH The great thing is to get an obscure word. SIMON What a pity Irene isn't here—she knows masses of obscure words. MYRA She's probably picked them up from her obscure friends. SIMON It's no use being catty about Irene; she's a perfect darling. MYRA I wasn't being catty at all. SIMON Yes, you were. SOREL (OFF) Hurry up! JUDITH Quickly, now! We must think—— JACKIE (helpfully) "Appendicitis."
+    - 'img "Page 6 of 9. Header right: 6.. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Action at 4 inches from the left edge."': 6. JUDITH (witheringly) That's not an adverb. SIMON You're thinking of Charades. SANDY Charades are damned good fun. SIMON Yes, but we don't happen to be doing them at the moment. SANDY Sorry. JUDITH "Saucily." SIMON No, "winsomely's" better. JUDITH All right. Call her in. SIMON (calling) Sorel—come on; we're ready. Re-enter SOREL. SANDY (hoarsely to SIMON) Which is it?—"saucily" or "winsomely"? SIMON (whispering) "Winsomely."
+    - 'img "Page 7 of 9. Header right: 7.. Scene centered. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge."'
+    - 'img "Page 8 of 9. Header right: 8.. Character at 1.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Action at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge."'
+    - 'img "Page 9 of 9. Header right: 9.. Character at 4 inches from the left edge. Parenthetical at 3.5 inches from the left edge. Dialogue at 1.5 inches from the left edge. Action at 4 inches from the left edge. Centered Text centered."'
+  - text: Can’t be changed.
+  - button "Used for This Play" [disabled]
+  - button "Close"
+  - button "Duplicate"
+  - status
+  - alert
+  - complementary "Tutorial":
+    - text: Practice
+    - button "Set the Format a Theatre Asks For, step 2 of 4. Choose a step": Set the Format a Theatre Asks For 2 of 4
+    - button "Stop Tutorial"
+    - paragraph: Every setting of the play's format, with its pages beside them.
+    - button "Next"
+    - button "More Help"

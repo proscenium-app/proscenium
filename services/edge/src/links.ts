@@ -8,6 +8,11 @@ export const GO = "https://go.proscenium.ink";
  * One address for every beta: the section is always the beta that is out.
  */
 export const BETA_NOTES = "https://docs.proscenium.ink/whats-new#beta";
+/**
+ * The Guide itself, from Help › Proscenium Guide and Help & Tutorials
+ * (docs/app/preferences-and-help/tutorials.md#TUT-D102).
+ */
+export const GUIDE = "https://docs.proscenium.ink/";
 export async function links(
   request: Request,
   env: { LINKS_ENABLED: string; RELEASED_VERSIONS_JSON: string },
@@ -20,6 +25,7 @@ export async function links(
   if (url.pathname === "/license") destination = "https://www.gnu.org/licenses/agpl-3.0.html";
   if (url.pathname === "/privacy") destination = "https://proscenium.ink/privacy";
   if (url.pathname === "/support") destination = "https://proscenium.ink/support";
+  if (url.pathname === "/guide") destination = GUIDE;
   const version = /^\/releases\/v([^/]+)$/.exec(url.pathname)?.[1];
   try {
     // A release's page is GitHub's, which holds releases alone, so a published beta's notes are

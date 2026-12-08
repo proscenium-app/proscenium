@@ -2,19 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { frontPageList, namesOnPages } from "../layout";
+import { keepDownloadedHint } from "../workspace/cloud-words";
 import type { Dispatch, SetStateAction } from "react";
 import type { Doc } from "../fountain/model";
 import { Alert } from "../ui";
 import { CastNamesSheet } from "./CastNamesSheet";
 import { ExportDialog, type ExportRequest } from "./ExportDialog";
 import { ShortcutsOverlay } from "./ShortcutsOverlay";
+import { WhatsNew } from "../whats-new/WhatsNew";
 import { GoToScene } from "./GoToScene";
 import { FolderAccessNotice } from "./FolderAccessNotice";
 import { RawPlaySheet } from "./RawPlaySheet";
 import { SettingsSheet, openSettings, type useSettingsSheet } from "./settings";
 import { openPlay } from "./settings/launch";
 import { FormatDesigner } from "./formats/FormatDesigner";
-import { openFormatDesigner, type useFormatDesignerRequest } from "./formats/open";
+import {
+  editScriptFormat,
+  openFormatDesigner,
+  type useFormatDesignerRequest,
+} from "./formats/open";
 import { OpenFileSheet } from "./OpenFileSheet";
 import type { useFinderOpens } from "./useFinderOpens";
 import { quitHoldWords, type useQuitGate } from "./quit";
@@ -32,6 +38,7 @@ interface Props {
     | "saveFrontMatter"
     | "cards"
     | "scenePages"
+    | "runningTime"
     | "openScene"
     | "openFolder"
     | "rawPlay"
@@ -41,9 +48,11 @@ interface Props {
     | "vaultRoot"
     | "root"
     | "wherePlaysLive"
+    | "keepDownloaded"
     | "canReveal"
     | "plays"
     | "format"
+    | "fontNotice"
     | "mode"
     | "scriptTitle"
     | "playTitle"
@@ -59,8 +68,19 @@ interface Props {
     | "exporting"
     | "savePlayLanguage"
     | "exportScript"
+    | "exportFountain"
+    | "fountainText"
     | "layoutForExport"
+    | "scriptPath"
+    | "practicing"
+    | "enterPlay"
   >;
+  /** The launch screen has gone (What's New waits for it). */
+  launchSettled: boolean;
+  /** The first page before the script, where its bar offers Text Box (What's New's Show Me). */
+  openFirstPage: () => void;
+  /** The open play as one .zip, from the export screen's Play (docs/app/keeping-work/storage-and-file-format.md#STOR-199). */
+  exportPlay: () => void;
   showCastNames: boolean;
   setShowCastNames: Dispatch<SetStateAction<boolean>>;
   showExport: ExportRequest | null;
@@ -83,6 +103,7 @@ export function AppDialogs({
   setShowCastNames,
   showExport,
   setShowExport,
+  exportPlay,
   showShortcuts,
   setShowShortcuts,
   showGoToScene,
@@ -93,7 +114,10 @@ export function AppDialogs({
   quitGate,
   showRecovery,
   setShowRecovery,
+  launchSettled,
+  openFirstPage,
 }: Props) {
+  const inPlay = ws.mode === "workspace" && !!ws.scriptTitle;
   return (
     <>
       {showCastNames && (
@@ -112,6 +136,7 @@ export function AppDialogs({
           request={showExport}
           initialSidesFor={showExport.sidesFor}
           action={showExport.action ?? "export"}
+          onExportPlay={exportPlay}
           onClose={() => setShowExport(null)}
         />
       )}
@@ -127,6 +152,30 @@ export function AppDialogs({
           onClose={() => setShowGoToScene(false)}
         />
       )}
+      <WhatsNew
+        settled={launchSettled}
+        where={inPlay ? "play" : ws.mode === "picker" && ws.root ? "plays" : "other"}
+        practicing={ws.practicing}
+        openRecentPlay={async () => {
+          // The play the writer worked in last: the one most recently changed.
+          const play = [...ws.plays].sort((a, b) =>
+            (b.modified ?? "").localeCompare(a.modified ?? ""),
+          )[0];
+          if (!play) return false;
+          await ws.enterPlay(play);
+          return true;
+        }}
+        actions={{
+          openExport: () => setShowExport({ sidesFor: null }),
+          openSettings: (section) => settingsSheet.setSection(section),
+          openFormatEditor: () => editScriptFormat(inPlay ? ws.format.id : null),
+          openFrontPage: openFirstPage,
+        }}
+        closePlaces={() => {
+          setShowExport(null);
+          settingsSheet.close();
+        }}
+      />
       <FolderAccessNotice chooseFolder={ws.openFolder} />
       {ws.rawPlay && (
         <RawPlaySheet
@@ -143,6 +192,7 @@ export function AppDialogs({
           onClose={settingsSheet.close}
           playsFolder={ws.vaultRoot ?? ws.root}
           wherePlaysLive={ws.wherePlaysLive}
+          keepDownloaded={keepDownloadedHint(ws.keepDownloaded)}
           canReveal={ws.canReveal}
           onChangePlaysFolder={() => {
             settingsSheet.close();

@@ -8,7 +8,12 @@
  */
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
-import { readMirror, SETTINGS_MIRROR_KEY } from "../storage/settings-model";
+import {
+  BACKDROP_IDS,
+  PAGE_COLOR_IDS,
+  readMirror,
+  SETTINGS_MIRROR_KEY,
+} from "../storage/settings-model";
 import { applyAppearance } from "./use-accent";
 
 const BOOT = readFileSync(new URL("../../public/boot-theme.js", import.meta.url), "utf8");
@@ -37,6 +42,13 @@ function boot(mirror: string | null, systemDark: boolean) {
   const p = page(mirror, systemDark);
   new Function("window", "document", "localStorage", BOOT)(p.window, p.document, p.storage);
   return { theme: p.dataset.theme, appearance: p.dataset.appearance, scheme: p.style.colorScheme };
+}
+
+/** The backdrop and page colour the script puts on the root, against the model's reading. */
+function bootColours(mirror: string | null) {
+  const p = page(mirror, false);
+  new Function("window", "document", "localStorage", BOOT)(p.window, p.document, p.storage);
+  return { backdrop: p.dataset.backdrop, pageColor: p.dataset["page-color"] };
 }
 
 function app(mirror: string | null, systemDark: boolean) {
@@ -73,4 +85,24 @@ describe("the first frame's light or dark", () => {
     expect(boot(null, false).theme).toBe("light");
     expect(boot(JSON.stringify({ appearance: "light" }), true).theme).toBe("light");
   });
+});
+
+describe("the first frame's backdrop and page", () => {
+  const mirrors: (string | null)[] = [
+    null,
+    "{",
+    JSON.stringify({ backdrop: "eggshell", pageColor: "eggshell" }),
+    ...BACKDROP_IDS.map((backdrop) => JSON.stringify({ backdrop })),
+    ...PAGE_COLOR_IDS.map((pageColor) => JSON.stringify({ pageColor })),
+  ];
+  for (const mirror of mirrors) {
+    it(`is the model's, for ${mirror ?? "no mirror"}`, () => {
+      const model = readMirror({
+        getItem: (key: string) => (key === SETTINGS_MIRROR_KEY ? mirror : null),
+        setItem() {},
+        removeItem() {},
+      });
+      expect(bootColours(mirror)).toEqual({ backdrop: model.backdrop, pageColor: model.pageColor });
+    });
+  }
 });

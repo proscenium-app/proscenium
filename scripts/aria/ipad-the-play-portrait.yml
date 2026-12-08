@@ -25,7 +25,9 @@
   - textbox "Script"
   - 'img "Scene navigation: 2 pages. On screen: <scene>"'
 - contentinfo:
-  - text: /dev/sample-vault/The Weight of Water Saved · <time>
+  - text: /dev/sample-vault/The Weight of Water
+  - 'button "Running time: about 1 minute"': About 1 min
+  - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: Fit width · 94%"': Fit width · 94%
   - button "Zoom in"

@@ -58,6 +58,7 @@ export function SwitchRow({
   onChange,
   note,
   disabled,
+  tutorial,
 }: {
   label: string;
   on: boolean;
@@ -65,11 +66,13 @@ export function SwitchRow({
   note: ReactNode;
   /** A switch that does nothing until another is on: dimmed, and its note says which. */
   disabled?: boolean;
+  /** The row's `data-tutorial` id, for a guide that points at it (src/whats-new/places.ts). */
+  tutorial?: string;
 }) {
   const noteId = useId();
   return (
     <>
-      <label className={`settings__row${disabled ? " is-disabled" : ""}`}>
+      <label className={`settings__row${disabled ? " is-disabled" : ""}`} data-tutorial={tutorial}>
         <span className="settings__rowlabel">{label}</span>
         <Switch
           on={on}

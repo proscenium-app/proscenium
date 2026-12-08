@@ -35,7 +35,7 @@ import {
 } from "../ui";
 import { portalHost } from "../ui/portal-host";
 import { visibleHeight } from "../ui/keyboard-inset";
-import { tapUnderWay } from "../ui/finger";
+import { AFTER_A_LIFT_MS, finger, tapUnderWay, type Finger } from "../ui/finger";
 import type { Part, Target } from "./coach";
 import { blockPos } from "./ghost";
 import { keepInside, placeCard, scrollFor, type Band, type Box, type Side } from "./place";
@@ -97,6 +97,8 @@ const shown = (el: Element | null): el is HTMLElement => {
 };
 const boxOf = (r: DOMRect): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
 const first = (selector: string) => [...document.querySelectorAll(selector)].find(shown) ?? null;
+/** How long a press held down on the card keeps it still before it follows its target anyway. */
+const PRESS_HELD_MS = 10_000;
 /**
  * The band of the window a target shows in: the pane that scrolls it, less the
  * scroll padding its sticky chrome claims there (MaterialEditor's header and
@@ -231,7 +233,13 @@ export function CueCard({ guide: g, editor }: { guide: Tutorial; editor: Editor 
   latest.current = { g, editor };
   const cue = g.cue;
   const sheet = g.ui.sheet;
-  const inSheet = !!g.step && sheet === "export" && g.step.area === "export";
+  // The card lives in the sheet its target is in (docs/app/preferences-and-help/tutorials.md#TUT-D103):
+  // the Export screen, the format editor and its alert, or a sheet the cue points into.
+  const inSheet =
+    !!g.step &&
+    ((sheet === "export" && g.step.area === "export") ||
+      ((sheet === "format" || sheet === "duplicate") && g.step.area === "format") ||
+      (!!sheet && sheet !== "other" && !!cue?.sheet));
   const visible = !!g.attempt && (g.inPractice || g.leaving) && !g.open && (!sheet || inSheet);
   /** Where the card last stood, and the target last scrolled into view. */
   const placed = useRef<{
@@ -241,6 +249,38 @@ export function CueCard({ guide: g, editor }: { guide: Tutorial; editor: Editor 
     arrow: number | null;
   } | null>(null);
   const scrolledFor = useRef<string | null>(null);
+  // A press begun on the card, a mouse's or a finger's, holds it where it is until the
+  // press's click has landed, as a finger's tap anywhere does (ui/finger.ts). The card
+  // follows its target from frame to frame; one that moved between a press and its release,
+  // as it does when a lesson finishes or a step moves on, had the release land beside the
+  // button, and the press did nothing. A press held down stays held a while longer than a
+  // finger's: a mouse's lift is not the system's to keep, and the ceiling is only for one lost.
+  const press = useRef<Finger | null>(null);
+  press.current ??= finger(
+    {
+      now: () => performance.now(),
+      setTimer: (run, ms) => window.setTimeout(run, ms),
+      clearTimer: (id) => window.clearTimeout(id),
+    },
+    AFTER_A_LIFT_MS,
+    PRESS_HELD_MS,
+  );
+  useEffect(() => {
+    const p = press.current;
+    if (!p) return;
+    const lifted = () => p.lifted();
+    const cancelled = () => p.cancelled();
+    const clicked = () => p.clicked();
+    window.addEventListener("pointerup", lifted, true);
+    window.addEventListener("pointercancel", cancelled, true);
+    window.addEventListener("click", clicked, true);
+    return () => {
+      window.removeEventListener("pointerup", lifted, true);
+      window.removeEventListener("pointercancel", cancelled, true);
+      window.removeEventListener("click", clicked, true);
+      p.cancelled();
+    };
+  }, []);
 
   // Follow the target every frame: it scrolls, reflows and moves as the writer works.
   useLayoutEffect(() => {
@@ -252,8 +292,9 @@ export function CueCard({ guide: g, editor }: { guide: Tutorial; editor: Editor 
       if (!el) return;
       // Held still while a finger's tap is on its way to its click: a card
       // that moved under the finger had the click land on its words, not the
-      // button tapped (ui/finger.ts). It goes where it belongs on the next frame.
-      if (placed.current && tapUnderWay()) return;
+      // button tapped (ui/finger.ts). A press begun on the card holds it the same
+      // way, a mouse's too. It goes where it belongs on the next frame.
+      if (placed.current && (tapUnderWay() || press.current?.busy())) return;
       const { g, editor } = latest.current;
       const target = g.cue?.target ?? { kind: "none" as const };
       const found = g.finished ? null : resolveTarget(target, editor);
@@ -372,6 +413,23 @@ export function CueCard({ guide: g, editor }: { guide: Tutorial; editor: Editor 
     { label: "Stop Tutorial", onSelect: stop },
   ];
 
+  // What went wrong is said on every card, the finished one too: a finish whose
+  // progress was refused, or a Next Lesson that could not start, would otherwise
+  // leave "Lesson finished" standing over it (docs/app/preferences-and-help/tutorials.md#TUT-12).
+  const errors = (
+    <>
+      {g.error && (
+        <p className="tutorial-cue__error" role="alert">
+          {g.error}
+        </p>
+      )}
+      {g.progressError && (
+        <p className="tutorial-cue__error" role="alert">
+          {g.progressError} Help & Tutorials can reload it.
+        </p>
+      )}
+    </>
+  );
   const body = g.finished ? (
     <>
       <p className="tutorial-cue__say" tabIndex={-1} data-tutorial-finished="">
@@ -392,6 +450,7 @@ export function CueCard({ guide: g, editor }: { guide: Tutorial; editor: Editor 
           Some steps were skipped. They're in Help & Tutorials whenever you want them.
         </p>
       )}
+      {errors}
       <div className="tutorial-cue__actions">
         {g.next && (
           <Button
@@ -430,16 +489,7 @@ export function CueCard({ guide: g, editor }: { guide: Tutorial; editor: Editor 
       {g.state.moreHelp && g.step && (
         <p className="tutorial-cue__help">{forThisSystem(g.step.help)}</p>
       )}
-      {g.error && (
-        <p className="tutorial-cue__error" role="alert">
-          {g.error}
-        </p>
-      )}
-      {g.progressError && (
-        <p className="tutorial-cue__error" role="alert">
-          {g.progressError} Help & Tutorials can reload it.
-        </p>
-      )}
+      {errors}
       <div className="tutorial-cue__actions">
         {cue?.fix && !g.busy && (
           <Button size="small" treatment="primary" onClick={() => void g.fix(cue.fix!)}>
@@ -448,11 +498,7 @@ export function CueCard({ guide: g, editor }: { guide: Tutorial; editor: Editor 
         )}
         {g.waitsForNext && !g.busy && (
           <Button size="small" treatment="primary" onClick={() => g.advance(true)}>
-            {last
-              ? g.step?.id === "export-preview"
-                ? "Finish at Preview"
-                : "Finish Lesson"
-              : "Next"}
+            {last ? (g.step?.area === "export" ? "Finish at Preview" : "Finish Lesson") : "Next"}
           </Button>
         )}
         {missing && cue?.tone !== "done" && !g.busy && (
@@ -500,6 +546,7 @@ export function CueCard({ guide: g, editor }: { guide: Tutorial; editor: Editor 
         ref={card}
         className={`tutorial-cue tutorial-cue--${tone}${g.finished ? " tutorial-cue--finished" : ""}`}
         aria-label="Tutorial"
+        onPointerDown={() => press.current?.down()}
         onKeyDown={(e) => {
           if (e.key === "Escape" && !anyLayerOpen()) {
             e.preventDefault();

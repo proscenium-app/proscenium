@@ -247,6 +247,7 @@ pub fn setup(app: &AppHandle) {
         // quit is not held, as before this gate. The self-test's quit check
         // would say so.
         eprintln!("quit: the app delegate already answers applicationShouldTerminate:");
+        crate::telemetry::report::logged(None);
     }
     #[cfg(windows)]
     win::install(app);
@@ -475,6 +476,7 @@ mod win {
         let hwnd = main_window(app);
         if hwnd.is_null() {
             eprintln!("quit: no main window to hear a sign-out or shutdown");
+            crate::telemetry::report::logged(None);
             return;
         }
         WINDOW.store(hwnd as isize, Ordering::SeqCst);

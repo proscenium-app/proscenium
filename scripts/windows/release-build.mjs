@@ -34,12 +34,22 @@
  * and baked in, and no updater signature: no signing key is ever on these
  * machines, and the release machine signs the installer for the updater
  * afterwards. The tag must name a commit whose own version is the tag's X.Y.Z.
+ *
+ * Both packages carry the build's name table beside the executable, made from
+ * its program database (scripts/name-table.mjs, scripts/windows/symbols.mjs),
+ * so the app names the functions on its own stack in a report or a crash
+ * (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-109,
+ * docs/engineering/frame-names.md); the database itself ships in neither. The
+ * build is refused when the database is not the executable's, or the table
+ * does not name the app's own check with its line.
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes, createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FILE as NAMES_FILE, NAMES_HOOK, tableProblem } from "../name-table.mjs";
+import { codeView, SYMBOLS_ENV } from "./symbols.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -234,6 +244,22 @@ async function main() {
     Object.entries(process.env).filter(([k]) => !/^(TAURI_SIGNING_|PROSCENIUM_)/.test(k)),
   );
   env.PROSCENIUM_REPORTS = "1";
+  // Line tables and names, read from the database into the name table before
+  // the installer is made, which puts the table beside the executable
+  // (scripts/name-table.mjs, src-tauri/windows/installer-hooks.nsh). The
+  // database itself ships nowhere.
+  Object.assign(env, SYMBOLS_ENV);
+  const release = join(ROOT, "src-tauri/target", opts.target, "release");
+  const pdb = join(release, "proscenium.pdb");
+  const table = join(release, NAMES_FILE);
+  rmSync(table, { force: true });
+  env.PROSCENIUM_NAMES = JSON.stringify({
+    kind: "windows",
+    exe: join(release, "proscenium.exe"),
+    symbols: [pdb],
+    out: table,
+  });
+  env.PROSCENIUM_NAMES_FILE = table;
   // A beta's whole version, compiled in: the package stays X.Y.Z, as a Mac's
   // CFBundleShortVersionString does, and the app answers to X.Y.Z-beta.N.
   if (track === "beta") env.PROSCENIUM_VERSION = version;
@@ -253,13 +279,22 @@ async function main() {
       opts.target,
       "--bundles",
       "nsis",
+      "--config",
+      JSON.stringify(NAMES_HOOK),
     ],
     env,
   );
-  const release = join(ROOT, "src-tauri/target", opts.target, "release");
-  const traces = testBuildTraces(readFileSync(join(release, "proscenium.exe")));
+  const exe = readFileSync(join(release, "proscenium.exe"));
+  const traces = testBuildTraces(exe);
   if (traces.length)
     throw new Error(`the release build carries a test build's code: ${traces.join(", ")}`);
+  if (!existsSync(table)) throw new Error(`the build made no ${table}`);
+  const linked = codeView(exe);
+  if (!linked) throw new Error("the release build's executable names no program database");
+  const named = tableProblem(readFileSync(table), [
+    { arch: chip, id: Buffer.from(linked.guid, "hex"), age: linked.age },
+  ]);
+  if (named) throw new Error(`the release build would name no frame of its own: ${named}`);
   // Tauri names the installer by the package's X.Y.Z; it ships by its whole version.
   const built = join(release, "bundle/nsis", fileNames(conf.version, chip).installer);
   if (!existsSync(built)) throw new Error(`the build made no ${built}`);
@@ -269,6 +304,7 @@ async function main() {
   const stage = join(proof, "msix-stage");
   mkdirSync(join(stage, "Assets"), { recursive: true });
   copyFileSync(join(release, "proscenium.exe"), join(stage, "proscenium.exe"));
+  copyFileSync(table, join(stage, NAMES_FILE));
   for (const icon of ["Square150x150Logo.png", "Square44x44Logo.png", "StoreLogo.png"])
     copyFileSync(join(ROOT, "src-tauri/icons", icon), join(stage, "Assets", icon));
   const manifest = join(stage, "Package.appxmanifest");

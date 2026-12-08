@@ -47,6 +47,8 @@ export interface SettingsSheetProps {
   playsFolder: string | null;
   /** The one sentence about where the plays live (docs/app/keeping-work/storage-and-file-format.md#STOR-D11). */
   wherePlaysLive: string;
+  /** How to keep every play on this computer, where there is a way (docs/app/keeping-work/storage-and-file-format.md#STOR-212). */
+  keepDownloaded?: string | null;
   onChangePlaysFolder: () => void;
   /** This build has a Finder to show a folder in (capabilities, never platform). */
   canReveal: boolean;
@@ -112,7 +114,6 @@ export function SettingsSheet(props: SettingsSheetProps) {
       title="Settings"
       width={700}
       height={520}
-      floating
       closable
       onClose={onClose}
       footer={
@@ -167,6 +168,7 @@ export function SettingsSheet(props: SettingsSheetProps) {
             <General
               playsFolder={props.playsFolder}
               wherePlaysLive={props.wherePlaysLive}
+              keepDownloaded={props.keepDownloaded ?? null}
               canReveal={props.canReveal}
               onChangePlaysFolder={props.onChangePlaysFolder}
             />

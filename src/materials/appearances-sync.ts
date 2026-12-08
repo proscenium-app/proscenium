@@ -17,7 +17,7 @@
  *     version to save a list we can rebuild in a millisecond would be a bad
  *     trade, and it would fill Versions with noise.
  *
- * Only the sheets in the Characters folder are kept current (cast-sheets.ts):
+ * Only the sheets in the play's folder of sheets are kept current (cast-sheets.ts):
  * a sheet filed away with an earlier draft stays as it was filed.
  */
 import { vault } from "../storage";

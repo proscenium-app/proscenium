@@ -105,10 +105,10 @@ describe("shipped format files", () => {
 });
 
 describe("validation errors", () => {
-  it("docs/app/formatting/formats-and-layout.md#FMT-115: only stacks headed by the embedded face are accepted", () => {
+  it("docs/app/formatting/formats-and-layout.md#FMT-201: only stacks headed by a face the app carries are accepted", () => {
     for (const family of [
-      "Arial",
-      "Courier New",
+      "Helvetica",
+      "Liberation Mono",
       "monospace",
       "Courier Prime, fantasy",
       "Courier Prime,, Courier",

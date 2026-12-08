@@ -12,7 +12,7 @@
   background: transparent;
 }
 .editor-frame--desk::-webkit-scrollbar-thumb {
-  background: oklch(0.7 0.02 78);
+  background: var(--scroll-thumb);
   border-radius: 999px;
   border: 2px solid var(--desk);
 }

@@ -112,7 +112,7 @@ describe("one practice play for the course (docs/app/preferences-and-help/tutori
 });
 
 describe("the course, in order", () => {
-  test("six lessons, each followed by the next, the last by none", () => {
+  test("eight lessons, each followed by the next, the last by none", () => {
     expect(LESSONS.map((l) => l.id)).toEqual([
       "first-exchange",
       "format",
@@ -120,10 +120,12 @@ describe("the course, in order", () => {
       "characters",
       "files",
       "export",
+      "submission-format",
+      "send-out",
     ]);
     for (let i = 0; i < LESSONS.length - 1; i++)
       expect(nextLesson(LESSONS[i].id)).toBe(LESSONS[i + 1]);
-    expect(nextLesson("export")).toBeNull();
+    expect(nextLesson("send-out")).toBeNull();
     expect(lessonById("nope")).toBeNull();
   });
   test("the play every lesson starts from is a scene with room to write", () => {
@@ -136,7 +138,11 @@ describe("the course, in order", () => {
       "format",
       "characters",
       "export",
+      "send-out",
     ]);
+  });
+  test("a lesson that sends a copy out without the writer's name is given one when opened first", () => {
+    expect(LESSONS.filter((l) => l.needsAuthor).map((l) => l.id)).toEqual(["send-out"]);
   });
   test("the first two steps make a cue and its dialogue; typing steps carry forward on a skip", () => {
     const [first] = LESSONS;
@@ -150,7 +156,7 @@ describe("the course, in order", () => {
       LESSONS.flatMap((l) => l.steps)
         .filter((s) => s.look)
         .map((s) => s.id),
-    ).toEqual(["saved", "export-preview"]);
+    ).toEqual(["saved", "export-preview", "anonymous-check", "export-type", "export-name"]);
   });
   test("the export lesson names the dialog's own buttons", () => {
     // The last hint said "Save PDF"; the dialog's buttons are Export PDF… and Print… (src/app/ExportPanel.tsx).
@@ -161,5 +167,24 @@ describe("the course, in order", () => {
     expect(last.help).toContain("Print…");
     for (const step of LESSONS.flatMap((l) => l.steps))
       expect(`${step.title} ${step.help}`).not.toContain("Save PDF");
+  });
+  test("the lessons that send a play out finish inside Export, and the format lesson makes its copy by hand", () => {
+    const out = lessonById("send-out")!.steps;
+    expect(out.map((s) => s.id)).toEqual([
+      "anonymous",
+      "anonymous-check",
+      "export-type",
+      "export-name",
+    ]);
+    expect(out.every((s) => s.area === "export")).toBe(true);
+    const format = lessonById("submission-format")!.steps;
+    expect(format.map((s) => s.id)).toEqual([
+      "theatre-format",
+      "format-editor",
+      "format-copy",
+      "title-author",
+    ]);
+    // Skip never makes a format: a copy is the writer's, made by them or by Show Me.
+    expect(format.some((s) => s.carries)).toBe(false);
   });
 });

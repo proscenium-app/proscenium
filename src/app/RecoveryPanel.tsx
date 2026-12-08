@@ -11,7 +11,7 @@
  *
  * Nothing is applied until Recover. Recover goes through the guarded write that
  * a restore uses, so what the script says now becomes a version first; Discard
- * leaves the recovered words in Versions, where they were put before the offer
+ * leaves the recovered words in Version History, where they were put before the offer
  * was ever shown. There is no default button: ⏎ on a sheet that can rewrite the
  * script is how a keyboard press ends up doing the thing it was not on.
  */
@@ -79,7 +79,7 @@ export function RecoveryPanel({
       onClose={onClose}
       footer={
         <>
-          <span className="sheet__hint">Discarded changes stay in Versions.</span>
+          <span className="sheet__hint">Discarded changes stay in Version History.</span>
           <span className="sheet__spacer" />
           <Button
             onClick={() => {
@@ -102,7 +102,7 @@ export function RecoveryPanel({
       <div className="recoverypanel">
         <p className="recoverypanel__lede">
           Proscenium closed before these changes were saved. Recover puts them back into the script;
-          what the script says now is kept in Versions first.
+          what the script says now is kept in Version History first.
           <span className="diffview__stats">
             +{diff.added} −{diff.removed}
           </span>

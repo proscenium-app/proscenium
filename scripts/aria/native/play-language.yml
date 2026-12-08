@@ -1,8 +1,11 @@
 - dialog "Play Language"
   - heading "Play Language" [level=2]
-  - none
-    - button "Language: English (UK)" [haspopup]
+  - button "Language: English (UK)" [haspopup]
   - paragraph
+  - list
+    - listitem
+    - listitem
+    - listitem
   - button "Cancel"
   - button "Save"
   - generic

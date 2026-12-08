@@ -22,7 +22,7 @@
  * carries its own.
  */
 import type { BlockType, Doc, FrontMatter } from "../fountain/model";
-import { charAdvanceIn } from "../format/metrics";
+import { cellIn, textWidthIn } from "../format/measure";
 import {
   dualColumnsIn,
   elementColumnIn,
@@ -297,6 +297,12 @@ export interface WpParagraph {
   inlines: WpInline[];
   /** Blank lines above it, where they differ from its style's. */
   spaceBeforeRows?: number;
+  /**
+   * Blank lines below it: a style holds none, and only the paragraph just
+   * above a dual pair carries the pair's gap here
+   * (docs/app/formatting/formats-and-layout.md#FMT-210).
+   */
+  spaceAfterRows?: number;
   /** A page break before it, where that differs from its style's. */
   pageBreakBefore?: boolean;
   /** Its alignment, where that differs from its style's (front matter). */
@@ -306,6 +312,18 @@ export interface WpParagraph {
    * block of a page at a cell (docs/app/formatting/formats-and-layout.md#FMT-182).
    */
   indentIn?: number;
+  /**
+   * How far in from the text block's right it ends: a paragraph of a page's
+   * text box (docs/app/formatting/formats-and-layout.md#FMT-216), `indentIn`
+   * its left edge.
+   */
+  rightIndentIn?: number;
+  /**
+   * The thin rule round a bordered text box, which a word processor draws
+   * round each run of paragraphs that carry it: `padIn` from the words at
+   * either side, half a cell, and half a row above and below.
+   */
+  boxRule?: { padIn: number };
   /**
    * Tab stops, from the text block's left: a row of a page where two blocks
    * stand side by side is one paragraph, a tab before each block's words.
@@ -329,7 +347,17 @@ export interface WpDual {
   pageBreakBefore?: boolean;
 }
 
-export type WpItem = WpParagraph | WpDual;
+/**
+ * An empty paragraph exactly as tall as the gap between two pairs, which
+ * have no paragraph between them to carry it
+ * (docs/app/formatting/formats-and-layout.md#FMT-210).
+ */
+export interface WpGap {
+  kind: "gap";
+  rows: number;
+}
+
+export type WpItem = WpParagraph | WpDual | WpGap;
 
 /**
  * A header or footer's three slots in one section. Each is its text around
@@ -532,9 +560,20 @@ function frontParagraphs(
   pages: readonly { kind: FrontSheet; lines: readonly FrontMatterLine[] }[],
   spec: FormatSpec,
 ): WpParagraph[] {
-  const advance = charAdvanceIn(spec);
   const out: WpParagraph[] = [];
   let kind: FrontSheet | null = null;
+  // A block at a cell is indented by it; a text box's paragraph stands
+  // between the box's edges, with its rule round it.
+  const placedOf = (line: FrontMatterLine): Partial<WpParagraph> =>
+    line.box
+      ? {
+          indentIn: line.box.leftIn,
+          rightIndentIn: line.box.rightIn,
+          ...(line.box.border ? { boxRule: { padIn: cellIn(spec) / 2 } } : {}),
+        }
+      : line.cell
+        ? { indentIn: line.xIn }
+        : {};
   for (const page of pages) {
     const newKind = page.kind !== kind;
     kind = page.kind;
@@ -556,7 +595,7 @@ function frontParagraphs(
             style: frontStyle(page.kind, line),
             inlines: inlinesOf(line.source.text, line.source.runs),
             align: line.align,
-            ...(line.cell ? { indentIn: line.xIn } : {}),
+            ...placedOf(line),
           });
         lastRow = line.row;
       }
@@ -595,7 +634,7 @@ function frontParagraphs(
                 style: frontStyle(page.kind, line),
                 inlines: inlinesOf(line.source.text, line.source.runs),
                 align: line.align,
-                ...(line.cell ? { indentIn: line.xIn } : {}),
+                ...placedOf(line),
               }
             : null,
         });
@@ -605,7 +644,8 @@ function frontParagraphs(
       const inlines: WpInline[] = [];
       const tabs: NonNullable<WpParagraph["tabs"]> = [];
       for (const [i, line] of across.entries()) {
-        const width = line.text.length * advance;
+        // As wide as the engine measured it (docs/app/formatting/formats-and-layout.md#FMT-191).
+        const width = textWidthIn(spec, line.text, line.fontStyle, line.runs ?? []);
         if (i || line.xIn > 0) {
           inlines.push({ kind: "tab" });
           tabs.push(
@@ -860,7 +900,21 @@ export function buildDocument(input: WpInput): WpDocument {
         }
         k--;
         const firstType = plain.get(halves.left[0] ?? halves.right[0])!.type;
-        const { gap, newPage } = place(firstType);
+        const { gap: pairGap, newPage } = place(firstType);
+        // The blank lines above a pair hang below the paragraph before it,
+        // where there is one. A reader drops a paragraph's space at a page
+        // break, as the engine drops a gap at the top of a page, and keeps a
+        // table cell's: a pair a page break put at the top of a page would
+        // carry its blank line there, and the page lose a row
+        // (docs/app/formatting/formats-and-layout.md#FMT-210).
+        // A pair straight after a pair has a paragraph of its own between
+        // them, as tall as the gap: it stays at the foot of a page the pair
+        // moves off, and is never kept with the pair.
+        const above = section.items[section.items.length - 1];
+        const hangs = pairGap > 0 && !newPage && (above?.kind === "p" || above?.kind === "dual");
+        if (hangs && above.kind === "p") above.spaceAfterRows = pairGap;
+        else if (hangs) section.items.push({ kind: "gap", rows: pairGap });
+        const gap = hangs ? 0 : pairGap;
         const cell = (indexes: number[]): WpParagraph[] => {
           const out: WpParagraph[] = [];
           let chain: { type: BlockType; after: number } | null = null;
@@ -974,6 +1028,43 @@ export function furniturePositions(spec: FormatSpec): { headerIn: number; footer
 }
 
 const POINTS_PER_INCH = 72;
+
+/**
+ * The blank lines above a pair's row: the fewer of its two cells' first
+ * paragraphs' (`buildDocument` gives both the same).
+ */
+export function pairSpaceBeforeRows(
+  d: WpDual,
+  styles: ReadonlyMap<StyleKey, ParagraphStyle>,
+): number {
+  const firsts = [d.left[0], d.right[0]].filter((p): p is WpParagraph => !!p);
+  return Math.min(
+    ...firsts.map((p) => p.spaceBeforeRows ?? styles.get(p.style)?.spaceBeforeRows ?? 0),
+  );
+}
+
+/**
+ * Where a hairline under the pair at `index` takes its height from
+ * (docs/app/formatting/formats-and-layout.md#FMT-209): the pair's own space
+ * before; else the space the paragraph or gap above it leaves for the pair
+ * (docs/app/formatting/formats-and-layout.md#FMT-210); else nowhere, and the
+ * paragraph after the hairline gives it back. `rows` is the hairline's
+ * height in blank lines.
+ */
+export function hairlineFrom(
+  items: readonly WpItem[],
+  index: number,
+  styles: ReadonlyMap<StyleKey, ParagraphStyle>,
+  rows: number,
+): "pair" | "above" | null {
+  const pair = items[index];
+  if (pair?.kind !== "dual") return null;
+  if (pairSpaceBeforeRows(pair, styles) >= rows) return "pair";
+  const above = items[index - 1];
+  if (above?.kind === "p" && (above.spaceAfterRows ?? 0) >= rows) return "above";
+  if (above?.kind === "gap" && above.rows >= rows) return "above";
+  return null;
+}
 
 /** Where a dual pair's two cells sit: the first cell's width holds the gutter as padding. */
 export function dualColumns(spec: FormatSpec): {

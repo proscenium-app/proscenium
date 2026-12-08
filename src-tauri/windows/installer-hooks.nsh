@@ -26,6 +26,21 @@
   DeleteRegKey /ifempty SHCTX "Software\Classes\.${EXT}"
 !macroend
 
+; The name table beside the executable, so the app names the functions on its
+; own stack in a report or a crash
+; (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-109,
+; docs/engineering/frame-names.md). The release build hands its path in when
+; this installer is made (scripts/windows/release-build.mjs); an installer made
+; without it, the update proof's copy, carries none. The program database an
+; earlier version shipped there in its place goes.
+!macro PROSCENIUM_SYMBOLS
+  Delete "$INSTDIR\${MAINBINARYNAME}.pdb"
+  !if "$%PROSCENIUM_NAMES_FILE%" != "${U+24}%PROSCENIUM_NAMES_FILE%"
+    SetOutPath "$INSTDIR"
+    File "/oname=proscenium.names" "$%PROSCENIUM_NAMES_FILE%"
+  !endif
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
   WriteRegStr SHCTX "Software\Classes\Proscenium.Draft" "" "Draft for Proscenium"
   WriteRegStr SHCTX "Software\Classes\Proscenium.Draft\DefaultIcon" "" "$INSTDIR\${MAINBINARYNAME}.exe,0"
@@ -39,11 +54,17 @@
   !insertmacro PROSCENIUM_OPEN_WITH "txt"
   !insertmacro PROSCENIUM_OPEN_WITH "md"
   !insertmacro PROSCENIUM_OPEN_WITH "pages"
+  !insertmacro PROSCENIUM_SYMBOLS
   ; File Explorer reads the change now rather than at the next sign-in.
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  ; The name table, and an earlier version's program database, once the
+  ; uninstaller has closed the app, then the folder they alone were left in.
+  Delete "$INSTDIR\proscenium.names"
+  Delete "$INSTDIR\${MAINBINARYNAME}.pdb"
+  RMDir "$INSTDIR"
   !insertmacro PROSCENIUM_NOT_OPEN_WITH "fountain"
   !insertmacro PROSCENIUM_NOT_OPEN_WITH "fdx"
   !insertmacro PROSCENIUM_NOT_OPEN_WITH "docx"

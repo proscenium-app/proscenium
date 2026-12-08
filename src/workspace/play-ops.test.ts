@@ -367,7 +367,7 @@ describe("New Play Like This (docs/app/keeping-work/storage-and-file-format.md#S
     const script = mainScript(play.binder)!;
     expect(script.path).toBe("Present Laughter.fountain");
     expect(store.get(`Present Laughter/${script.path}`)).toBe(
-      "Title: Present Laughter\nCredit: a play by\nAuthor: Noël Coward\nContact:\n    The Bliss house\n    Cookham\n\n# ACT ONE\n\n## Scene 1\n\nA bare stage.\n",
+      "Title: Present Laughter\nCredit: a play by\nAuthor: Noël Coward\nContact:\n    The Bliss house\n    Cookham\n\n# ACT ONE\n\n## SCENE 1\n\nA bare stage.\n",
     );
     // The script still claims its pages, under their new ids.
     const front = play.binder.find((i) => i.path === "Front Matter")!;

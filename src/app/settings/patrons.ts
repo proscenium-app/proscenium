@@ -54,10 +54,8 @@ export function inTheWings(roll: Roll): string | null {
     : `${n} patrons who prefer to remain in the wings.`;
 }
 
-/** Opening night, before anyone has sponsored: the program's one joke. */
-export const DARK_HOUSE =
-  "The house is dark, the ushers are playing cards in the lobby, and the first name in this program has yet to be written.";
-
+/** No one on the roll, public or private: About shows no Program
+ * (docs/app/preferences-and-help/settings.md#SET-32). */
 export function isDark(roll: Roll): boolean {
   return roll.private === 0 && LEVELS.every((l) => roll[l.key].length === 0);
 }

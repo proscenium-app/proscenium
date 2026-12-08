@@ -4,17 +4,22 @@
 import { expect, test } from "bun:test";
 import {
   builtinFormats,
-  charAdvanceIn,
   maxLinesPerPage,
   textBlockWidthIn,
+  textWidthIn,
   validateFormatSpec,
   formatFileObject,
+  type FormatSpec,
 } from "../format";
-import { paginateFrontMatter, PRODUCTION_NOTES_HEADING } from "./engine";
+import { paginateFrontMatter, PRODUCTION_NOTES_HEADING, type FrontMatterLine } from "./engine";
 import { openingParagraphs } from "./opening-prose";
 
 const formats = builtinFormats().filter((s) => s.frontMatter.placement === "separate-pages");
 const spec = formats[0];
+
+/** How wide a line prints in its format's face: the grid for Courier Prime, measured otherwise. */
+const printedWidthIn = (spec: FormatSpec, line: FrontMatterLine) =>
+  textWidthIn(spec, line.text.trimEnd(), line.fontStyle, line.runs ?? []);
 
 test("docs/app/formatting/formats-and-layout.md#FMT-60: empty front matter makes no sheets; title credit and contact retain their meaning", () => {
   for (const fm of [null, {}, { title: "  " }, { authors: ["A"] }])
@@ -85,7 +90,7 @@ test("docs/app/formatting/formats-and-layout.md#FMT-60: long title, contact, cas
         expect(line.row).toBeGreaterThanOrEqual(previous + 1);
         expect(line.row + 1).toBeLessThanOrEqual(maxLinesPerPage(spec));
         expect(line.xIn).toBeGreaterThanOrEqual(0);
-        expect(line.xIn + line.text.length * charAdvanceIn(spec)).toBeLessThanOrEqual(
+        expect(line.xIn + printedWidthIn(spec, line)).toBeLessThanOrEqual(
           textBlockWidthIn(spec) + 1e-9,
         );
         previous = line.row;
@@ -200,9 +205,7 @@ test("docs/app/formatting/formats-and-layout.md#FMT-160: production notes print 
       paragraphId: "production-heading",
     });
     expect(heading.text).toBe("PRODUCTION NOTES");
-    expect(heading.xIn).toBeCloseTo(
-      (textBlockWidthIn(spec) - heading.text.length * charAdvanceIn(spec)) / 2,
-    );
+    expect(heading.xIn).toBeCloseTo((textBlockWidthIn(spec) - printedWidthIn(spec, heading)) / 2);
     expect(notes.map((line) => line.text)).toEqual([
       "Casting",
       "Six actors play every role.",
@@ -273,7 +276,7 @@ test("docs/app/formatting/formats-and-layout.md#FMT-160: long production notes c
       for (const line of page.lines) {
         expect(line.row).toBeGreaterThan(previous);
         expect(line.row + 1).toBeLessThanOrEqual(maxLinesPerPage(spec));
-        expect(line.xIn + line.text.length * charAdvanceIn(spec)).toBeLessThanOrEqual(
+        expect(line.xIn + printedWidthIn(spec, line)).toBeLessThanOrEqual(
           textBlockWidthIn(spec) + 1e-9,
         );
         previous = line.row;

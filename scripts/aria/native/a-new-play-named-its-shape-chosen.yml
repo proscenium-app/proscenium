@@ -1,0 +1,63 @@
+- banner
+  - button "Help & Tutorials"
+  - button "Feedback"
+- main
+  - sectionheader
+    - heading "<plays folder name>" [level=1]
+    - none
+      - textbox "Search plays"
+    - button "New Play" [haspopup]
+    - button "Import a Draft…"
+  - sectionheader
+    - heading "Plays" [level=2]
+    - paragraph
+    - paragraph
+  - table "Plays"
+    - row
+      - cell
+        - button "Rain at Dusk"
+        - textbox "Logline for Rain at Dusk"
+      - cell
+      - cell
+        - button "Status for Rain at Dusk: Idea" [haspopup]
+      - cell "<date and time>"
+      - cell
+        - button "More actions for “Rain at Dusk”" [haspopup]
+    - row
+      - cell
+        - button "The Lighthouse"
+        - textbox "Logline for The Lighthouse"
+      - cell
+      - cell
+        - button "Status for The Lighthouse: Drafting" [haspopup]
+      - cell "<date and time>"
+      - cell
+        - button "More actions for “The Lighthouse”" [haspopup]
+    - row
+      - cell
+        - button "The Weight of Water"
+        - textbox "Logline for The Weight of Water"
+      - cell
+      - cell
+        - button "Status for The Weight of Water: Drafting" [haspopup]
+      - cell "<date and time>"
+      - cell
+        - button "More actions for “The Weight of Water”" [haspopup]
+    - row
+      - cell
+        - textbox "Title of the new play"
+        - radiogroup "Shape of the new play"
+          - none
+            - radio "Acts and Scenes"
+          - none
+            - radio "One Continuous Play" [checked]
+    - row
+      - columnheader
+      - columnheader
+      - columnheader
+      - columnheader
+      - columnheader
+- contentinfo
+  - button "<plays folder>"
+- status [live=polite]
+- alert [live=assertive]

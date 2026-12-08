@@ -181,7 +181,13 @@ both on 2026-09-22, and they are withdrawn (docs/engineering/withdrawn-requireme
   the Windows app. A hook answers a promise there, so a check awaits what it
   reads. The fault a check stages is the one that system's vault gives: a file
   locked in Finder on a Mac is a Read-only file on a PC, and a check says each
-  through `said()`. What would leave the test machine is kept instead: a test
+  through `said()`. A refusal can be the system's own failure too
+  (`__prosceniumGate(kind, rel, { fail, native: true })`), marked and noted as
+  a real one is, and `__prosceniumPanic` panics on a thread of its own and
+  answers with the record the app wrote of it, so a check holds the names a
+  real build gives its own functions
+  (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-109); a page has no
+  native side, and the browser's stand-in leaves both to the apps. What would leave the test machine is kept instead: a test
   build sends no feedback and no report, and a quit a check asks for never ends
   it. What the test machine cannot give is stood in for, and said: Windows
   refuses its clipboard to a session that is not in front, as the locked test

@@ -13,6 +13,120 @@ into that version's section.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
+### Added
+
+- One Export screen for every file: Export… opens it, with File type across
+  the top: PDF, .docx, .odt, .rtf, .fountain and Play (.zip).
+- Export Anonymous Copy…, in File and the script-name menu, opens Export with
+  Anonymous copy already ticked, now the first of its options.
+- Text boxes on a page before or after the script: Text Box in the page's bar,
+  with a border, a width of their own and Move.
+- Underline, Align Left, Center and Align Right in the bar of a page before or
+  after the script.
+- Checklists, links and underline in a note, and a paste from a word processor
+  or a web page keeps its lists.
+- A running time worked out from the words: the play's in the status bar and
+  Export, the scene's in the Scene tab. Details shows how it is worked out.
+- Backdrops for the desk, sidebars, toolbar, sheets and menus, and a white
+  page, in Settings › Appearance under Backdrop and Page color.
+- A new play asks its shape as you name it: Acts and Scenes, or One Continuous
+  Play.
+- The format designer shows whole pages, with Fit Width, and sets what theatres
+  ask for: In parentheses, Starts a new page, Name beside the speech and the
+  title page.
+- A change to an included format offers Duplicate, which makes a copy with
+  your change and uses it for the play.
+- Dramatists Guild — Modern (Times New Roman), a new included format: Modern's
+  page in the face festivals ask for.
+- Six more faces for a script: Times New Roman, Courier New, Arial, Georgia,
+  Calibri and Cambria, from Face in the format designer.
+- Set a script in a font installed on your computer, from On this computer in
+  the Face menu. Elsewhere, set in chooses the face that stands in for it.
+- Tags in the binder: when a page carries a tag, the play's tags sit under
+  Filter, and one shows only its pages.
+- Change a play's status from its row on the Plays screen, or choose Edit
+  Statuses… there.
+- Plays kept online only in iCloud Drive or OneDrive come down ahead, marked
+  with a cloud, and an open that waits says so, with Cancel.
+- What's New: after an update, a short list of what changed, with Show Me at
+  each. Help › What's New in Proscenium opens it again.
+- Help › Proscenium Guide opens this Guide in your browser.
+- Two tutorials: Set the Format a Theatre Asks For, and Send a Play Out.
+
+### Changed
+
+- Import a Draft reads a Word, OpenDocument or RTF draft as you set it, its
+  title page and Characters page included, and opens on one Choose Files….
+- END OF PLAY, THE END or END OF ACT typed as a stage direction is centred once
+  you finish the line. ⌘Z keeps it a direction.
+- Draft Label… is the new name of Play Version…, and Version History… of
+  Versions….
+- Edit Script Format… opens the format designer, from File or the top of the
+  script-name menu's formats. Its sample is from Hay Fever.
+- Open Vault… is now Open Plays Folder…, and Find… and Find and Replace… are in
+  the Edit menu too.
+- Play Language… is a sheet of its own in the script-name menu, no longer a
+  field in Export.
+- Every sheet opens in the middle of the window.
+- The scene navigation strip's color is a choice in Settings › Appearance:
+  Off, Accent, Soft accent, Progress, Quiet or Scene colors.
+- A new play keeps character sheets in Character Notes, and its second page is
+  Characters & Setting.
+- The Plays screen: statuses in Title Case, Modified as Today or Yesterday, and
+  an empty Plays folder offers three ways to begin.
+- Share anonymous usage and crash reports now also sends an error that is the
+  app's own fault, never your writing. Turn it off in Settings › Privacy.
+
+### Fixed
+
+- Parentheticals: typing both brackets makes one, ( starts one inside a speech
+  of several lines, and Enter twice in a speech opens the element menu.
+- A stage direction typed with its own brackets prints in one pair in a format
+  that adds brackets.
+- On a Mac, a script iCloud Drive keeps online only opens and comes down,
+  instead of saying it has not finished downloading.
+- On Windows, a play opens from a Plays folder on a network share, a mapped
+  drive or a long path.
+- The script keeps your place when panes split or close, and when you go to
+  another script of the play and back.
+- Reply… is always in sight at the foot of a comment, with no need to hover.
+- A .docx, .odt or .rtf with dual dialogue no longer runs a page longer in a
+  word processor.
+- Typing on a page you just opened starts a line of its own, never inside its
+  heading, and the cast shows Turn into Text as a button.
+- The page map shows every scene clearly by day, lights the scene on screen,
+  and a press anywhere over a scene goes to it.
+- In a narrow window the top bar folds into More, so the view switcher never
+  covers the play's title.
+- In Courier, the PDF and the page count break a line at an em dash where the
+  page shows it.
+- A tutorial's Lesson finished card says when the lesson could not be kept, and
+  a press on the guide's card is never lost as it moves.
+- Settings, the format designer, the tutorials and the Trash keep their words
+  clear of the sheet's edges, and enlarged text in a small window leaves a
+  sheet room.
+
+## [1.1.3]
+
+### Added
+
+- Six more faces for a script: Times New Roman, Courier New, Arial, Georgia,
+  Calibri and Cambria, from Face under Type in the format designer.
+- Set a script in a font installed on your computer, from On this computer in
+  the Face menu. Elsewhere, set in chooses the face that stands in for it.
+
+### Changed
+
+- Share anonymous usage and crash reports now also sends an error that is the
+  app's own fault, never your writing. Turn it off in Settings › Privacy.
+
+### Fixed
+
+- In Courier, the PDF and the page count break a line at an em dash where the
+  page shows it.
+
 ## [1.1.2] - 2026-12-03
 
 ### Added

@@ -6,7 +6,8 @@
  * and what can be done around one — make one (New Format, Duplicate), change
  * one (Edit, in the format designer), bring one in (Import…), send one out
  * (Export…), throw one away (Move to Trash), and choose the one new plays start
- * in. The document menu's Edit Formats… opens the designer directly.
+ * in. File › Edit Script Format… and the script-name menu's item of the same
+ * name open the designer directly.
  */
 import { moveToTrash, theTrash } from "../../ui/system-words";
 import { useRef, useState } from "react";

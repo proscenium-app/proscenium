@@ -31,7 +31,7 @@ This reference covers owned endpoints, service behavior, protection and operatio
 | `https://reports.proscenium.ink/v1/events` | the reports client | checks each event against the list, then adds it to the day's counts | <a id="SERV-4"></a>SERV-4 |
 | `https://reports.proscenium.ink/api/<project>/envelope/` | the crash reporter (Sentry's SDK) | forwards the report to Sentry without the sender's address | <a id="SERV-5"></a>SERV-5 |
 | `https://feedback.proscenium.ink/v1/messages` | Send Feedback ([feedback.md](../app/preferences-and-help/feedback.md)) | adds the message to the private list, and sends nothing on | <a id="SERV-6"></a>SERV-6 |
-| `https://go.proscenium.ink/<name>` | the writer's browser, from a link in the app | redirects: `releases`, `releases/v<version>`, `license`, `privacy`, `support` | <a id="SERV-7"></a>SERV-7 |
+| `https://go.proscenium.ink/<name>` | the writer's browser, from a link in the app | redirects: `releases`, `releases/v<version>`, `license`, `privacy`, `support`, `guide` (docs.proscenium.ink) | <a id="SERV-7"></a>SERV-7 |
 | `https://patrons.proscenium.ink/v1/github` | GitHub, for the Sponsors listing's webhook | records a signed `sponsorship` event in the program's roll (SERV-D105) | <a id="SERV-252"></a>SERV-252 |
 | `https://patrons.proscenium.ink/v1/roll` | a release build, and the website's support page | the roll: public names by level and a count of private sponsors | <a id="SERV-253"></a>SERV-253 |
 
@@ -378,8 +378,12 @@ This reference covers owned endpoints, service behavior, protection and operatio
   adds one to a row of D1 `crash_answers` (migration 0010) for each request to
   the crash route that its own rate limit lets through: the UTC day, the HTTP
   status answered and a reason from a closed set (`forwarded`, `content-type`,
-  `too-large`, `envelope`, `event`, `day`, `system`, `exception`, `invalid`,
-  `unreleased`, `sentry-429`, `sentry-5xx`, `sentry-other`, `failed`). The 503
+  `too-large`, `envelope`, `event`, `day`, `system`, `exception`, `context`,
+  `trail`, `invalid`, `unreleased`, `sentry-429`, `sentry-5xx`, `sentry-other`,
+  `failed`). A handled error's report
+  (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8) takes the same route
+  and is counted in the same rows: `context` refuses one whose code, command,
+  step, state or system error is off its list, and `trail` one whose trail is. The 503
   while reports are switched off and the limit's own 429 come before the limit
   and are not counted, so no one address can spend the database's writes, which
   usage counts and feedback share. Nothing of the copy is held: no
@@ -504,6 +508,7 @@ index below links the decisions to that complete inventory:
 | `error_shown` | the error's code | which errors writers actually meet, so the common ones are fixed first | <a id="SERV-62"></a>SERV-62 |
 | `copy_active` | day, week or month; whether the copy first ran in the last 7 days, the last 30, or before | how many copies are in use each day, week and month, and how many are new: each copy counts itself once a period and remembers it, so the service needs no identifier (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-86) | <a id="SERV-285"></a>SERV-285 |
 | A crash report | where in the code it failed (stack traces), the kind of failure, app version, macOS version, chip | to find the crash and fix it | <a id="SERV-63"></a>SERV-63 |
+| An error report | the error's code and how it was met; where in the code it was raised (stack traces) and the kind of failure; the system's error number; which of the app's commands and storage steps failed; which surface was in front, whether a play was open, the Plays folder's sync service; the app's last steps before it, in its own words; app version, system version, chip | to find each fault a writer meets, or the app meets and goes on from, and fix it; a refusal of the writer's choice or of their computer is only counted (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-108) | <a id="SERV-293"></a>SERV-293 |
 | A feedback message | your words; your email and the technical details only if you add them | so you can tell us anything, and we can answer | <a id="SERV-64"></a>SERV-64 |
 
 - <a id="SERV-65"></a> **SERV-65** **Never collected automatically:** anything you write or name. That means a play's text,
@@ -901,7 +906,9 @@ Dates are UTC `YYYY-MM-DD`, with start inclusive and end exclusive.
 | `usage-by-day.sql` | start, end | Each day's count of every event and property value, by version and track: one feature over time, for the usage page (CHECKS-D105) |
 | `launches-by-day.sql` | start, end | Each day's launches by version, track, channel, chip and macOS: which releases and systems the app is opened on (CHECKS-D105) |
 | `active-by-day.sql` | start, end | Each day's active copies by version, track, platform, chip, system version, channel, period and installed; a period's rows summed over its days are its distinct active copies (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-86, CHECKS-D105) |
+| `errors-by-kind.sql` | start, end | Each day's errors shown to writers, by version, track, code, system, channel, chip and system version: which build and system an error came from, so it is looked for where it happens |
 | `crash-answers.sql` | start, end | Every answer the Worker gave a crash report, by day and reason: a refused report is seen, and forwarded ones compare with what Sentry received (SERV-292) |
+| `copies-by-kind.sql` | a Monday, the next Monday | One ISO week's distinct active copies by version, track, system and channel: how many copies of a kind of computer still run a version from before a fix, so a fix's reach is measured rather than guessed. One week only: a longer window counts a copy once a week |
 
 The scheduled service checks use Cloudflare's D1 query API with a D1 Read
 token. A release's clock reads the two queries it needs through

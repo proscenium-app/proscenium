@@ -24,7 +24,9 @@ replaces A11Y-1 (docs/engineering/withdrawn-requirements.md#A11Y-1).
 
 - <a id="A11Y-2"></a> **A11Y-2** **Interface text scales through 200%** in Settings › Appearance. The six type
   tokens and shared control heights follow that preference; chrome wraps and
-  sheets remain scrollable. Script page zoom and print geometry are independent.
+  sheets remain scrollable. Enlarged, in a short window, a sheet's head and foot each
+  scroll within a share of it, so the body between them always has room.
+  Script page zoom and print geometry are independent.
 - <a id="A11Y-3"></a> **A11Y-3** **Layers own the keyboard top-down** (`ui/layers.ts`). Menus, sheets and alerts
   bind at the window, so only the top layer acts: Escape in a popup inside a
   sheet closes the popup, not the sheet. Each layer returns focus to where it
@@ -49,7 +51,10 @@ replaces A11Y-1 (docs/engineering/withdrawn-requirements.md#A11Y-1).
   banner lands on the answer it leads with, arrows reach the others. Tab in a
   document's list indents, and is spent where it cannot
   (docs/app/organizing/workspace-model.md#WORK-72); in a sheet, where these
-  keys do not reach, a Tab the list cannot use moves on.
+  keys do not reach, a Tab the list cannot use moves on. While a toast
+  offers an action, Undo above all, ⌃⇥ reaches that action first, from the
+  window or from inside a sheet, and focus goes back when the toast is done
+  (docs/engineering/design-system.md#UI-66).
 - <a id="A11Y-8"></a> **A11Y-8** **Every drag has keys and a click-through alternative.** Binder rows move
   with ⌃⌘ + arrows or Actions › Move… (folder and position); scenes move from
   the outline's Move buttons; splitters take arrows, and the pane a splitter
@@ -79,9 +84,10 @@ replaces A11Y-1 (docs/engineering/withdrawn-requirements.md#A11Y-1).
   colour, and what is chosen (the view, a binder row, a Settings tab, a menu's
   lit row) is drawn in the system's selection colours, or outlined where its
   rail does not have the keyboard (`src/app/styles/accessibility.css`). An
-  accent's swatch is the one fill that is its content: it keeps its colour,
-  drawn round in the system's text colour, and the chosen one is ringed in the
-  system's colours.
+  accent's swatch and a backdrop's are the fills that are their content (a
+  colour, and a picture of a window): each keeps its colours, drawn round in
+  the system's text colour, and the chosen one is ringed in the system's
+  colours.
   Smoke's forced colours act holds both, in Chromium and in the real Windows app.
 - <a id="A11Y-13"></a> **A11Y-13** **The PDF names itself**: title shown in the viewer's title bar, language set.
 - <a id="A11Y-21"></a> **A11Y-21** **A menu-bar item leaves the keyboard where the writer was typing**

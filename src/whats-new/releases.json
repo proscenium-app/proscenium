@@ -1,0 +1,34 @@
+{
+  "1.2": [
+    {
+      "lead": "One Export screen",
+      "rest": "for a PDF, a .docx, a .fountain or the whole play.",
+      "place": "export-type",
+      "say": "Choose what to export here: a PDF, a word processor's file, a .fountain, or the whole play."
+    },
+    {
+      "lead": "Text boxes",
+      "rest": "on the pages before and after the script.",
+      "place": "text-box",
+      "say": "Text Box puts a box of words anywhere on this page: beside the cast, in two columns, or framed."
+    },
+    {
+      "lead": "A running time",
+      "rest": "for the play, worked out from its words.",
+      "place": "running-time",
+      "say": "The play's running time, worked out from its words. Press it to see how."
+    },
+    {
+      "lead": "Backdrops",
+      "rest": "colour the desk and sidebars, and the page can be white.",
+      "place": "backdrop",
+      "say": "Pick a backdrop for the desk, the sidebars and the toolbar. Page color is just below."
+    },
+    {
+      "lead": "Whole pages",
+      "rest": "in the format editor, with what theatres ask for.",
+      "place": "format-fit",
+      "say": "The preview shows whole pages as you set a format. Fit Width shows one page larger."
+    }
+  ]
+}

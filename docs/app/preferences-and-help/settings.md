@@ -36,32 +36,93 @@ Settings has one persisted model and a sectioned sheet. This contract covers pre
    - <a id="SET-7"></a> **SET-7** **General** — the Plays folder (where it is, which provider, Change…,
      Reveal in Finder), what opens at launch (the last play, or the Plays
      screen), and the Plays screen: Show Progress, and the list of statuses a
-     play can have, added, renamed, deleted and reordered there.
+     play can have, added, renamed, deleted and reordered there. Each status
+     menu on the Plays screen opens it with Edit Statuses…
+     (docs/app/organizing/workspace-model.md#WORK-105).
    - <a id="SET-8"></a> **SET-8** **Appearance** — accent and interface text size (100–200%). Text size
      changes the shared interface tokens; page zoom stays independent.
      Appearance offers Follow Mac (default), Light and Dark.
+   - <a id="SET-48"></a> **SET-48** **Appearance › Backdrop and Page** — the backdrop, six
+     swatches drawn as small windows (Muslin, the default, Linen, Bronze, Graphite, Baize and
+     Slate), and the page colour, Cream (default) or White
+     ([docs/engineering/design-system.md#UI-D113](../../engineering/design-system.md#UI-D113)).
+     The backdrop is the whole app's, by day and at night: the desk and its frame, and
+     Settings and every sheet, Changes, the inspector, menus, popovers, toasts and a
+     scroll bar that takes room, never Muslin's left under another.
+     `backdrop` and `pageColor` in `settings.json`; absent, or a value this build does not
+     know, reads as the default, and a patch with one is refused. The page colour is the
+     screen's: an exported PDF has no paper colour of its own.
+   - <a id="SET-49"></a> **SET-49** **Appearance › Scene navigation strip** (the maintainer,
+     2026-12-06) — one choice, below the page colour: Off, Accent, Soft accent, Progress (the
+     default), Quiet and Scene colors, each a swatch drawing the strip in small: its ground, five
+     scenes, the third on screen. The swatches are a radio group, one Tab stop with arrows, Home
+     and End inside it, as the accent's and the backdrop's are. The chosen one's name is under
+     them, Progress marked Default, and a note says what it does. A style decides how the strip
+     draws its scenes, the scene on screen included:
+     - Accent: every scene in the accent.
+     - Soft accent: every scene in the accent mixed toward the strip's ground.
+     - Progress: the accent up to the writer's place, grey after it. The scenes before the one
+       on screen are the accent, the one on screen the softer accent filled with the accent as
+       far as the place in it, and the scenes after it grey.
+     - Quiet: every scene grey.
+     - Scene colors: each scene the writer gave a colour (its Scene color in the inspector) in
+       that colour, every other scene an outline in grey.
+
+     No two choices draw the strip alike, wherever the writer is in the play and whether its
+     scenes have colours or none, so choosing one always changes the strip. Only Progress can meet
+     another, at the ends of what it measures: at the play's last line it is Accent, and in a play
+     of one scene, at its first line, Soft accent.
+
+     Only Scene colors shows the colours the writer gave scenes: the other four draw a coloured
+     scene as one with none, and their note says Scene colors shows them. Scene colors' swatch
+     draws two of its five scenes in colours of their own. Every scene holds 3:1 on the strip, in
+     both schemes and on every backdrop
+     ([docs/engineering/design-system.md#UI-31](../../engineering/design-system.md#UI-31)). Off
+     takes the strip away: it is `runningTimeStrip` false in `settings.json`, the switch that was
+     in Writing until the strip had styles, so a writer who had turned the strip off finds it Off.
+     A style is `sceneStripStyle` in `settings.json`, kept while the strip is off; absent, or a
+     value this build does not know, reads as Progress, and a patch with one is refused. Choosing
+     a style turns the strip on. Amended 2026-12-06 (the maintainer): Scene colors added, and the
+     other four styles no longer show a scene's own colour. Before, there were four styles, and a
+     scene the writer gave a colour kept it in every one, so in a play whose scenes all had
+     colours the four drew one strip. Amended 2026-12-07 (the maintainer): every choice draws the
+     strip as no other does. Before, the scene on screen was the accent in every style, so with
+     the first scene on screen Progress drew as Quiet, at the last as Accent, and a play with no
+     colours drew Scene colors as Quiet.
    - **SET-9 — Withdrawn 2026-10-19.** Writing listed scene statuses to edit, and
      scenes have none now (docs/app/organizing/workspace-model.md#WORK-85).
      Replaced by [SET-42](#SET-42). The original wording is kept in
      [withdrawn requirements](../../engineering/withdrawn-requirements.md#SET-9).
-   - <a id="SET-42"></a> **SET-42** **Writing** — the scene navigation strip (formerly Page map);
-     spell check on or off (the same setting the document menu toggles); dictionary
-     words with Add Word and Forget. `sceneStatuses` is no longer a setting: a
-     `settings.json` that has it is read without it, and a patch that names it is refused.
+   - <a id="SET-42"></a> **SET-42** **Writing** — spell check on or off (the same setting the
+     document menu toggles); dictionary words with Add Word and Forget. `sceneStatuses` is no
+     longer a setting: a `settings.json` that has it is read without it, and a patch that names it
+     is refused. Amended 2026-12-06 (the maintainer): the scene navigation strip (formerly Page
+     map) moved to Appearance with a choice of styles ([SET-49](#SET-49)). Before, Writing had its
+     switch, Show scene navigation strip.
    - <a id="SET-44"></a> **SET-44** **Writing › Script › Capitalize as you type** — auto-caps
      on or off ([docs/app/writing/editor-ux.md#EDIT-54](../writing/editor-ux.md#EDIT-54)): cues,
      act and scene headings and transitions, and character names in the directions where the
      format asks ([docs/app/writing/editor-ux.md#EDIT-202](../writing/editor-ux.md#EDIT-202)).
      `autoCaps` in `settings.json`; absent means on, as auto-caps always was.
-   - <a id="SET-45"></a> **SET-45** **Writing › Script › Show your place in the scene** — a
+   - <a id="SET-45"></a> **SET-45** **Appearance › Scene navigation strip › Show your place in the scene** — a
      thin upright line inside the scene the navigation strip has lit, standing at the share of
      that scene above the point the strip reads the script at (a third of the way down the
      visible script, the same point that picks the scene). The share is measured in drawn
      height from the scene's heading to the next scene's, so it agrees with the strip's
-     widths, which are pages; it never leaves its segment. Directly below the strip's own
-     switch, and dimmed while the strip is off, its note saying so. `scenePlaceMarker` in
-     `settings.json`; absent means on. The line is part of the strip's picture: the strip's
-     label is unchanged, and the line takes no pointer.
+     widths, which are pages; it never leaves its segment. Directly below the strip's choice
+     ([SET-49](#SET-49)), and dimmed while the choice is Off, its note saying so.
+     `scenePlaceMarker` in `settings.json`; absent means on. The line is part of the strip's
+     picture: the strip's label is unchanged, and the line takes no pointer. Amended 2026-12-06
+     (the maintainer): it moved with the strip to Appearance. Before, it was in Writing › Script,
+     below the strip's switch.
+   - <a id="SET-47"></a> **SET-47** **Writing › Script › Show running time** — the play's
+     running time, worked out from its words
+     ([docs/app/organizing/workspace-model.md#WORK-111](../organizing/workspace-model.md#WORK-111)),
+     in the status bar, the inspector's Scene tab and Export's summary
+     ([docs/app/organizing/workspace-model.md#WORK-110](../organizing/workspace-model.md#WORK-110)).
+     Off, none of them says it. First in Writing › Script. `runningTime` in `settings.json`;
+     absent means on. Amended 2026-12-06: the scene navigation strip's switches it stood below
+     moved to Appearance ([SET-49](#SET-49)).
    - <a id="SET-10"></a> **SET-10** **Formats** — an empty slot with a working "Open Formats Folder". Part B
      fills it.
    - <a id="SET-11"></a> **SET-11** **Keyboard Shortcuts** — the shared shortcut reference.
@@ -137,9 +198,11 @@ Settings has one persisted model and a sectioned sheet. This contract covers pre
        GitHub sponsors by level, as a theatre program prints its donors: Benefactors ($25 a month or
        more), Patrons ($10 or more), Friends of the House (below that). A level with no one in it is
        left out. Sponsors who chose to sponsor privately are counted in one line ("And 2 more who
-       prefer to remain in the wings.") and never named. With no sponsors at all, the section says
-       the house is dark and the first name has yet to be written. A note says what the list is and
-       links to the site's support page through `go.proscenium.ink/support`.
+       prefer to remain in the wings.") and never named. With no sponsors at all, public or private,
+       About shows no Program: no heading, no line, no note. A note says what the list is and links
+       to the site's support page through `go.proscenium.ink/support`. Amended 2026-12-05 (the
+       maintainer): kept hidden until there is a donor. Before, an empty roll showed the heading
+       and a line saying the house was dark and the first name had yet to be written.
        - <a id="SET-34"></a> **SET-34** **Baked in, never fetched.** A release fetches the roll once, before
          building (`scripts/patrons.mjs`), from the services Worker
          (docs/engineering/services-and-feedback.md#SERV-D105), and bakes it into the page. The app
@@ -206,8 +269,9 @@ Settings has one persisted model and a sectioned sheet. This contract covers pre
   spelling switch does not affect.
 - <a id="SET-30"></a> **SET-30** **US spelling** (color, center), as macOS writes it.
 - <a id="SET-33"></a> **SET-33** **One exception to SET-26: The Program** (the maintainer, 2026-09-25). Its level
-  names, its private-sponsors line and its empty state speak in the voice of a theatre program,
-  wry where there is no one to thank yet. Its note and link follow the rules above.
+  names and its private-sponsors line speak in the voice of a theatre program. Its note and link
+  follow the rules above. Amended 2026-12-05: with no empty state any more ([SET-32](#SET-32)),
+  there is no wry line for no one.
 
 ## Design
 

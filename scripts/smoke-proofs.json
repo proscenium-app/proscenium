@@ -205,7 +205,7 @@
       "provenAt": "2026-10-06"
     },
     "a failed version read is spoken in Changes": {
-      "hash": "f5bd77c86113d484",
+      "hash": "261720c4a7cd2458",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -216,9 +216,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "version-read-failure": "c456d62e939ff2c5"
+        "version-read-failure": "18bed3161b65bb43"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "a list in a document holds together": {
       "hash": "5785a81053336b7f",
@@ -264,8 +264,8 @@
       "snapshots": {},
       "provenAt": "2026-11-26"
     },
-    "a new play starts with its title page in the binder, and asks for its author where the name prints": {
-      "hash": "203cc5120742a68c",
+    "a new play · as one continuous play, it opens on one empty stage direction and writes only what was typed": {
+      "hash": "8019e05740e2b8a5",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -276,9 +276,109 @@
         "+1 year": 5
       },
       "snapshots": {
-        "a-new-play-its-title-page-asking-for-its-author": "9c3e150837fd8974"
+        "a-new-play-named-its-shape-chosen": "294b14646eb2ec2b"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-06"
+    },
+    "a new play · in acts and scenes, its first save writes only what was typed, and Changes marks only that": {
+      "hash": "1576b07bacc9ea08",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "a new play · its act and scene lines, emptied with Backspace, leave one stage direction": {
+      "hash": "b8519abbed82afa6",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "a new play · its folder of sheets is Character Notes, and Add Notes files a sheet there": {
+      "hash": "d23e1295dbbbf22c",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "a new play · its scene navigation strip lights its scene, though its first reads found nothing": {
+      "hash": "33b0d0ac8ec53299",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "a new play starts with its title page in the binder, and asks for its author where the name prints": {
+      "hash": "c2982e78735896ad",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "a-new-play-its-title-page-asking-for-its-author": "4a583af56ad6cc65"
+      },
+      "provenAt": "2026-12-07"
+    },
+    "a page's first line · each way into a new play's pages puts the first word on a line of its own, after the heading and the cast": {
+      "hash": "aec8cec5dc294537",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "a page's first line · the cast says how to write beside each name, and Turn into Text is a button on it": {
+      "hash": "f050e84f9b44c63e",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
     },
     "a play open on the iPad takes what another device changed, once iCloud brings it down": {
       "hash": "a238275f21448dca",
@@ -293,6 +393,22 @@
       },
       "snapshots": {},
       "provenAt": "2026-11-05"
+    },
+    "a play still in the cloud: its open says it is downloading, and Cancel goes back to the Plays screen": {
+      "hash": "a707961dbb610604",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "a-play-coming-down-from-the-cloud": "b7283f5c45405d75"
+      },
+      "provenAt": "2026-12-05"
     },
     "a play with no scene line is one scene, and the Scene tab shows the whole play": {
       "hash": "961e0aabc365c886",
@@ -336,6 +452,38 @@
       "snapshots": {},
       "provenAt": "2026-10-20"
     },
+    "a script coming down beside the one open covers nothing, and Cancel keeps the one open": {
+      "hash": "824a193c197ca805",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "a-script-coming-down-beside-the-one-open": "a40e3a42f5e07fd9"
+      },
+      "provenAt": "2026-12-05"
+    },
+    "a script the vault gave up on opens by itself once it is down, with no error": {
+      "hash": "c29d09015dfbd397",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "a-script-still-in-the-cloud": "b9c41b05c42a496d"
+      },
+      "provenAt": "2026-12-05"
+    },
     "a seen notice stays seen on the next launch": {
       "hash": "96d1607900e588c0",
       "runs": {
@@ -351,7 +499,7 @@
       "provenAt": "2026-10-16"
     },
     "a typed sheet's embedded identity follows an external move": {
-      "hash": "b01b72bbcfbae073",
+      "hash": "9e499b8ecd0fc0f8",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -362,7 +510,7 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-10-22"
+      "provenAt": "2026-12-06"
     },
     "accessibility tree · focus order under Tab": {
       "hash": "a1059d93962c7935",
@@ -435,9 +583,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "update-installation": "c50caeaaa13ab14c"
+        "update-installation": "6002beda5a36d24c"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "an outside change heard while the app's own write is unanswered stays on screen": {
       "hash": "a6f1a0923e2373d5",
@@ -452,6 +600,64 @@
       },
       "snapshots": {},
       "provenAt": "2026-10-22"
+    },
+    "backdrops · a scroll bar that takes room is drawn in the backdrop's colours, as wide as the system's": {
+      "hash": "8a5774bd201199b7",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-07"
+    },
+    "backdrops · every surface takes the backdrop's colours, by day and at night": {
+      "hash": "bf792023cb530d89",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "backdrops · the page marks the system's scroll bars where they take room, and a pane loses just their width": {
+      "hash": "4d65c1d4e31c2bb4",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "binder · a play's tags show only their pages, from the binder and from a page": {
+      "hash": "59ef6dc3d3c74f7f",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "binder-tags": "6015d4d22ff17440"
+      },
+      "provenAt": "2026-12-07"
     },
     "binder · an op waiting on a slow write never runs in the Plays folder": {
       "hash": "89f08bbdf9537cd6",
@@ -479,9 +685,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "binder-scenes": "2b2d510abef01089"
+        "binder-scenes": "1311cd851b7be8ef"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "binder Move files by folder and position without dragging": {
       "hash": "98ea0c195b24302a",
@@ -511,9 +717,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "board": "9b5d5a3721d2dcb4"
+        "board": "64c15465f1ae3af8"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "board · a scene moved while the writer types keeps both": {
       "hash": "9d47c387abd30c03",
@@ -541,10 +747,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "character-suggestions": "26ec1e012d7b8ecb",
-        "semicolon-menu": "98d7dc95d6112def"
+        "character-suggestions": "ee780195c35e03e3",
+        "semicolon-menu": "abd13f88240a2895"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "cast · a speaker no page names goes on the Characters page, or is left off": {
       "hash": "60e711791db44593",
@@ -558,9 +764,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "cast-reads-the-pages": "00b81a0799253f15"
+        "cast-reads-the-pages": "ab0d22019e7b2149"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "cast · one actor's roles on the Characters page are one group in Cast": {
       "hash": "964f4ff4ec1819ff",
@@ -602,9 +808,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "change-template": "13bd18a3b68325e9"
+        "change-template": "def88ca51b793cb4"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "change template · from a page's row in the binder, and never a second title page": {
       "hash": "6e19c614e110b2d1",
@@ -660,12 +866,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "changes-a-document-on-its-page": "e803bb3c3d9d2c17"
+        "changes-a-document-on-its-page": "7bf1d49ccdffe49d"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "changes · Changes in text draws the newest burst, each change once": {
-      "hash": "1ccd5885263c3f60",
+      "hash": "53ac5df22de85112",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -676,9 +882,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "changes-in-text": "bb6dfba7cd57a3ee"
+        "changes-in-text": "8c1c697cd7c6ed89"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "changes · coming back to the app lists nothing that did not change outside": {
       "hash": "0868f84d629749ae",
@@ -722,9 +928,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "comparison-unavailable": "85197f4a612ea64f"
+        "comparison-unavailable": "02ec0e2beb2fa2b2"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "characters page · a double-click opens Cast at the line": {
       "hash": "f325bb2df8339774",
@@ -785,6 +991,20 @@
       "snapshots": {},
       "provenAt": "2026-11-12"
     },
+    "comments · Reply is shown with nothing hovered, and a click, ⏎ and ⌘⌥M open it": {
+      "hash": "7a2145bd9800b911",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
+    },
     "comments · the margin's cards zoom in with the page": {
       "hash": "2302ecc9fb75911c",
       "runs": {
@@ -798,6 +1018,20 @@
       },
       "snapshots": {},
       "provenAt": "2026-11-28"
+    },
+    "components · a new play's Characters & Setting page fills itself as its characters speak": {
+      "hash": "3efcbc30a8636cb8",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
     },
     "components · a new play's Characters page fills itself as its characters speak": {
       "hash": "97ebd6986f04608b",
@@ -839,9 +1073,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "a-component-of-a-page-its-settings-open": "044200313c71f728"
+        "a-component-of-a-page-its-settings-open": "db27e8bcf778ebe9"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "contents · a scene moved to a later page, or renamed, changes its row once the script is saved": {
       "hash": "2d09f2b06e6e56ab",
@@ -883,9 +1117,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "saved-copy": "2e9d645e8f1cb893"
+        "saved-copy": "c1d3486b623c4b8d"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "cues · a character line with no name goes with Backspace or Delete, and Undo brings it back": {
       "hash": "ffded8b827129f63",
@@ -941,25 +1175,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "popup-inside-export-dialog": "a02ff81765db0930"
+        "popup-inside-export-dialog": "abb95353cbf82fd2"
       },
-      "provenAt": "2026-11-28"
-    },
-    "docs/app/formatting/formats-and-layout.md#FMT-145 · Export .docx and .odt from the document menu": {
-      "hash": "880e86d440bf5051",
-      "runs": {
-        "chromium": 60,
-        "webkit": 60
-      },
-      "loaded": 10,
-      "clocks": {
-        "+1 day": 5,
-        "+1 year": 5
-      },
-      "snapshots": {
-        "export-docx": "269cee698fe2d316"
-      },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "docs/app/formatting/formats-and-layout.md#FMT-157 · the .docx and .odt downloads hold the play in its styles": {
       "hash": "fa0ac8bb2f674dfb",
@@ -976,7 +1194,7 @@
       "provenAt": "2026-10-16"
     },
     "docs/app/formatting/formats-and-layout.md#FMT-157 · the .docx, .odt and .rtf downloads hold the play in its styles": {
-      "hash": "80124d07fd4299d5",
+      "hash": "ccc630dbeb4a18e5",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -987,10 +1205,10 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-11-22"
+      "provenAt": "2026-12-06"
     },
-    "docs/app/formatting/formats-and-layout.md#FMT-171 · Export Fountain… saves the script with its pages in one .fountain": {
-      "hash": "f792e894edc4d2f3",
+    "docs/app/formatting/formats-and-layout.md#FMT-196 · every face is offered in its own face and sets the designer's preview; Times New Roman sets the page and the PDF": {
+      "hash": "4caa3b0a00d37519",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -1001,7 +1219,226 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-11-15"
+      "provenAt": "2026-12-04"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-196 · Times New Roman chosen in the designer sets the preview, the page and the PDF in it": {
+      "hash": "4c95aafbb32829cd",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-04"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-198 · Courier breaks at an em dash where the paginator does": {
+      "hash": "1b234358812ad2f2",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-04"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-199 · a font installed on the computer sets the preview, the page and the PDF; gone, its stand-in sets the script and says so": {
+      "hash": "696caf5e02471367",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-04"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-206 · File › Edit Script Format… opens the play's format, and leads the script-name menu's Script format section": {
+      "hash": "f3275e7b46d1f392",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-04"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-208 · Export Anonymous Copy… opens the export dialog with the box ticked, above Include": {
+      "hash": "6a4af8a1b8f66e41",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-211 · Dramatists Guild — Modern (Times New Roman) from the script-name menu sets the page and the PDF in Times New Roman": {
+      "hash": "feb198bf62ca3d83",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-217 · Name beside the speech sets each name beside its speech after a colon, and off puts it back above": {
+      "hash": "2205166acec07267",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-218 · the title page's height, contact details and title style move on its sheet, and Top of Page 1 opens page 1 with the title": {
+      "hash": "5e01ed73a5d39454",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-219 · the designer shows a whole page, two side by side when they fit, and Fit Width sets one at the pane's width": {
+      "hash": "c9dc712b960ce7b3",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-220 · In parentheses brackets a stage direction, and Starts a new page opens each scene on a page": {
+      "hash": "fb27ec8d5a835aa8",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-221 · File's exports and the script-name menu's open one export screen, each on its own file type": {
+      "hash": "8de68af32e2f759d",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "export-the-play-s-zip": "08ae2f1958bccc37"
+      },
+      "provenAt": "2026-12-07"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-222 · past six pages, Include says how many are going and opens them as a list the keyboard ticks": {
+      "hash": "941b22f04c013f0b",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "export-include-folded": "d18b6819b20f6d2b",
+        "export-include-s-pages": "c60481e52535e76e"
+      },
+      "provenAt": "2026-12-07"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-224 · Export .docx… opens the export screen on a .docx, and File type switches it to an .odt from the keyboard": {
+      "hash": "0534ed35e6b07932",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "export-docx": "2bc38e4950c583c0"
+      },
+      "provenAt": "2026-12-07"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-225 · a .fountain from the export screen shows its words and saves them, the script with its pages": {
+      "hash": "a55f9f54c8b078d1",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "export-fountain": "3c9c9562f9e9597d"
+      },
+      "provenAt": "2026-12-07"
+    },
+    "docs/app/formatting/formats-and-layout.md#FMT-226 · exported bytes carry tags and the play's language, set in Play Language…": {
+      "hash": "b7d40893573baf1d",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
     },
     "docs/app/keeping-work/storage-and-file-format.md#STOR-197 · a play duplicated from its row opens as a play of its own": {
       "hash": "6abc9516d1b6aa84",
@@ -1036,7 +1473,7 @@
       "provenAt": "2026-11-28"
     },
     "docs/app/keeping-work/storage-and-file-format.md#STOR-199 · Export Play gives the whole play as one .zip, which adds back as a play of its own": {
-      "hash": "61449eba585972c7",
+      "hash": "d23a6c87b083776d",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -1047,7 +1484,7 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-06"
     },
     "docs/app/keeping-work/storage-and-file-format.md#STOR-201 · ⌘S says the play is saved, and that Proscenium saves as you write": {
       "hash": "796688fd7784af15",
@@ -1075,9 +1512,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "a-saved-draft": "8c901ff0efc8e45a"
+        "a-saved-draft": "6dff9e7cff840182"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-06"
     },
     "docs/app/keeping-work/storage-and-file-format.md#STOR-208 · a play renamed from inside and from its row, its title page and script following": {
       "hash": "bf264147948fd12e",
@@ -1091,12 +1528,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "rename-a-play": "3c6e85d9b85702f7"
+        "rename-a-play": "33ae17af2d00210d"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-06"
     },
-    "docs/app/organizing/workspace-model.md#WORK-95 · Save As says the play is saved, and makes the copy asked for": {
-      "hash": "38471829510a9ae1",
+    "docs/app/organizing/workspace-model.md#WORK-105 · a play's status is a menu on its row in the list's spelling, and Edit Statuses… opens the list": {
+      "hash": "e643c60fd4b10f3a",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -1107,9 +1544,157 @@
         "+1 year": 5
       },
       "snapshots": {
-        "save-as": "515519e35ba6a78a"
+        "plays-screen-a-play-s-status-menu": "21b0278327003b74"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-06"
+    },
+    "docs/app/organizing/workspace-model.md#WORK-106 · a long logline ends in an ellipsis, and its field shows when touched": {
+      "hash": "94e4ac76d50d47e8",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "plays-screen-a-logline-being-edited": "77f640a9b56e6f14"
+      },
+      "provenAt": "2026-12-06"
+    },
+    "docs/app/organizing/workspace-model.md#WORK-110 · the running time above every scene, from a sheet in front, and for a script with no words": {
+      "hash": "6477f90a2e59be58",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "docs/app/organizing/workspace-model.md#WORK-110 · the running time in the Scene tab, the status bar and Export, from the words and the same in every format": {
+      "hash": "1f9b9feaae7277dd",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "the-running-time-s-account": "a62ac9f37a517a62"
+      },
+      "provenAt": "2026-12-07"
+    },
+    "docs/app/organizing/workspace-model.md#WORK-95 · Save As says the play is saved, and makes the copy asked for": {
+      "hash": "b4803aeedb9844b7",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "save-as": "f0770497e2cd0c98"
+      },
+      "provenAt": "2026-12-06"
+    },
+    "docs/app/preferences-and-help/settings.md#SET-47 · Show Running Time off says it nowhere, and on brings it back": {
+      "hash": "efdb995c038a284c",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "settings-running-time-off": "6483a335248f8534"
+      },
+      "provenAt": "2026-12-06"
+    },
+    "docs/app/preferences-and-help/tutorials.md#TUT-D102 · Help & Tutorials opens the Proscenium Guide in the browser": {
+      "hash": "c1ef458abae1c8bc",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
+    },
+    "docs/engineering/design-system.md#UI-65 · the play's title never lies under the view switcher: a bar too cramped for its window folds": {
+      "hash": "7a3b3efb436162e0",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "docs/engineering/design-system.md#UI-67 · every sheet and alert stands centred, in a large window and a small one": {
+      "hash": "abcc91e44f0c2b35",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "docs/engineering/design-system.md#UI-67 · every sheet stands in the middle of the window, above an iPad's keyboard": {
+      "hash": "5ff95f7dd618bf80",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "document import · a draft's title page and Characters page are the play's": {
+      "hash": "43d7810906c4c831",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
     },
     "document import · a Pages document reads directly, in either form": {
       "hash": "2d8986abb36b1c23",
@@ -1139,9 +1724,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "document-import-into-a-play": "d7216d1857c9305b"
+        "document-import-into-a-play": "548ae835ff5643d4"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "document import · review, correction, cancellation and export guidance": {
       "hash": "2f616056960a7043",
@@ -1190,9 +1775,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "document-menu": "a30d3bc58e9b5e0e"
+        "document-menu": "64d13ce3e60a8aa4"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "documents · a finger's tap on the format bar leaves the caret where it was": {
       "hash": "f10c0cdee75bc3ca",
@@ -1234,11 +1819,11 @@
         "+1 year": 5
       },
       "snapshots": {
-        "board-field-names": "96bb24f481cdf5c1",
-        "cast-field-names": "67e4b1dbdc8358d1",
-        "outline-field-names": "bd18a73a64296e10"
+        "board-field-names": "e1ff754173d350a2",
+        "cast-field-names": "e2883068f7c34d28",
+        "outline-field-names": "6853570ce6e4f229"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "editor · a horizontal line is drawn on a row of its own and saved as three hyphens": {
       "hash": "7c73aa6c123847d3",
@@ -1294,11 +1879,39 @@
         "+1 year": 5
       },
       "snapshots": {
-        "element-bar-folded": "d3df25505c25dd9b",
-        "element-bar-more": "9730ce58073ef5fa",
-        "find-bar-narrow-pane": "7f6af2ebb3bdbf0c"
+        "element-bar-folded": "939146c9fae0a0bb",
+        "element-bar-more": "9d07364392f39002",
+        "find-bar-narrow-pane": "eb4a6cd085f267a2"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
+    },
+    "end lines · END OF PLAY typed on a direction is centred once the line is finished, and one ⌘Z keeps it a direction": {
+      "hash": "838c31902acb5179",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
+    },
+    "errors · a shown error is reported from where it arose, with nothing of the play": {
+      "hash": "70c07d0a53160581",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
     },
     "export · a PDF written and read back": {
       "hash": "ea702c1d67e1acbc",
@@ -1315,7 +1928,7 @@
       "provenAt": "2026-11-04"
     },
     "export · the preview holds only what goes out, front sheets included": {
-      "hash": "754fab80a43d577f",
+      "hash": "b55a050789047440",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -1326,10 +1939,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "export-an-anonymous-copy": "a4643f186a28a35a",
-        "export-an-excerpt-with-front-sheets": "54d71b2dfd919076"
+        "export-an-anonymous-copy": "6b7135cb7516bf07",
+        "export-an-excerpt-with-front-sheets": "0bf7102e21c71210"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "export validates the play language before saving": {
       "hash": "d308db3a0df34055",
@@ -1343,9 +1956,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "export-play-language": "f6a51b54f67edab5"
+        "export-play-language": "81f0ef1dd270c264"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-05"
     },
     "exported bytes carry tags and the saved per-play language": {
       "hash": "2d31638f204b6a67",
@@ -1362,7 +1975,7 @@
       "provenAt": "2026-10-16"
     },
     "feedback · diagnostics failure does not block a message": {
-      "hash": "ef860aff7f9b4921",
+      "hash": "5fb7fc2b8b551065",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -1373,10 +1986,10 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-10-16"
+      "provenAt": "2026-12-06"
     },
     "feedback · drafts, offline retry, details, and enlarged text": {
-      "hash": "3397eaaa1b8a1930",
+      "hash": "e00a04c9e4ec2d77",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -1387,12 +2000,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "send-feedback-at-200-percent": "35456c023e6c9e39"
+        "send-feedback-at-200-percent": "ba12fc8ec68b6391"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "feedback · keyboard draft and character limit": {
-      "hash": "8399f11635a14ec3",
+      "hash": "d74fe6344fe9ed47",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -1403,12 +2016,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "send-feedback-character-limit": "8e147bfcdf23e55d"
+        "send-feedback-character-limit": "9ee187a18d8b30c3"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "feedback · three entry points and the acceptance message": {
-      "hash": "2d2d0d6990bd9c20",
+      "hash": "d5e72fe8e793f565",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -1419,11 +2032,11 @@
         "+1 year": 5
       },
       "snapshots": {
-        "send-feedback--2": "f0599c8d1779a5df",
-        "send-feedback--3": "75415da1c33914eb",
-        "send-feedback": "f0599c8d1779a5df"
+        "send-feedback--2": "f9c075d05f78a8d7",
+        "send-feedback--3": "c55ef3998c1b589e",
+        "send-feedback": "f9c075d05f78a8d7"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "find · replace leaves comments alone": {
       "hash": "40c19038a51e9585",
@@ -1437,9 +2050,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "find-bar": "e09678cd34018f04"
+        "find-bar": "615ba8c37115810a"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "finder · a loose script becomes a play when asked": {
       "hash": "0a90ddf05bfa8e9b",
@@ -1453,9 +2066,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "fountain-import-review": "3d03dbceffc1436d"
+        "fountain-import-review": "2ffb52b68c827e6a"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "finder · a play elsewhere asks first": {
       "hash": "6c05dc6cb7fcb7cd",
@@ -1469,9 +2082,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "open-elsewhere-sheet": "56a7d26843b683e2"
+        "open-elsewhere-sheet": "75d4030f94904881"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "finder · an .fdx becomes a play and is kept": {
       "hash": "94efa45866b747d7",
@@ -1485,9 +2098,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "fdx-import-review": "2acbf4787814f5ce"
+        "fdx-import-review": "05ab4c225b989565"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "folder access can be retried and reauthorised": {
       "hash": "d9aa8109c6391392",
@@ -1501,9 +2114,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "folder-access-retry": "c2d77859d659a354"
+        "folder-access-retry": "3cd7aebdf54a3543"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "forced colours · keyboard focus is seen on every control the keys reach": {
       "hash": "7969c3225d15ad64",
@@ -1543,10 +2156,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "format-designer-this-play": "500c203fa2779bf7",
-        "format-designer": "bc5314840a94262e"
+        "format-designer-this-play": "b7a926ea3459221e",
+        "format-designer": "27e2c90111498567"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "formats · move to trash": {
       "hash": "9b9dfc1791b5d8f1",
@@ -1574,9 +2187,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "formats-settings": "3a5a292dab01569a"
+        "formats-settings": "77a936f047927034"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "formats · unsaved changes and built-ins": {
       "hash": "f329b2d37a2d58b3",
@@ -1590,10 +2203,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "format-designer-built-in": "8cda51baea7239aa",
-        "format-designer-unsaved-changes": "115f15cca1c59e3c"
+        "format-designer-built-in": "cc50968cf44ee818",
+        "format-designer-unsaved-changes": "b753d4381e31444b"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "front pages · a page's file changed from outside prints its new words": {
       "hash": "8b611b0ab913aa36",
@@ -1621,9 +2234,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "scene-combobox": "fc6a019884b41b49"
+        "scene-combobox": "a2441562b9bdc634"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "inspector": {
       "hash": "d886da08798e98bc",
@@ -1637,9 +2250,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "inspector": "203cbdd127b97b71"
+        "inspector": "955b19e5f7f56943"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "interface text reaches 200 percent without changing the page": {
       "hash": "9d56e52bf08cbfcf",
@@ -1653,11 +2266,11 @@
         "+1 year": 5
       },
       "snapshots": {
-        "comments-at-200-percent": "50cbce32d2eb5620",
-        "menu-at-200-percent": "a30d3bc58e9b5e0e",
-        "settings-at-200-percent": "a5fd011f22e76040"
+        "comments-at-200-percent": "e4741e174d4a79b9",
+        "menu-at-200-percent": "22a3bc812ed367fa",
+        "settings-at-200-percent": "a4ae1cc05a05a14c"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "iPad · a badge's news, by a tap": {
       "hash": "61a9a5ca8b467a86",
@@ -1672,6 +2285,20 @@
       },
       "snapshots": {},
       "provenAt": "2026-11-05"
+    },
+    "iPad · a conversation's Reply by touch, shown at once and a finger's size": {
+      "hash": "5d697c53f1fdc879",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
     },
     "iPad · a document's misspelled word, underlined and corrected by the app's own checker": {
       "hash": "1e4bf82dfcf1503a",
@@ -1841,9 +2468,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "ipad-settings-reduce-motion-and-increase-contrast": "284f7fe004fafd1c"
+        "ipad-settings-reduce-motion-and-increase-contrast": "b265f7f521b749d6"
       },
-      "provenAt": "2026-11-21"
+      "provenAt": "2026-12-03"
     },
     "iPad · Settings by a tap, the menu's chords, and nothing shown in Files": {
       "hash": "668fb14c115773b5",
@@ -1947,9 +2574,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "undo-toast": "d15f51b9b801efe8"
+        "undo-toast": "38adf325b70ec47d"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "keyboard · accent": {
       "hash": "8e7628747b6b1fdb",
@@ -1963,9 +2590,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-appearance-under-velvet": "908e83b921c19fd9"
+        "settings-appearance-under-velvet": "f8becfc0644d9be5"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "keyboard · cancel means cancel": {
       "hash": "7a37fc6c66fa53bf",
@@ -1993,9 +2620,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "export-sheet": "0feda31803399212"
+        "export-sheet": "77d15e5dd7e00cf9"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "keyboard · spelling": {
       "hash": "9ea73b4916c42c51",
@@ -2009,9 +2636,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "spelling-menu": "41623673533682d3"
+        "spelling-menu": "8498f1447acd1178"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "launch · the script in front, the caret on its last page": {
       "hash": "81c5b64d3d5cb4f4",
@@ -2055,6 +2682,20 @@
       "snapshots": {},
       "provenAt": "2026-10-19"
     },
+    "lengths are pages, never minutes": {
+      "hash": "573c224890e5f209",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
     "long front matter continues on bounded sheets and export counts them": {
       "hash": "0f5bab7b70f065aa",
       "runs": {
@@ -2067,9 +2708,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "long-front-matter-export": "6bbdd7a0524dcb45"
+        "long-front-matter-export": "161bd92278059132"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "names in directions · a name only a page lists goes to capitals": {
       "hash": "c761c292263c54d8",
@@ -2125,9 +2766,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "capitalize-character-names-sheet": "ad84a55cca66609d"
+        "capitalize-character-names-sheet": "07d889e5ea4995ef"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "New ▸ Document puts the cursor on its page": {
       "hash": "df77358d28757ab1",
@@ -2187,11 +2828,25 @@
         "+1 year": 5
       },
       "snapshots": {
-        "cast": "67e4b1dbdc8358d1",
-        "changes": "b3775ce90784100b",
-        "outline": "bd18a73a64296e10"
+        "cast": "e2883068f7c34d28",
+        "changes": "677a935a2474f8c3",
+        "outline": "6853570ce6e4f229"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
+    },
+    "page map · each scene, tick and mark stands 3:1 off the strip by day and at night, it keeps to the pane, and a press up a scene goes there": {
+      "hash": "c89a90c2e6568cd0",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
     },
     "page view · a block in paragraphs breaks the page only where a line is full": {
       "hash": "a5d058180b3e4102",
@@ -2236,7 +2891,7 @@
       "provenAt": "2026-12-01"
     },
     "pages after the script · a page added after the script is written, printed and exported there": {
-      "hash": "4cc1c8e8a7238daa",
+      "hash": "0ea4d8b497d131f2",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2247,10 +2902,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "add-a-page-after-the-script": "ecaf38817902aab3",
-        "export-with-a-page-after-the-script": "558495979cf8782a"
+        "add-a-page-after-the-script": "9b40e6596543832e",
+        "export-with-a-page-after-the-script": "8436c8cfa4d3eeab"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "pages before the script · ⌘↓ and ⌘↑ go to the foot and head of the page, not the script's": {
       "hash": "249c4fb5a37aeebb",
@@ -2306,10 +2961,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "a-page-before-the-script-edited-where-it-prints": "fcfb513bdfa0333b",
-        "a-title-page-edited-where-it-prints-its-facts-as-fields": "781efc2243b72f03"
+        "a-page-before-the-script-edited-where-it-prints": "75ca272c15005a42",
+        "a-title-page-edited-where-it-prints-its-facts-as-fields": "cb9ea5cb1d585820"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "pages before the script · a detail of the play is written in place, where it prints": {
       "hash": "0e529a3b0e608585",
@@ -2323,9 +2978,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "a-detail-of-the-play-written-in-place-on-its-page": "512951351c54f889"
+        "a-detail-of-the-play-written-in-place-on-its-page": "9185df4c22a670e5"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "pages before the script · a field is where its detail is written": {
       "hash": "aef8154910a12993",
@@ -2344,7 +2999,7 @@
       "provenAt": "2026-11-24"
     },
     "pages before the script · a field's keys: Select All, Return, the contact's rows, an emptied field, Insert Field": {
-      "hash": "65b1c7b8068e8781",
+      "hash": "b026d7a1d8f51ead",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2355,7 +3010,7 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-11-26"
+      "provenAt": "2026-12-06"
     },
     "pages before the script · a page is edited as it prints": {
       "hash": "442bdedf6a87284a",
@@ -2370,6 +3025,22 @@
       },
       "snapshots": {},
       "provenAt": "2026-11-25"
+    },
+    "pages before the script · a text box from the page's bar is sized, bordered and moved, and prints, saves and exports so": {
+      "hash": "a872b6a93b8e3e97",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "a-text-box-of-a-page-its-settings-open": "ae77ddc7faf0fe33"
+      },
+      "provenAt": "2026-12-07"
     },
     "pages before the script · Add Front Matter Page puts a page where convention puts it, and a page with nothing on it takes a click anywhere": {
       "hash": "ae8728a9b1cfae4c",
@@ -2399,9 +3070,25 @@
         "+1 year": 5
       },
       "snapshots": {
-        "add-a-page": "9fbf2df65e8750b6"
+        "add-a-page": "20693bbcbdc2f8e0"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
+    },
+    "pages before the script · Draft Label… prints the version on the title page and in the header or footer": {
+      "hash": "4a5543803a80eaa0",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "draft-label": "61a9b54df8083ef8"
+      },
+      "provenAt": "2026-12-07"
     },
     "pages before the script · ending a page leaves the script's caret where it was": {
       "hash": "7f0d7e64257ba8d2",
@@ -2475,9 +3162,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "a-folder-of-pages-to-the-trash-asked": "1d7b52e2a2b85c50"
+        "a-folder-of-pages-to-the-trash-asked": "50153f41070a9e58"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "pages before the script · the pages' controls stand beside the pages": {
       "hash": "36659727e09466f1",
@@ -2492,6 +3179,22 @@
       },
       "snapshots": {},
       "provenAt": "2026-11-25"
+    },
+    "pages removed · a new play's Characters & Setting page and its title page go to the Trash from the page, and Undo puts each back": {
+      "hash": "8b2508f8a7cbc9bb",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "a-page-open-its-bar-offering-the-trash": "de2e55eda48a9e06"
+      },
+      "provenAt": "2026-12-07"
     },
     "pages removed · a new play's Characters page and its title page go to the Trash from the page, and Undo puts each back": {
       "hash": "8b8b0ea0ed1112bf",
@@ -2539,6 +3242,48 @@
       "snapshots": {},
       "provenAt": "2026-10-05"
     },
+    "panes · the script keeps the writer's place while the panes change around it": {
+      "hash": "9a28e6ac2281d6f7",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
+    },
+    "parentheticals · Enter in a speech then ( puts one between, Enter twice opens the menu on Parenthetical, and the bar makes one line of several the parenthetical": {
+      "hash": "4ad4776b73ff76d1",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "parentheticals · typed with its brackets it is one parenthetical, words after it are speech, and a direction keeps its (": {
+      "hash": "3690fa7fda8332ad",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
+    },
     "placed blocks · a blank line left on a page is kept in its file and prints as a blank row": {
       "hash": "1e910452c49d2314",
       "runs": {
@@ -2568,7 +3313,7 @@
       "provenAt": "2026-11-25"
     },
     "placed blocks · a line of the title page moves by the keys and the Move menu, and prints where it is put": {
-      "hash": "56d4b9d48bf38f3b",
+      "hash": "d2a4fe57a7f0fd74",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2579,12 +3324,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "a-block-of-a-page-the-move-menu-open": "ab51d2798100957d"
+        "a-block-of-a-page-the-move-menu-open": "55d42ece51d49256"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "play language is keyboard accessible and persists": {
-      "hash": "6c191ea2a5a542e6",
+      "hash": "27125d46b6282250",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2595,9 +3340,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "play-language": "c672740f26867513"
+        "play-language": "b658bde45b5cebb6"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "plays screen": {
       "hash": "e3ffa4c36c990f53",
@@ -2665,6 +3410,22 @@
       },
       "provenAt": "2026-11-23"
     },
+    "plays screen · plays still in the cloud are marked and counted as they come down": {
+      "hash": "119b4ff2da89b9ba",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "plays-screen-plays-coming-down-from-the-cloud": "95a243ed282977f7"
+      },
+      "provenAt": "2026-12-05"
+    },
     "Plays search announces empty and restored results": {
       "hash": "0c7eb0ee9c31f78f",
       "runs": {
@@ -2682,7 +3443,7 @@
       "provenAt": "2026-11-23"
     },
     "print · Print… sends exactly the sheets the preview showed": {
-      "hash": "58c2ac8e7fdfc745",
+      "hash": "ce11f7424c04e7e1",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2693,9 +3454,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "print-sheet": "89130fa03cf59a95"
+        "print-sheet": "9069e3b7c08fb0e3"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "privacy · reports carry nothing of the play": {
       "hash": "912a1bc7be508b2e",
@@ -2709,12 +3470,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-about-diagnostics": "50af22025cb7a85b"
+        "settings-about-diagnostics": "36f2b7f068207ad6"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "production notes print last before the script, and an export leaves them out until ticked": {
-      "hash": "a593d67d3b1d1618",
+      "hash": "fb2936585c54e2e9",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2725,7 +3486,7 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-11-24"
+      "provenAt": "2026-12-06"
     },
     "published formats share editor and print geometry": {
       "hash": "aa1827e4cb90c2b4",
@@ -2739,23 +3500,23 @@
         "+1 year": 5
       },
       "snapshots": {
-        "dramatists-guild-musical-export": "b3c65298f9462a58",
-        "dramatists-guild-musical": "203cbdd127b97b71",
-        "dramatists-guild-traditional-export": "b3c65298f9462a58",
-        "dramatists-guild-traditional": "203cbdd127b97b71",
-        "proscenium-house-export": "0feda31803399212",
-        "proscenium-house": "203cbdd127b97b71",
-        "samuel-french-concord-manuscript-export": "8f139a74d4bcbe37",
-        "samuel-french-concord-manuscript": "9f8209e51459ffdb",
-        "sketch-comedy-sketchworks-export": "d9cab11cb5b1a6bf",
-        "sketch-comedy-sketchworks": "cc0c99b58b9d5ad2",
-        "uk-international-bbc-export": "2494c385e4e4bfae",
-        "uk-international-bbc": "9f8209e51459ffdb"
+        "dramatists-guild-musical-export": "f75c61709ee4016e",
+        "dramatists-guild-musical": "955b19e5f7f56943",
+        "dramatists-guild-traditional-export": "f75c61709ee4016e",
+        "dramatists-guild-traditional": "955b19e5f7f56943",
+        "proscenium-house-export": "77d15e5dd7e00cf9",
+        "proscenium-house": "955b19e5f7f56943",
+        "samuel-french-concord-manuscript-export": "f9f6d9e9007a1269",
+        "samuel-french-concord-manuscript": "bc8126cd00e34647",
+        "sketch-comedy-sketchworks-export": "05e535857abf68a2",
+        "sketch-comedy-sketchworks": "abf6a74433964ea4",
+        "uk-international-bbc-export": "81ccd4e8c0658a24",
+        "uk-international-bbc": "bc8126cd00e34647"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "quit · the play says where a quit kept the words, when it opens again": {
-      "hash": "95d1d751c32dcf71",
+      "hash": "c78fc1dcf5e65e4c",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2766,9 +3527,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "toast-words-a-quit-kept": "2e3013bbf7722722"
+        "toast-words-a-quit-kept": "f4f3503c32c2b77e"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-06"
     },
     "quit · the words a quit waits on land, or are kept for the next launch": {
       "hash": "4528183d1d4a3c1c",
@@ -2812,9 +3573,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "rail-handles": "203cbdd127b97b71"
+        "rail-handles": "955b19e5f7f56943"
       },
-      "provenAt": "2026-11-26"
+      "provenAt": "2026-12-07"
     },
     "recovery · the reopened script offers the words back": {
       "hash": "17b61acff3f02ec3",
@@ -2828,10 +3589,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "recovery-banner": "f128a94a1b946376",
-        "recovery-sheet": "e70ddfb0ed403851"
+        "recovery-banner": "761e22ccfbc1b291",
+        "recovery-sheet": "73122b4db0954c67"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "recovery · words behind the banner are kept through a crash": {
       "hash": "a10418055a2ffe1c",
@@ -2876,7 +3637,7 @@
       "provenAt": "2026-10-15"
     },
     "saving · a refused save is said once, plainly, and lands when it can": {
-      "hash": "98eef96bee778f53",
+      "hash": "3ca3de8e19cb6c93",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2887,12 +3648,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "toast-a-refused-save": "1d656490edbdf6e0"
+        "toast-a-refused-save": "a5803271b45f7997"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "saving · a refused sheet says where its words went": {
-      "hash": "edb1c6b22c3ed327",
+      "hash": "d5900fff2c4dcd8e",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2903,10 +3664,10 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-10-15"
+      "provenAt": "2026-12-06"
     },
     "saving · a script that cannot be read is logged as one": {
-      "hash": "a43697018d3b5164",
+      "hash": "f3d7214cf315daf4",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2917,7 +3678,21 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-11-26"
+      "provenAt": "2026-12-06"
+    },
+    "saving · a sheet that cannot be read is logged as one": {
+      "hash": "f11fab1ba6c321d4",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
     },
     "saving · opening a document writes nothing": {
       "hash": "b41ff8ac0b3fb975",
@@ -2947,8 +3722,8 @@
       "snapshots": {},
       "provenAt": "2026-10-15"
     },
-    "scripts · a slow open never mixes two scripts": {
-      "hash": "9fae7a29b32e620b",
+    "scene navigation strip · each choice in Settings › Appearance draws the strip as no other does, with every scene coloured or none, the first scene on screen or a later one": {
+      "hash": "1c17e2d08e4f0df5",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2959,10 +3734,66 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-10-15"
+      "provenAt": "2026-12-07"
+    },
+    "scene navigation strip · each style in Settings › Appearance draws a scene with no colour as it says, 3:1 by day and at night, the keyboard picks them, and Off takes the strip away": {
+      "hash": "221a92f6ac68ed3f",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "scene navigation strip · each style in Settings › Appearance draws its scenes as it says, only Scene colors in the colours the writer gave them, 3:1 by day and at night, the keyboard picks them, and Off takes the strip away": {
+      "hash": "f6fc6115f3668676",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-07"
+    },
+    "scripts · a slow open never mixes two scripts": {
+      "hash": "2cafa45e8fb4ec90",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
+    },
+    "scripts · each script of a play keeps the writer's place across a trip to another": {
+      "hash": "0164d25d21b503a4",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
     },
     "seeded Find and export results use premounted status regions": {
-      "hash": "362a3fc9e6612766",
+      "hash": "a3f6d098d61e1f85",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2973,12 +3804,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "export-range-feedback": "451e76d61066f9a7"
+        "export-range-feedback": "5ff75a1bd8a97d6b"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-06"
     },
     "settings · a refused status or word says why": {
-      "hash": "05907aea596f313c",
+      "hash": "41cbd5da677971cf",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -2989,10 +3820,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-a-refused-status": "c909a7600782dbf4",
-        "settings-a-refused-word": "fd47571817973fa6"
+        "settings-a-refused-status": "eaedb024e72a543a",
+        "settings-a-refused-word": "cfe57838beceb24f"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "settings · a store copy offers no update controls": {
       "hash": "0f697ffeaa01b255",
@@ -3006,9 +3837,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-updates-store-copy": "eac10c570e58f7c3"
+        "settings-updates-store-copy": "f4e48140c5db1cb3"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "settings · centred, closed by its × at the system's corner": {
       "hash": "e9f35e7133297ffb",
@@ -3024,6 +3855,28 @@
       "snapshots": {},
       "provenAt": "2026-11-09"
     },
+    "settings · each backdrop and the page colour, chosen with the keys, recolour the app and are kept": {
+      "hash": "73c848f173e17b02",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "settings-appearance-under-slate": "50c167ab3f03f230",
+        "the-play-on-a-white-page": "59cfc6239392a877",
+        "the-play-under-baize": "59cfc6239392a877",
+        "the-play-under-bronze": "59cfc6239392a877",
+        "the-play-under-graphite": "59cfc6239392a877",
+        "the-play-under-linen": "59cfc6239392a877",
+        "the-play-under-slate": "59cfc6239392a877"
+      },
+      "provenAt": "2026-12-07"
+    },
     "settings · every section": {
       "hash": "de402aaa1791ec57",
       "runs": {
@@ -3036,17 +3889,17 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-about": "c1f8aabd3f4d7cd5",
-        "settings-appearance": "51a635a386529682",
-        "settings-formats": "87085eef3e9de126",
-        "settings-general": "60eec872809620bc",
-        "settings-help-feedback": "b2f86fbc5edd625f",
-        "settings-keyboard-shortcuts": "c3776d02c563e1e0",
-        "settings-privacy": "7b86c00637ea9fca",
-        "settings-updates": "86ebba97a8748053",
-        "settings-writing": "b2e95bdb08368775"
+        "settings-about": "e776a90585414760",
+        "settings-appearance": "9c6ccc5c45c96f3e",
+        "settings-formats": "43cc8fce6ea2cbe8",
+        "settings-general": "3c078bd5874f4fb5",
+        "settings-help-feedback": "bc1fd83c32670eb0",
+        "settings-keyboard-shortcuts": "2cbb60af0c70103d",
+        "settings-privacy": "7e1cf08fa455e8c3",
+        "settings-updates": "34a86818b0a97bbe",
+        "settings-writing": "d0883afb0eb2cdd8"
       },
-      "provenAt": "2026-12-01"
+      "provenAt": "2026-12-07"
     },
     "settings · Follow Mac takes the Mac's accent": {
       "hash": "93ec52dd1b6606f8",
@@ -3060,12 +3913,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-follow-mac-in-62ba46": "5f36390e84376519",
-        "settings-follow-mac-in-8c8c8c": "5f36390e84376519",
-        "settings-follow-mac-in-f7821b": "5f36390e84376519",
-        "settings-follow-mac-in-ffc600": "5f36390e84376519"
+        "settings-follow-mac-in-62ba46": "fdaac6081a8a4358",
+        "settings-follow-mac-in-8c8c8c": "fdaac6081a8a4358",
+        "settings-follow-mac-in-f7821b": "fdaac6081a8a4358",
+        "settings-follow-mac-in-ffc600": "fdaac6081a8a4358"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "settings · open at launch": {
       "hash": "b61bb4b808e6e227",
@@ -3082,7 +3935,7 @@
       "provenAt": "2026-10-16"
     },
     "settings · privacy": {
-      "hash": "bf06fff22722178b",
+      "hash": "c998cba65e46e17f",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3093,9 +3946,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-privacy-reports-off": "9cd4f21cd45bff26"
+        "settings-privacy-reports-off": "14db17cd61ebbb43"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "settings · updates": {
       "hash": "cfce01866b2c45f2",
@@ -3109,9 +3962,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-updates-automatic-off": "613bef82bbeb8e72"
+        "settings-updates-automatic-off": "09ec341c8dea3943"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "settings · updates, alpha's key": {
       "hash": "b5468d2b1e1a89c9",
@@ -3125,11 +3978,11 @@
         "+1 year": 5
       },
       "snapshots": {
-        "settings-updates-a-key-refused": "f2c3f72b5c18c9bd",
-        "settings-updates-alpha-track": "b4b72d6cff3fcf24",
-        "settings-updates-alpha-without-a-key": "3442899515bbabc1"
+        "settings-updates-a-key-refused": "a79dcc9078694be1",
+        "settings-updates-alpha-track": "d15af4d9a2e5f26b",
+        "settings-updates-alpha-without-a-key": "c4cf23b07b9e7243"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "sheet and outline recovery remain readable after a crash": {
       "hash": "cd8f6c42ab115af8",
@@ -3143,10 +3996,10 @@
         "+1 year": 5
       },
       "snapshots": {
-        "recovered-document-copy--2": "778f16cb0f0878f8",
-        "recovered-document-copy": "9c8918f423038008"
+        "recovered-document-copy--2": "669cbb6a2f166ac3",
+        "recovered-document-copy": "b1f33da97fee68c1"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "sheet and outline recovery survive a crash": {
       "hash": "055dff112d77296d",
@@ -3235,9 +4088,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "shortcuts-overlay": "7a6b65d0d6150388"
+        "shortcuts-overlay": "1a74a2c542e5d363"
       },
-      "provenAt": "2026-12-01"
+      "provenAt": "2026-12-06"
     },
     "sketch opening edits and overflow share editor and export sheets": {
       "hash": "b18f64ad91fd8424",
@@ -3251,9 +4104,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "sketch-opening-overflow-export": "cc142f0bb3577351"
+        "sketch-opening-overflow-export": "c9a0f828e2daa20c"
       },
-      "provenAt": "2026-11-28"
+      "provenAt": "2026-12-07"
     },
     "speech · a direction under a speech in the first person is marked, and Join to Speech makes it the speech": {
       "hash": "81789990c4f79863",
@@ -3300,8 +4153,8 @@
       },
       "provenAt": "2026-11-27"
     },
-    "the menu bar's keys leave the keyboard where the writer was typing": {
-      "hash": "c105023d1e4fd3ff",
+    "the menu bar · Open Plays Folder…, Find in Edit, and the Proscenium Guide first in Help": {
+      "hash": "ce765732fca95aa4",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3312,7 +4165,21 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-05"
+    },
+    "the menu bar's keys leave the keyboard where the writer was typing": {
+      "hash": "9eea7f2c46a07f92",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
     },
     "the page map keeps its scene while the script is away, and comes back to it": {
       "hash": "fdbca848a656ab51",
@@ -3329,7 +4196,7 @@
       "provenAt": "2026-11-15"
     },
     "the page map marks the place in the scene, and Settings turns the mark and the strip off": {
-      "hash": "55b8945051dabf74",
+      "hash": "5fe30e1053b93929",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3340,7 +4207,7 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-11-17"
+      "provenAt": "2026-12-06"
     },
     "the page names its chrome as its theme colour, light and dark": {
       "hash": "d83f48cf56f43ff6",
@@ -3426,6 +4293,20 @@
       "snapshots": {},
       "provenAt": "2026-10-16"
     },
+    "tutorials · a finish another window refused says so on the Lesson finished card": {
+      "hash": "21fc7f4b177bb7af",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-05"
+    },
     "tutorials · a new invitation, for the next check": {
       "hash": "9458c9ded2f9d795",
       "runs": {
@@ -3466,12 +4347,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "tutorial-led-back": "dc2e7d0585840bbe"
+        "tutorial-led-back": "530d08d274d29a47"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-06"
     },
     "tutorials · every lesson, by hand, continues the same play": {
-      "hash": "452aedfc7f6fd595",
+      "hash": "988006a05acfe978",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3482,9 +4363,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "tutorial-inside-a-sheet": "c80831782d8bd585"
+        "tutorial-inside-a-sheet": "e4e4ce1d129aab7c"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "tutorials · Keep as a Play makes a complete same-name copy with its own identity": {
       "hash": "c1d7a86c77756b52",
@@ -3498,9 +4379,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "keep-practice-as-a-play": "8d5482ca74b677bd"
+        "keep-practice-as-a-play": "0859d88510ab4783"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-06"
     },
     "tutorials · legacy practice resumes and copies without moving its original": {
       "hash": "ce32357dfe5a7f03",
@@ -3517,7 +4398,7 @@
       "provenAt": "2026-11-16"
     },
     "tutorials · narrow windows keep the guide on screen and its target clear, and a failed save waits": {
-      "hash": "f5cab5f58737bbaa",
+      "hash": "3d0975871b8be3a4",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3528,9 +4409,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "tutorial-narrow": "e289d8e32e1c540d"
+        "tutorial-narrow": "38baa3dc14d0f8b0"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-06"
     },
     "tutorials · partial copy keeps the original and retries into a new folder": {
       "hash": "afa6c65ca18c2789",
@@ -3572,13 +4453,13 @@
         "+1 year": 5
       },
       "snapshots": {
-        "reset-preserves-practice": "1143ec77396468a5",
-        "retained-practice-after-reset": "e201ab30f8237526"
+        "reset-preserves-practice": "e4752c8bdc9bb7bf",
+        "retained-practice-after-reset": "40e2a3005f8b0277"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-06"
     },
     "tutorials · Show Me and Skip work at every step, in place, and keep the writer's words": {
-      "hash": "59175e2d091378d7",
+      "hash": "db04f704feeb9cf2",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3589,14 +4470,16 @@
         "+1 year": 5
       },
       "snapshots": {
-        "tutorial-characters-shown": "294bd5cbe0b9f660",
-        "tutorial-export-shown": "8f1f67ac0be6de82",
-        "tutorial-files-shown": "51870ed875b4fa3d",
-        "tutorial-first-exchange-shown": "2b1e67e4f711f5c0",
-        "tutorial-format-shown": "443f6861121ea27d",
-        "tutorial-scene-cards-shown": "9576c133635ebe9f"
+        "tutorial-characters-shown": "90e4a55344ec3866",
+        "tutorial-export-shown": "17535a1e5a9d973d",
+        "tutorial-files-shown": "e616f420b01cd09b",
+        "tutorial-first-exchange-shown": "03f55d65680bd89b",
+        "tutorial-format-shown": "9e99c6889282f51c",
+        "tutorial-scene-cards-shown": "088a08ae985971f5",
+        "tutorial-send-out-shown": "dec115e67f175e4d",
+        "tutorial-submission-format-shown": "48b92336cef1ed5c"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "tutorials · stale progress and damaged reset preserve practice": {
       "hash": "b588c38b49e9d401",
@@ -3638,9 +4521,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "tutorial-keyboard-in-the-guide": "71ae0bf405f1c185"
+        "tutorial-keyboard-in-the-guide": "4303d5073febeb5e"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-06"
     },
     "tutorials · the guide shows where to type, catches a wrong turn and moves on by itself": {
       "hash": "7a5f7e18089059a9",
@@ -3654,12 +4537,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "tutorial-a-correction": "ad288991875d5b9a",
-        "tutorial-inside-a-menu": "b953e0e2bc567112",
-        "tutorial-lesson-finished": "0c018e854ff56014",
-        "tutorial-type-here": "05bf005e11018d74"
+        "tutorial-a-correction": "c3987a231d455ea7",
+        "tutorial-inside-a-menu": "4b2b57c837fc20d5",
+        "tutorial-lesson-finished": "87b04c3a1968a806",
+        "tutorial-type-here": "b2f026ad53582490"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "tutorials · Try the Tutorial opens the first lesson at the work": {
       "hash": "d75e1532b830a2ed",
@@ -3687,9 +4570,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "an-update-waiting-in-the-status-bar": "3ab372ae990f50c7"
+        "an-update-waiting-in-the-status-bar": "293b2aabc7adaacc"
       },
-      "provenAt": "2026-11-26"
+      "provenAt": "2026-12-07"
     },
     "usability · add and reorder cast independently of the printed page": {
       "hash": "ffaca8105b68be27",
@@ -3708,7 +4591,7 @@
       "provenAt": "2026-11-07"
     },
     "usability · tutorials, appearance, dictionary and formats": {
-      "hash": "127fe2b6b4211362",
+      "hash": "94566c128c2e3263",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3719,13 +4602,13 @@
         "+1 year": 5
       },
       "snapshots": {
-        "appearance-override": "c726848c092a4548",
-        "tutorials": "4dcacfa0af22c17d"
+        "appearance-override": "05042c144e537171",
+        "tutorials": "807e7c7fa525e62f"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "versions": {
-      "hash": "632ee8e81f4f4f8b",
+      "hash": "fe8139de93026b8f",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3736,12 +4619,12 @@
         "+1 year": 5
       },
       "snapshots": {
-        "versions": "1348daa09492984f"
+        "versions": "b7689e0564d14cb9"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-07"
     },
     "versions · a restore lands in the script it was chosen from, or nowhere": {
-      "hash": "d018cc4d6b0f75d8",
+      "hash": "7cb37420ab3d9814",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -3752,7 +4635,7 @@
         "+1 year": 5
       },
       "snapshots": {},
-      "provenAt": "2026-10-17"
+      "provenAt": "2026-12-06"
     },
     "watcher · foreground catches a missed edit and health stays visible": {
       "hash": "435b8a4ece301d27",
@@ -3766,9 +4649,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "file-watcher-status": "9ff7d32a5d4e5474"
+        "file-watcher-status": "823a7e2cd407bcd9"
       },
-      "provenAt": "2026-11-27"
+      "provenAt": "2026-12-06"
     },
     "welcome": {
       "hash": "337d0906cd759e74",
@@ -3785,6 +4668,192 @@
         "welcome": "19004e06e609e643"
       },
       "provenAt": "2026-11-05"
+    },
+    "what's new · comes up by itself after an update, once": {
+      "hash": "ac46ad7af30aa0f1",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "whats-new": "58db4b783c06926d"
+      },
+      "provenAt": "2026-12-06"
+    },
+    "what's new · Control-Tab reaches the way back from the script and from inside a sheet": {
+      "hash": "172f2830997d2941",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "what's new · from the Plays screen, Show Me opens the most recent play": {
+      "hash": "2c93a0c1f4de0110",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "what's new · in the smallest window at 200 percent text, each line stands clear": {
+      "hash": "26f05b0ee6b1eb2f",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-07"
+    },
+    "what's new · not again at the next launch, and Help opens it": {
+      "hash": "d195423eb630f9e0",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "what's new · nothing on a first launch, and an update staged": {
+      "hash": "eb27ee6fb307b2f4",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "what's new · Previous and Next walk the lines, and Help picks the tour up where it closed": {
+      "hash": "f027f28e71fbb05c",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "what's new · Show Me opens the first page before the script, at Text Box": {
+      "hash": "a520292396ab911f",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "what's new · Show Me points at Backdrops in Settings, and Back returns": {
+      "hash": "bacb1f0a1cc559b1",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {
+        "whats-new-show-me-in-settings": "51b2be4b7c39791d"
+      },
+      "provenAt": "2026-12-07"
+    },
+    "what's new · Show Me points at Export's types and at the format editor's whole pages": {
+      "hash": "df06b64fa65bb3a1",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "what's new · Show Me points at the running time, and the keyboard reaches the card": {
+      "hash": "fb47b308c89e3797",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "what's new · the way back stays put through a click away, a scroll and a sheet": {
+      "hash": "861eca4b5cc607c2",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
+    },
+    "what's new · with the running time off, Show Me points at its switch": {
+      "hash": "60b3a10ea8144f62",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-06"
     },
     "Windows · a play named in other scripts, its paths past 260 characters, is made, saved and opened again": {
       "hash": "2e5be9ea3ca5a437",

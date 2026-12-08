@@ -54,7 +54,9 @@
  * holds every check to it. No check is the browser's alone.
  */
 
+import { pdfLines } from "./pdf-text.mjs";
 import { harborPackage, harborPackageZip, harborPages, toBase64 } from "./pages-sample.mjs";
+import { WORD_SAMPLES } from "./word-samples.mjs";
 
 export const AUDIT_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -128,11 +130,13 @@ export const ACTS = [
     name: "plays",
     start: "plays",
     features: ["app"],
-    what: "The Plays screen's own keys and search.",
+    what: "The Plays screen's own keys and search, a play's status and its list, and a logline edited in place.",
     checks: [
       "plays screen · ⌘N names a new play",
       "Plays search announces empty and restored results",
       "plays screen · a play moved to the trash, asked twice",
+      "docs/app/organizing/workspace-model.md#WORK-105 · a play's status is a menu on its row in the list's spelling, and Edit Statuses… opens the list",
+      "docs/app/organizing/workspace-model.md#WORK-106 · a long logline ends in an ellipsis, and its field shows when touched",
     ],
   },
   {
@@ -161,10 +165,11 @@ export const ACTS = [
     name: "plays folder",
     start: "plays",
     features: ["storage"],
-    what: "A Plays folder chosen too high, and a damaged play.",
+    what: "A Plays folder chosen too high, a damaged play, and an empty Plays folder's ways in.",
     checks: [
       "plays screen · a Plays folder one level too high",
       "a damaged play opens its protected original file",
+      "docs/app/organizing/workspace-model.md#WORK-108 · an empty Plays folder offers three ways to begin, and no empty table",
     ],
   },
   {
@@ -173,12 +178,27 @@ export const ACTS = [
     features: ["storage"],
     engines: ["chromium", "webkit"],
     elsewhere:
-      "a Plays folder iCloud has not brought down is staged in the app's in-memory vault (`__prosceniumInCloud`, src/storage/dev-mock.ts), under an iPad's record; a Mac's and a PC's iCloud Drive bring a file down when it is read, so in the real apps nothing ever waits, and the iPad's own passes are proven in the iPad simulator (scripts/ipad-sim.mjs, its cloud step)",
+      "a Plays folder iCloud has not brought down is staged in the app's in-memory vault (`__prosceniumInCloud`, src/storage/dev-mock.ts), under an iPad's record; a Mac's and a PC's sync services bring a file down when it is read, so their folders never list empty (their own waits are the act \"plays a Mac or a PC keeps in the cloud\"), and the iPad's own passes are proven in the iPad simulator (scripts/ipad-sim.mjs, its cloud step)",
     launch: { ipad: true },
     what: "A Plays folder still in iCloud on an iPad: the app asks for it itself, the Plays screen says it is downloading and offers nothing meanwhile, and the plays are listed as they come down; and a play open on the iPad takes what another device changed once iCloud brings it down.",
     checks: [
       "plays screen · a Plays folder still in iCloud comes down by itself, and says so",
       "a play open on the iPad takes what another device changed, once iCloud brings it down",
+    ],
+  },
+  {
+    name: "plays a Mac or a PC keeps in the cloud",
+    start: "plays",
+    features: ["storage"],
+    engines: ["chromium", "webkit"],
+    elsewhere:
+      "files a sync service sent to the cloud are staged in the app's in-memory vault (`__prosceniumOnlineOnly`, src/storage/dev-mock.ts); no test machine can make a file online-only by itself (macOS's File Provider and OneDrive's filter decide that, for a signed-in account), so the real apps' passes, the bounded read and the online-only flag are proven by the vault's own tests (src-tauri/src/vault/cloud.rs), and a PC's online-only play by the Windows act \"plays OneDrive keeps\"",
+    what: "Plays a Mac's iCloud Drive or a PC's OneDrive sent to the cloud to save space: the Plays screen marks and counts them as they come down; an open waiting on its file says so, and Cancel stops it; and a script the vault gave up on is said to be still in the cloud, with the way to keep plays on the computer, opens by itself once it is down, with no error; and a script asked for beside one open covers nothing, so the writer keeps writing.",
+    checks: [
+      "plays screen · plays still in the cloud are marked and counted as they come down",
+      "a play still in the cloud: its open says it is downloading, and Cancel goes back to the Plays screen",
+      "a script the vault gave up on opens by itself once it is down, with no error",
+      "a script coming down beside the one open covers nothing, and Cancel keeps the one open",
     ],
   },
   {
@@ -190,6 +210,7 @@ export const ACTS = [
       "document import · window chrome, source guides and enlarged text",
       "document import · review, correction, cancellation and export guidance",
       "document import · a Pages document reads directly, in either form",
+      "document import · a draft's title page and Characters page are the play's",
     ],
   },
   {
@@ -208,11 +229,12 @@ export const ACTS = [
     name: "the play's chrome",
     start: "play",
     features: ["app", "editor"],
-    what: "The play's window: a click on a page before the script, the first the play takes, opening it where it prints, and Esc giving the script its caret back; Finder, the inspector and the element bar beside it, the document menu, Go to Scene, the areas, Tab's order, Find's status, the shortcuts.",
+    what: "The play's window: a click on a page before the script, the first the play takes, opening it where it prints, and Esc giving the script its caret back; Finder, the inspector and the element bar beside it, the document menu, Go to Scene, the areas, Tab's order, Find's status, the shortcuts, and the menu bar's words.",
     checks: [
       "a click on a page before the script opens it where it prints, and Esc gives the script its caret back",
       "reveal in Finder · the status bar's path and a binder row",
       "inspector",
+      "inspector · Summary and Notes say they are the scene's",
       "element bar · fits its pane at every width",
       "document menu",
       "keyboard · go to scene",
@@ -222,6 +244,7 @@ export const ACTS = [
       "seeded Find and export results use premounted status regions",
       "shortcuts overlay",
       "toolbar · All Plays leaves the play for the Plays screen",
+      "the menu bar · Open Plays Folder…, Find in Edit, and the Proscenium Guide first in Help",
     ],
   },
   {
@@ -230,6 +253,17 @@ export const ACTS = [
     features: ["workspace"],
     what: "A play with no scene line is one scene: the Scene tab shows the whole play wherever the caret stands, a summary goes at the top of the script, and the play's one rail row opens it there.",
     checks: ["a play with no scene line is one scene, and the Scene tab shows the whole play"],
+  },
+  {
+    name: "running time",
+    start: "inspector",
+    features: ["workspace", "layout"],
+    what: "A play's running time, from its words: one row for this scene in the Scene tab, below its own fields, the play's in the status bar, each opening a sheet that says how it was worked out and keeps nothing open, and the play's beside the whole script's pages in Export; the same in another format, counting words as they are typed, none under No Scene Here, the sheet over a character's sheet, none for a script with no words, and none anywhere with Settings › Writing › Show Running Time off.",
+    checks: [
+      "docs/app/organizing/workspace-model.md#WORK-110 · the running time in the Scene tab, the status bar and Export, from the words and the same in every format",
+      "docs/app/preferences-and-help/settings.md#SET-47 · Show Running Time off says it nowhere, and on brings it back",
+      "docs/app/organizing/workspace-model.md#WORK-110 · the running time above every scene, from a sheet in front, and for a script with no words",
+    ],
   },
   {
     name: "zoom",
@@ -246,11 +280,13 @@ export const ACTS = [
     name: "panes",
     start: "play",
     features: ["app"],
-    what: "A play in several panes: one closed by its box, its key and its divider, and a window with no room for one; and the binder and inspector resized by their edge, within their range.",
+    what: "A play in several panes: one closed by its box, its key and its divider, and a window with no room for one; the binder and inspector resized by their edge, within their range; and the script keeping the writer's place while the panes change around it, and across a trip to another script of the play.",
     checks: [
       "panes · a pane of several closes by its box, its key and a divider dragged across it",
       "panes · a window with no room hides a pane, says so, and makes no new one",
       "rails · the binder and the inspector resize by their edge, within their range",
+      "panes · the script keeps the writer's place while the panes change around it",
+      "scripts · each script of a play keeps the writer's place across a trip to another",
     ],
   },
   {
@@ -275,6 +311,7 @@ export const ACTS = [
       "page view · a page's remainder takes back what its lines were drawn short by",
       "page view · a block in paragraphs breaks the page only where a line is full",
       "page view · a speech in paragraphs re-prints its cue on the next page",
+      "page map · each scene, tick and mark stands 3:1 off the strip by day and at night, it keeps to the pane, and a press up a scene goes there",
       "names in directions · a name typed goes to capitals, and ⌘Z or Backspace takes it back",
       "names in directions · a name typed over a word goes to capitals as the caret leaves it",
       "names in directions · the document menu capitalizes a script's names, all but the one unticked",
@@ -285,6 +322,9 @@ export const ACTS = [
       "speech · a direction under a speech in the first person is marked, and Join to Speech makes it the speech",
       "element · a direction Tab takes through Character to Dialogue keeps its letters",
       "Change Case · ⇧F3 and the menu's item go round sentence case, lower case and capitals",
+      "parentheticals · typed with its brackets it is one parenthetical, words after it are speech, and a direction keeps its (",
+      "parentheticals · Enter in a speech then ( puts one between, Enter twice opens the menu on Parenthetical, and the bar makes one line of several the parenthetical",
+      "end lines · END OF PLAY typed on a direction is centred once the line is finished, and one ⌘Z keeps it a direction",
     ],
   },
   {
@@ -307,7 +347,9 @@ export const ACTS = [
       "pages before the script · the folder of pages is asked about before it goes, and Undo puts it back",
       "pages after the script · a page added after the script is written, printed and exported there",
       "pages before the script · ending a page leaves the script's caret where it was",
-      "pages before the script · Play Version… prints the version on the title page and in the header or footer",
+      "pages before the script · Draft Label… prints the version on the title page and in the header or footer",
+      "pages before the script · a word underlined and a line aligned from the page's bar print, save and export so",
+      "pages before the script · a text box from the page's bar is sized, bordered and moved, and prints, saves and exports so",
       "a new play starts with its title page in the binder, and asks for its author where the name prints",
     ],
   },
@@ -347,20 +389,43 @@ export const ACTS = [
     name: "pages removed",
     start: "inspector",
     features: ["workspace", "layout", "editor"],
-    what: "Any page of a play goes to the Trash from where it is written, the title page too: a play begun blank has a title page and a Characters page, the Characters page with nothing on it prints nothing and stands as a sheet to click, and the Trash in a page's bar takes the page's file, its row and its sheet, which the toast's Undo puts back.",
+    what: "Any page of a play goes to the Trash from where it is written, the title page too: a play begun blank has a title page and a Characters & Setting page, which with nothing on it prints nothing and stands as a sheet to click, and the Trash in a page's bar takes the page's file, its row and its sheet, which the toast's Undo puts back.",
     checks: [
-      "pages removed · a new play's Characters page and its title page go to the Trash from the page, and Undo puts each back",
+      "pages removed · a new play's Characters & Setting page and its title page go to the Trash from the page, and Undo puts each back",
     ],
   },
   {
     name: "components",
     start: "inspector",
     features: ["layout", "workspace", "editor"],
-    what: "A page's components, which follow the script and have settings of their own: the Contents with a button beside them that takes the page numbers off their acts, written in the component's own braces and printed so; the Cast listing everyone who speaks and turning into words of the page; and a new play's Characters page printing nothing until someone speaks, then its heading and their names, with Cast saying the page names them.",
+    what: "A page's components, which follow the script and have settings of their own: the Contents with a button beside them that takes the page numbers off their acts, written in the component's own braces and printed so; the Cast listing everyone who speaks and turning into words of the page; and a new play's Characters & Setting page printing nothing until someone speaks, then its headings and their names, with Cast saying the page names them.",
     checks: [
       "components · the Contents' own settings take the page numbers off its acts, and put them back",
       "components · the Cast lists who speaks, and turns into words of the page",
-      "components · a new play's Characters page fills itself as its characters speak",
+      "components · a new play's Characters & Setting page fills itself as its characters speak",
+    ],
+  },
+  {
+    name: "a new play",
+    start: "plays",
+    features: ["workspace", "editor", "review"],
+    what: "A play begun blank: the row that names it asks acts and scenes or one continuous play, and a press on a choice keeps the keyboard in the title; in acts and scenes the script is written as the editor saves it, so its first save and its first sitting in Changes hold only what was typed; one continuous play opens on one empty stage direction and its file is its title page alone; act and scene lines emptied with Backspace at the top of the script leave one stage direction; its folder of character sheets is Character Notes, where Add Notes files a sheet Cast keeps; and its scene navigation strip lights its scene though every read of the page found nothing while it opened.",
+    checks: [
+      "a new play · in acts and scenes, its first save writes only what was typed, and Changes marks only that",
+      "a new play · as one continuous play, it opens on one empty stage direction and writes only what was typed",
+      "a new play · its act and scene lines, emptied with Backspace, leave one stage direction",
+      "a new play · its folder of sheets is Character Notes, and Add Notes files a sheet there",
+      "a new play · its scene navigation strip lights its scene, though its first reads found nothing",
+    ],
+  },
+  {
+    name: "a page's first line",
+    start: "inspector",
+    features: ["layout", "workspace", "editor"],
+    what: "A page is written on a line of the writer's own: a new play's Characters page opened from its invitation, pressed under its last line in its editor and on its printed sheet, and a page added from Add a Page each put the first word typed on a new line after the heading and the cast, and a page opened and left prints nothing; the cast's prompt says how a few words go beside each name, and Turn into Text stands on the selected cast as a button.",
+    checks: [
+      "a page's first line · each way into a new play's pages puts the first word on a line of its own, after the heading and the cast",
+      "a page's first line · the cast says how to write beside each name, and Turn into Text is a button on it",
     ],
   },
   {
@@ -385,26 +450,32 @@ export const ACTS = [
     what: "The PDF, the .docx, .odt and .rtf, the script and its pages as one .fountain, print, and the pages they are counted in.",
     checks: [
       "export · a PDF written and read back",
-      "export validates the play language before saving",
-      "exported bytes carry tags and the saved per-play language",
-      "docs/app/formatting/formats-and-layout.md#FMT-145 · Export .docx and .odt from the document menu",
+      "docs/app/formatting/formats-and-layout.md#FMT-226 · exported bytes carry tags and the play's language, set in Play Language…",
+      "docs/app/formatting/formats-and-layout.md#FMT-224 · Export .docx… opens the export screen on a .docx, and File type switches it to an .odt from the keyboard",
       "docs/app/formatting/formats-and-layout.md#FMT-157 · the .docx, .odt and .rtf downloads hold the play in its styles",
-      "docs/app/formatting/formats-and-layout.md#FMT-171 · Export Fountain… saves the script with its pages in one .fountain",
+      "docs/app/formatting/formats-and-layout.md#FMT-225 · a .fountain from the export screen shows its words and saves them, the script with its pages",
+      "docs/app/formatting/formats-and-layout.md#FMT-221 · File's exports and the script-name menu's open one export screen, each on its own file type",
       "export · the preview holds only what goes out, front sheets included",
+      "docs/app/formatting/formats-and-layout.md#FMT-208 · Export Anonymous Copy… opens the export dialog with the box ticked, above Include",
       "print · Print… sends exactly the sheets the preview showed",
       "long front matter continues on bounded sheets and export counts them",
       "sketch opening edits and overflow share editor and export sheets",
       "lengths are pages, never minutes",
       "the page map marks the place in the scene, and Settings turns the mark and the strip off",
+      "scene navigation strip · each style in Settings › Appearance draws its scenes as it says, only Scene colors in the colours the writer gave them, 3:1 by day and at night, the keyboard picks them, and Off takes the strip away",
+      "scene navigation strip · each choice in Settings › Appearance draws the strip as no other does, with every scene coloured or none, the first scene on screen or a later one",
       "the page map keeps its scene while the script is away, and comes back to it",
       "production notes print last before the script, and an export leaves them out until ticked",
+      // Last of the act: it adds three pages to the play, and no check after it
+      // counts them (docs/app/formatting/formats-and-layout.md#FMT-222).
+      "docs/app/formatting/formats-and-layout.md#FMT-222 · past six pages, Include says how many are going and opens them as a list the keyboard ticks",
     ],
   },
   {
     name: "comments",
     start: "inspector",
     features: ["comments"],
-    what: "Comment actions, a comment typed where there is no room for a card, replies and the name they are signed with, selecting a comment's words, a comment made on a selection, a comment at the end of a parenthetical, a long comment that leaves the page still, a comment's field that keeps the keyboard from the menu's items for the script and goes with its words between card and feed, and a comment left open when the play is left.",
+    what: "Comment actions, a comment typed where there is no room for a card, replies and the name they are signed with, selecting a comment's words, a comment made on a selection, a comment at the end of a parenthetical, a long comment that leaves the page still, a comment's field that keeps the keyboard from the menu's items for the script and goes with its words between card and feed, a comment left open when the play is left, and Reply… shown on a card nothing hovers, opened by a click and by keys.",
     checks: [
       "comment actions retain focus and announce the remaining count",
       "a comment with no room for a card is typed in the feed, signed and answered",
@@ -418,6 +489,7 @@ export const ACTS = [
       "comments · a finger held on a comment's words lets the script go, and a tap leaves it",
       "comments · a caret where a stretch begins stands in the words before it",
       "comments · the margin's cards zoom in with the page",
+      "comments · Reply is shown with nothing hovered, and a click, ⏎ and ⌘⌥M open it",
     ],
   },
   {
@@ -437,6 +509,8 @@ export const ACTS = [
       "a new character is named, then ⏎ puts the cursor on its page",
       "statuses and Progress are set in Settings",
       "the top bar's Script comes back to the writer's place",
+      "binder · a play's tags show only their pages, from the binder and from a page",
+      "binder · a play whose pages carry no tag shows no tags",
     ],
   },
   {
@@ -448,6 +522,7 @@ export const ACTS = [
       "keyboard · spelling",
       "settings · spell check in step",
       "play language is keyboard accessible and persists",
+      "docs/app/formatting/formats-and-layout.md#FMT-32 · Play Language stands inside its sheet and says what the language decides",
       "changing language rechecks spelling without changing the script",
     ],
   },
@@ -479,7 +554,29 @@ export const ACTS = [
       "tutorials · a writer who wanders off is led back, and Take Me There goes there",
       "tutorials · a new invitation, for the next check",
       "tutorials · Try the Tutorial opens the first lesson at the work",
+      "tutorials · a finish another window refused says so on the Lesson finished card",
+      "docs/app/preferences-and-help/tutorials.md#TUT-D102 · Help & Tutorials opens the Proscenium Guide in the browser",
       "tutorials · the writer's own play is back after the tutorial checks",
+    ],
+  },
+  {
+    name: "what's new",
+    start: "play",
+    features: ["tutorial"],
+    what: "What's New after an update: once and not again, from Help, and each Show Me at its control.",
+    checks: [
+      "what's new · nothing on a first launch, and an update staged",
+      "what's new · comes up by itself after an update, once",
+      "what's new · not again at the next launch, and Help opens it",
+      "what's new · Show Me points at Backdrops in Settings, and Back returns",
+      "what's new · the way back stays put through a click away, a scroll and a sheet",
+      "what's new · Previous and Next walk the lines, and Help picks the tour up where it closed",
+      "what's new · Show Me points at Export's types and at the format editor's whole pages",
+      "what's new · Show Me opens the first page before the script, at Text Box",
+      "what's new · Control-Tab reaches the way back from the script and from inside a sheet",
+      "what's new · with the running time off, Show Me points at its switch",
+      "what's new · from the Plays screen, Show Me opens the most recent play",
+      "what's new · in the smallest window at 200 percent text, each line stands clear",
     ],
   },
   {
@@ -496,9 +593,11 @@ export const ACTS = [
       "cast · one actor's roles on the Characters page are one group in Cast",
       "settings · every section",
       "settings · centred, closed by its × at the system's corner",
+      "docs/engineering/design-system.md#UI-67 · every sheet stands in the middle of the window, above an iPad's keyboard",
       "settings · deep link",
       "keyboard · accent",
       "settings · Follow Mac takes the Mac's accent",
+      "settings · each backdrop and the page colour, chosen with the keys, recolour the app and are kept",
       "settings · updates",
       "settings · updates, alpha's key",
       "settings · privacy",
@@ -507,6 +606,31 @@ export const ACTS = [
       "an installing update holds edits and a failure releases them",
       "updates · a waiting update stays in the status bar, and installs at quit",
       "the page names its chrome as its theme colour, light and dark",
+      "docs/app/preferences-and-help/settings.md#SET-32 · About shows no Program until someone sponsors",
+      "docs/engineering/design-system.md#UI-65 · the play's title never lies under the view switcher: a bar too cramped for its window folds",
+      "docs/engineering/design-system.md#UI-67 · every sheet and alert stands centred, in a large window and a small one",
+    ],
+  },
+  {
+    name: "backdrops",
+    start: "inspector",
+    features: ["app"],
+    what: "Under a backdrop other than Muslin, every surface wears its colours, by day and at night, and the page reads whether the system's scroll bars take room.",
+    checks: [
+      "backdrops · the page marks the system's scroll bars where they take room, and a pane loses just their width",
+      "backdrops · every surface takes the backdrop's colours, by day and at night",
+    ],
+  },
+  {
+    name: "backdrops' scroll bars",
+    start: "inspector",
+    features: ["app"],
+    engines: ["chromium", "webkit", "webview2"],
+    elsewhere:
+      "the check reads the bar's colours from a screenshot of it, which only a Playwright page takes; the native self-test's captures of the real window are kept as its evidence and never read back by a check, and WebKit's paint of the same stylesheet is read in Playwright's WebKit",
+    what: "A scroll bar that takes room is drawn in the backdrop's colours, as wide as the system's, under Slate and Muslin, by day and at night.",
+    checks: [
+      "backdrops · a scroll bar that takes room is drawn in the backdrop's colours, as wide as the system's",
     ],
   },
   {
@@ -519,7 +643,21 @@ export const ACTS = [
       "formats · settings",
       "formats · designer",
       "formats · unsaved changes and built-ins",
+      "docs/app/formatting/formats-and-layout.md#FMT-206 · File › Edit Script Format… opens the play's format, and leads the script-name menu's Script format section",
       "formats · move to trash",
+      // Before the Times New Roman check, which changes the play's format and
+      // puts it back only when it passes.
+      "docs/app/formatting/formats-and-layout.md#FMT-198 · Courier breaks at an em dash where the paginator does",
+      "docs/app/formatting/formats-and-layout.md#FMT-196 · every face is offered in its own face and sets the designer's preview; Times New Roman sets the page and the PDF",
+      "docs/app/formatting/formats-and-layout.md#FMT-199 · a font installed on the computer sets the preview, the page and the PDF; gone, its stand-in sets the script and says so",
+      "docs/app/formatting/formats-and-layout.md#FMT-211 · Dramatists Guild — Modern (Times New Roman) from the script-name menu sets the page and the PDF in Times New Roman",
+      "docs/engineering/design-system.md#UI-66 · a toast stands clear of a sheet's buttons: Save, then Use for This Play at once",
+      "docs/app/formatting/formats-and-layout.md#FMT-213 · a face chosen on a built-in makes the copy in that face, used for the play, and one Undo puts it back",
+      "formats · a direction typed with its brackets is in one pair in a bracketing format, through a change of format either way",
+      "docs/app/formatting/formats-and-layout.md#FMT-219 · the designer shows a whole page, two side by side when they fit, and Fit Width sets one at the pane's width",
+      "docs/app/formatting/formats-and-layout.md#FMT-220 · In parentheses brackets a stage direction, and Starts a new page opens each scene on a page",
+      "docs/app/formatting/formats-and-layout.md#FMT-217 · Name beside the speech sets each name beside its speech after a colon, and off puts it back above",
+      "docs/app/formatting/formats-and-layout.md#FMT-218 · the title page's height, contact details and title style move on its sheet, and Top of Page 1 opens page 1 with the title",
     ],
   },
   {
@@ -555,6 +693,9 @@ export const ACTS = [
       "a document's caret holds steady when the Mac asks for one that does not blink",
       "documents · a press on the format bar's menus leaves the caret in the document",
       "documents · a finger's tap on the format bar leaves the caret where it was",
+      "documents · a checklist from the bar, ticked by ⌘⏎ and by a click, is - [ ] and - [x] in its file",
+      "documents · Link… from the bar and ⌘K adds a link, changes it and takes it away",
+      "documents · a word processor's list and a web page's checklist keep their shape when pasted",
     ],
   },
   {
@@ -615,14 +756,16 @@ export const ACTS = [
   {
     name: "writes in flight",
     start: "inspector",
-    features: ["storage", "review", "markdown", "workspace"],
-    what: "Writes still out while the writer works on: a slow open, copies kept during a save, Keep this, a restore, a sheet left, an op, a move and a note held behind a write.",
+    features: ["storage", "review", "markdown", "workspace", "diagnostics"],
+    what: "Writes still out while the writer works on: a slow open, copies kept during a save, Keep this, a restore, a sheet left, an op, a move and a note held behind a write, and the report of a read refused.",
     checks: [
       "scripts · a slow open never mixes two scripts",
       "copies kept during a save are readable in Changes",
       "alternate event spelling gates unsaved words and Keep this preserves theirs",
       "versions · a restore lands in the script it was chosen from, or nowhere",
       "saving · a script that cannot be read is logged as one",
+      "saving · a sheet that cannot be read is logged as one",
+      "errors · a shown error is reported from where it arose, with nothing of the play",
       "sheets · leaving the play keeps a sheet's last words",
       "binder · an op waiting on a slow write never runs in the Plays folder",
       "board · a scene moved while the writer types keeps both",
@@ -634,8 +777,8 @@ export const ACTS = [
   {
     name: "saving",
     start: "inspector",
-    features: ["storage"],
-    what: "Folder access retried, saves refused and retried, and what opening writes.",
+    features: ["storage", "diagnostics"],
+    what: "Folder access retried, saves refused and retried (counted, never reported), and what opening writes.",
     checks: [
       "saving · opening a play saves nothing and keeps no version",
       "folder access can be retried and reauthorised",
@@ -724,18 +867,19 @@ export const ACTS = [
   {
     name: "an iPad by touch: the script",
     start: "play",
-    features: ["app", "editor", "spell"],
+    features: ["app", "editor", "spell", "comments"],
     engines: ["chromium", "webkit"],
     elsewhere:
       "the record is an iPad's only on a page given it (`__PROSCENIUM_FIXTURE_IPAD__`, src/storage/ipc.ts), and a finger only where the context has one; the iPad's own native pass runs these in the real app",
     launch: { ipad: true, touch: true, window: { width: 1180, height: 820 } },
-    what: "Writing with no keyboard attached: find, Go to Scene, the scenes, Focus, the split's top and bottom, a spelling correction and the line's kind, each by taps alone; and every script page its format's shape, at every zoom and in every window.",
+    what: "Writing with no keyboard attached: find, Go to Scene, the scenes, Focus, the split's top and bottom, a spelling correction and the line's kind, each by taps alone; every script page its format's shape, at every zoom and in every window; and a comment answered by taps, its Reply… shown at once and every control in it a finger's size.",
     checks: [
       "iPad · the script's commands by touch",
       "iPad · Find… from the document menu has its field in the tap's own turn",
       "iPad · popups open above the screen's keyboard",
       "iPad · a menu open as the screen's keyboard comes moves above the keys",
       "iPad · a script page is its format's shape, at every zoom and in every iPad window",
+      "iPad · a conversation's Reply by touch, shown at once and a finger's size",
     ],
   },
   {
@@ -812,6 +956,19 @@ export const ACTS = [
     checks: [
       "forced colours · keyboard focus is seen on every control the keys reach",
       "forced colours · what is chosen is told apart from what is not",
+    ],
+  },
+  {
+    name: "the desk the sheets lie on",
+    start: "play",
+    features: ["editor"],
+    engines: ["chromium", "webkit", "webview2"],
+    elsewhere:
+      "the check reads the colours the page painted from a screenshot of it, which only a Playwright page takes; the native self-test's captures of the real window are kept as its evidence and never read back by a check, and WebKit's paint of the same stylesheet is read in Playwright's WebKit",
+    what: "The page view's sheets on the desk, by day and at night: the gap between two sheets is painted the desk's colour, and so is the desk beside them, with no shadow or line along the sheets' edges.",
+    checks: [
+      "page view · the gap between two sheets is the desk beside them, by day and at night",
+      "page view · under every backdrop and page colour, the page map stands 3:1 off its strip and the gap between sheets is the desk, by day and at night",
     ],
   },
 ];
@@ -1398,6 +1555,273 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // Plays a Mac's iCloud Drive or a PC's OneDrive sent to the cloud to
+      // save space (docs/app/keeping-work/storage-and-file-format.md#STOR-209,
+      // docs/app/keeping-work/storage-and-file-format.md#STOR-211). The Plays
+      // screen used to wait on them with nothing said: a play whose play file
+      // was away held the list while a read brought it down. Such a play is
+      // listed by its folder's name now, without being read; every play with
+      // a file still away is marked; and the screen counts them, and says how
+      // many are down as the passes bring them.
+      name: "plays screen · plays still in the cloud are marked and counted as they come down",
+      feature: "storage",
+      async run(page) {
+        const lighthouse = [
+          "The Lighthouse/The Lighthouse.proscenium",
+          "The Lighthouse/The Lighthouse.fountain",
+        ];
+        const water = ["The Weight of Water/The Weight of Water.fountain"];
+        await page.evaluate(
+          (keys) => window.__prosceniumOnlineOnly(keys, "held"),
+          [...lighthouse, ...water],
+        );
+        await recordAnnouncements(page);
+        // Chosen again as a writer chooses it (Settings › General › Change…),
+        // so the folder's facts and its plays are read anew.
+        await page.evaluate((p) => window.__prosceniumNextPick(p), "/dev/sample-vault");
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "General" }).click();
+        await page.getByRole("button", { name: /^Change…$/ }).click();
+        await until(
+          page,
+          "both plays listed and marked, and counted",
+          () =>
+            document.querySelectorAll(".playrow--play").length === 2 &&
+            document.querySelectorAll(".playrow--play .cloud-mark").length === 2 &&
+            document.querySelector(".vault-screen__cloud")?.textContent ===
+              "Downloading 2 plays from iCloud Drive…",
+          undefined,
+          15000,
+        );
+        const marks = await page
+          .locator(".playrow--play .cloud-mark")
+          .evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+        if (marks.some((m) => m !== "Downloading from iCloud Drive"))
+          throw new Error(`the marks say ${JSON.stringify(marks)}`);
+        await visible(page, ".playrow--play .cloud-mark", { minWidth: 8, minHeight: 8 });
+        await visible(page, ".vault-screen__cloud", { minWidth: 100, minHeight: 8 });
+        await announced(page, "Downloading 2 plays from iCloud Drive…");
+        await audit(page, "plays screen · plays coming down from the cloud");
+
+        // One comes: it is counted as down, and only the other is marked.
+        await page.evaluate((keys) => window.__prosceniumOnlineOnly(keys, "coming"), water);
+        await until(
+          page,
+          "one play of two down, and only The Lighthouse marked",
+          () => {
+            const marked = [...document.querySelectorAll(".playrow--play")].filter((r) =>
+              r.querySelector(".cloud-mark"),
+            );
+            return (
+              document.querySelector(".vault-screen__cloud")?.textContent ===
+                "Downloading 2 plays from iCloud Drive… 1 of 2 done." &&
+              marked.length === 1 &&
+              marked[0].textContent?.includes("The Lighthouse")
+            );
+          },
+          undefined,
+          15000,
+        );
+
+        // The other comes: nothing is marked, and nothing more is said.
+        await recordAnnouncements(page);
+        await page.evaluate((keys) => window.__prosceniumOnlineOnly(keys, "coming"), lighthouse);
+        await until(
+          page,
+          "both plays down and unmarked, with nothing more said",
+          () =>
+            document.querySelectorAll(".playrow--play").length === 2 &&
+            !document.querySelector(".cloud-mark") &&
+            !document.querySelector(".vault-screen__cloud"),
+          undefined,
+          20000,
+        );
+        await announced(page, "Your plays have downloaded from iCloud Drive.");
+      },
+    },
+    {
+      // A play whose play file is away, opened from the Plays screen
+      // (docs/app/keeping-work/storage-and-file-format.md#STOR-210). The open
+      // said nothing while the read brought the file down: about a second on
+      // a good connection, as long as it takes on a poor one, and on a PC with
+      // no end. Past a moment the card says what it is waiting for, and Cancel
+      // goes back to the Plays screen at once, the read still out; the file
+      // arriving later opens nothing.
+      name: "a play still in the cloud: its open says it is downloading, and Cancel goes back to the Plays screen",
+      feature: "storage",
+      async run(page) {
+        const key = "The Lighthouse/The Lighthouse.proscenium";
+        await page.evaluate((k) => window.__prosceniumOnlineOnly([k], "held"), key);
+        await recordAnnouncements(page);
+        await page.locator(".playrow__title", { hasText: "The Lighthouse" }).click();
+        await until(
+          page,
+          "the card saying the play is downloading",
+          () =>
+            document
+              .querySelector('.cloud-wait__card[data-stage="coming"]')
+              ?.textContent?.includes("Downloading “The Lighthouse” from iCloud Drive…"),
+          undefined,
+          10000,
+        );
+        await visible(page, ".cloud-wait__card", { minWidth: 200, minHeight: 100 });
+        await visible(page, ".cloud-wait__bar", { minWidth: 40, minHeight: 2 });
+        // Nothing focuses the card, so what it says is said.
+        await announced(page, "Downloading “The Lighthouse” from iCloud Drive…");
+        await audit(page, "a play coming down from the cloud");
+
+        await page.locator(".cloud-wait").getByRole("button", { name: "Cancel" }).click();
+        await until(
+          page,
+          "the Plays screen again, with the card gone",
+          () =>
+            !document.querySelector(".cloud-wait") &&
+            document.querySelectorAll(".playrow--play").length === 2,
+          undefined,
+          10000,
+        );
+        await absent(page, ".toast--error", "a cancelled open is not an error");
+        // The file comes after all: nothing takes the cancelled read up.
+        await page.evaluate((k) => window.__prosceniumOnlineOnly([k], "coming"), key);
+        await elapse(page, 2500, "the cancelled read ends, and must open nothing");
+        if ((await page.locator(".paneroot").count()) > 0)
+          throw new Error("a cancelled open opened its play once the file came");
+        await absent(page, ".toast--error", "a cancelled open is not an error");
+      },
+    },
+    {
+      // A script the vault gave up on (docs/app/keeping-work/storage-and-file-format.md#STOR-210,
+      // docs/engineering/cross-platform.md#PLAT-84). A Mac's read of a file
+      // still in iCloud waits as long as it may and is then refused: the open
+      // showed a red error that the script "has not finished downloading",
+      // and never tried again. The card says the script is still in the cloud
+      // now, with the way to keep plays on the computer; the binder marks it;
+      // and the open reads again until it is down, and opens it, with
+      // nothing red.
+      name: "a script the vault gave up on opens by itself once it is down, with no error",
+      feature: "storage",
+      async run(page) {
+        const key = "The Weight of Water/The Weight of Water.fountain";
+        await page.evaluate((k) => window.__prosceniumOnlineOnly([k], "unreachable"), key);
+        await recordAnnouncements(page);
+        await page.locator(".playrow__title", { hasText: "The Weight of Water" }).click();
+        await until(
+          page,
+          "the card saying the script is still in iCloud Drive",
+          () =>
+            document
+              .querySelector('.cloud-wait__card[data-stage="stuck"]')
+              ?.textContent?.includes("“The Weight of Water” is still in iCloud Drive."),
+          undefined,
+          10000,
+        );
+        const hint = await page.locator(".cloud-wait__hint").textContent();
+        if (!hint?.includes("Keep Downloaded"))
+          throw new Error(`the card's way to keep plays says ${JSON.stringify(hint)}`);
+        await visible(page, ".cloud-wait__card", { minWidth: 200, minHeight: 100 });
+        await until(page, "the script marked in the binder", () =>
+          document.querySelector(".binder .cloud-mark")?.getAttribute("aria-label") ===
+            "Downloading from iCloud Drive",
+        );
+        await absent(page, ".toast--error", "a script still in the cloud is not an error");
+        await announced(page, "“The Weight of Water” is still in iCloud Drive.");
+        await audit(page, "a script still in the cloud");
+
+        // It comes: the open reads again, and the script is on the page.
+        await page.evaluate((k) => window.__prosceniumOnlineOnly([k], "coming"), key);
+        await until(
+          page,
+          "the script open, with the card and the mark gone",
+          () =>
+            !!document.querySelector(".paneroot .play-page .ProseMirror")?.textContent?.trim() &&
+            !document.querySelector(".cloud-wait") &&
+            !document.querySelector(".binder .cloud-mark"),
+          undefined,
+          20000,
+        );
+        await absent(page, ".toast--error", "a script that came down late is not an error");
+      },
+    },
+    {
+      // A script asked for while another is open: its card stands aside, and
+      // the writer keeps writing in the one they have
+      // (docs/app/keeping-work/storage-and-file-format.md#STOR-210). A held
+      // read, not a file staged in the cloud, so no pass's mark comes and goes
+      // under the audit.
+      name: "a script coming down beside the one open covers nothing, and Cancel keeps the one open",
+      feature: "storage",
+      async run(page) {
+        const first = "The Weight of Water.fountain";
+        const second = "Second Draft.fountain";
+        await page.evaluate(
+          (rel) =>
+            window.__prosceniumExternalChange(
+              rel,
+              "Title: Second Draft\n\nThe harbour, years later.\n",
+            ),
+          second,
+        );
+        await until(page, "the second script in the binder", () =>
+          [...document.querySelectorAll(".binder .binder__label")].some(
+            (l) => l.textContent === "Second Draft",
+          ),
+        );
+        await page.evaluate((rel) => window.__prosceniumGate("read", rel), second);
+        await page.locator(".binder .binder__label", { hasText: "Second Draft" }).first().click();
+        await until(page, "the card beside the script open", () =>
+          document.querySelector(".cloud-wait")?.classList.contains("cloud-wait--aside"),
+        );
+        await visible(page, ".cloud-wait--aside .cloud-wait__card", {
+          minWidth: 200,
+          minHeight: 60,
+        });
+        const covered = await page.evaluate(() =>
+          [...(document.querySelector(".paneroot")?.children ?? [])]
+            .filter((el) => el.inert || el.getAttribute("aria-hidden") === "true")
+            .map((el) => el.className),
+        );
+        if (covered.length)
+          throw new Error(`the card beside a script open covered ${covered.join(", ")}`);
+        await page.locator(".paneroot .play-page .ProseMirror").first().focus();
+        await page.keyboard.press("Meta+ArrowDown");
+        await page.keyboard.type(" Still writing.");
+        await until(
+          page,
+          "the words typed beside the card to reach the script open",
+          async (rel) => ((await window.__prosceniumPeek(rel)) ?? "").includes("Still writing."),
+          first,
+        );
+        // The script asked for is selected at the click; the scenes of the one
+        // open never hang under it while it comes down.
+        const under = await page.evaluate(
+          () => document
+              .querySelector('.binder [role="group"][aria-label^="Scenes in "]')
+              ?.getAttribute("aria-label"),
+        );
+        if (under) throw new Error(`the open script's scenes are listed as ${JSON.stringify(under)}`);
+        await audit(page, "a script coming down beside the one open");
+
+        // Cancel: the card goes, the binder is back on the script open, and the
+        // read, let go, is taken up by nothing.
+        await page.locator(".cloud-wait--aside").getByRole("button", { name: "Cancel" }).click();
+        await until(page, "the card gone", () => !document.querySelector(".cloud-wait"));
+        await until(page, "the binder back on the script open", () =>
+          [...document.querySelectorAll('.binder [role="treeitem"][aria-selected="true"]')].some(
+            (row) => row.querySelector(".binder__label")?.textContent === "The Weight of Water",
+          ),
+        );
+        await page.evaluate(() => window.__prosceniumOpenGates());
+        await elapse(page, 800, "a cancelled open's read, let go, must take nothing up");
+        const text = await page.evaluate(
+          () => document.querySelector(".paneroot .play-page .ProseMirror")?.textContent ?? "",
+        );
+        if (!text.includes("Still writing.") || text.includes("The harbour, years later."))
+          throw new Error("Cancel did not keep the script open in place");
+        await absent(page, ".toast--error", "a cancelled open is not an error");
+      },
+    },
+    {
       name: "a damaged play opens its protected original file",
       feature: "storage",
       async run(page) {
@@ -1443,6 +1867,93 @@ export function smokeChecks({ audit, hold }) {
           key,
           original,
         });
+      },
+    },
+    {
+      // An empty Plays folder offers three ways to begin, and no table
+      // (docs/app/organizing/workspace-model.md#WORK-108). It showed four
+      // column headers over nothing, and the sample play as the one way in.
+      // Start a Blank Play names a play in the table's last row, as New Play
+      // does, and Escape gives the panel back with the keyboard on the button
+      // it left; Import a Draft… opens the import sheet.
+      name: "docs/app/organizing/workspace-model.md#WORK-108 · an empty Plays folder offers three ways to begin, and no empty table",
+      feature: "app",
+      async run(page) {
+        const choose = async (path) => {
+          await page.evaluate((p) => window.__prosceniumNextPick(p), path);
+          await page.keyboard.press("Meta+Comma");
+          await page.waitForSelector(".prefs", { timeout: 5000 });
+          await page.locator('.prefs__nav [role="tab"]', { hasText: "General" }).click();
+          await page.getByRole("button", { name: /^Change…$/ }).click();
+        };
+        const ways = () =>
+          page.evaluate(() =>
+            [...document.querySelectorAll(".vault-screen__firstrun .vault-start__way .btn")].map(
+              (b) => b.textContent.trim(),
+            ),
+          );
+
+        // A folder with files and no plays in it.
+        await choose("/dev/outside");
+        await until(
+          page,
+          "the Plays screen for “outside”",
+          () => document.querySelector(".vault-screen__vault")?.textContent === "outside",
+        );
+        await page.waitForSelector(".vault-screen__firstrun", { timeout: 10000 });
+        await visible(page, ".vault-screen__firstrun", { minWidth: 300, minHeight: 100 });
+        await absent(page, ".vault-list", "an empty Plays folder still shows the plays table");
+        const title = await page.locator(".vault-start__title").innerText();
+        if (title !== "Three ways to begin") throw new Error(`the panel's heading is "${title}"`);
+        const offered = await ways();
+        if (offered.join("|") !== "Start a Blank Play|Import a Draft…|Open the Sample Play")
+          throw new Error(`an empty Plays folder offers ${offered.join(", ")}`);
+        if ((await page.locator(".vault-start__note").count()) !== 3)
+          throw new Error("a way in has no line saying what it does");
+        const primary = await page
+          .locator(".vault-screen__firstrun .btn--primary")
+          .allInnerTexts();
+        if (primary.join("|") !== "Start a Blank Play")
+          throw new Error(`the panel's primary button is ${primary.join(", ") || "none"}`);
+        await audit(page, "plays screen · an empty Plays folder");
+
+        // Start a Blank Play: the naming row, in a table that holds it alone.
+        await page.getByRole("button", { name: "Start a Blank Play", exact: true }).click();
+        await page.waitForSelector(".playrow--naming input", { timeout: 5000 });
+        await visible(page, ".playrow--naming", { minWidth: 200, minHeight: 20 });
+        const held = await page.evaluate(
+          () => document.activeElement?.getAttribute("aria-label") ?? null,
+        );
+        if (held !== "Title of the new play")
+          throw new Error(`Start a Blank Play put the keyboard on ${held ?? "nothing"}`);
+        await absent(page, ".vault-screen__firstrun", "the ways in stayed beside the naming row");
+        // Escape: no play, the panel back, the keyboard on the button it left.
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".playrow--naming", { state: "detached", timeout: 5000 });
+        await page.waitForSelector(".vault-screen__firstrun", { timeout: 5000 });
+        await absent(page, ".vault-list", "giving up the new play left an empty table");
+        const back = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? null);
+        if (back !== "Start a Blank Play")
+          throw new Error(`after Escape the keyboard is on ${back ?? "nothing"}`);
+
+        // Import a Draft…: the import sheet, and the panel still there after.
+        await page.getByRole("button", { name: "Import a Draft…", exact: true }).last().click();
+        await page.waitForSelector(".sheet", { timeout: 5000 });
+        const sheet = await page.locator(".sheet__title").first().innerText();
+        if (!/^Import a Draft/.test(sheet))
+          throw new Error(`Import a Draft… opened "${sheet}"`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await visible(page, ".vault-screen__firstrun", { minWidth: 300, minHeight: 100 });
+
+        // Back to the sample Plays folder, as it was found.
+        await choose("/dev/sample-vault");
+        await until(
+          page,
+          "the sample Plays folder again",
+          () => document.querySelectorAll(".playrow--play").length === 2,
+        );
+        await absent(page, ".vault-screen__firstrun", "a Plays folder with plays offers the ways in");
       },
     },
     {
@@ -1593,6 +2104,343 @@ export function smokeChecks({ audit, hold }) {
         if (await page.evaluate((f) => window.__prosceniumPeek(f), `${title}/${title}.proscenium`))
           throw new Error("the play's file is still in the Plays folder");
         await dismissToasts(page);
+      },
+    },
+    {
+      // A play's status is a menu on its row, in the app's casing, and its
+      // list is one press away (docs/app/organizing/workspace-model.md#WORK-105).
+      // The sample plays' files say "drafting", from before the shipped words
+      // were capitalized: the rows say Drafting, and nothing is written until
+      // another status is picked. Each pop-up is the column's width. The menu
+      // ends in Edit Statuses…, which opens Settings with the list in view
+      // and the keyboard in it, and closing Settings goes back to the row.
+      // Search plays finds a play by its status. The words were lowercase
+      // under a Title Case No Status, each box as wide as its word, and
+      // nothing here said the list could be changed.
+      name: "docs/app/organizing/workspace-model.md#WORK-105 · a play's status is a menu on its row in the list's spelling, and Edit Statuses… opens the list",
+      feature: "app",
+      async run(page) {
+        const key = "The Lighthouse/The Lighthouse.proscenium";
+        const stored = async () =>
+          JSON.parse(await page.evaluate((k) => window.__prosceniumPeekKey(k), key)).status;
+        const control = (title) =>
+          page.getByRole("button", { name: new RegExp(`^Status for ${title}(?! \\d)`) });
+        const says = (title) => control(title).getAttribute("aria-label");
+        const pick = async (title, label) => {
+          await control(title).click();
+          await page.waitForSelector(".menu", { timeout: 5000 });
+          await page.locator(".menu .menu__item", { hasText: new RegExp(`^${label}$`) }).click();
+          await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        };
+        await until(
+          page,
+          "the sample plays' rows",
+          () => document.querySelectorAll(".playrow--play").length >= 2,
+        );
+        if ((await stored()) !== "drafting")
+          throw new Error(`the sample play's file says ${JSON.stringify(await stored())}`);
+
+        // A word that differs from the list's only in case is shown as listed.
+        for (const title of ["The Lighthouse", "The Weight of Water"]) {
+          const label = await says(title);
+          if (label !== `Status for ${title}: Drafting`)
+            throw new Error(`the status control says "${label}"`);
+        }
+        await visible(page, ".playrow__status .popupbtn", { minWidth: 80, minHeight: 16 });
+        // Every pop-up the column's width: their marks stand in one line.
+        const edges = await page.evaluate(() =>
+          [...document.querySelectorAll(".playrow--play .playrow__status")].map((cell) => {
+            const c = cell.getBoundingClientRect();
+            const b = cell.querySelector(".popupbtn").getBoundingClientRect();
+            return { cell: Math.round(c.width), button: Math.round(b.width), right: b.right };
+          }),
+        );
+        if (edges.some((e) => Math.abs(e.cell - e.button) > 1))
+          throw new Error(`a status control is not its column's width: ${JSON.stringify(edges)}`);
+        if (edges.some((e) => Math.abs(e.right - edges[0].right) > 1))
+          throw new Error(`the status controls' marks do not line up: ${JSON.stringify(edges)}`);
+
+        // The menu: No Status, the shipped list in Title Case, then Edit Statuses….
+        await control("The Lighthouse").click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        const offered = (await page.locator(".menu .menu__item").allInnerTexts()).map((t) =>
+          t.trim(),
+        );
+        const expected = [
+          "No Status",
+          "Idea",
+          "Outlining",
+          "Drafting",
+          "Revising",
+          "Workshop",
+          "Submitted",
+          "Produced",
+          "Shelved",
+          "Edit Statuses…",
+        ];
+        if (offered.join("|") !== expected.join("|"))
+          throw new Error(`the status menu offers ${offered.join(", ")}`);
+        const checked = await page
+          .locator('.menu [role="menuitemradio"][aria-checked="true"]')
+          .allInnerTexts();
+        if (checked.map((t) => t.trim()).join("|") !== "Drafting")
+          throw new Error(`the status menu checks ${checked.join(", ") || "nothing"}`);
+        await audit(page, "plays screen · a play's status menu");
+        // The checked status again writes nothing.
+        await page.locator(".menu .menu__item", { hasText: /^Drafting$/ }).click();
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        await elapse(page, 400, "picking the checked status must write nothing");
+        if ((await stored()) !== "drafting")
+          throw new Error(`picking the checked status wrote ${JSON.stringify(await stored())}`);
+
+        // Another status is written as the list spells it.
+        await pick("The Lighthouse", "Submitted");
+        await until(page, "Submitted in the play file", async () =>
+          JSON.parse(
+            (await window.__prosceniumPeekKey("The Lighthouse/The Lighthouse.proscenium")) ?? "{}",
+          ).status === "Submitted",
+        );
+        if ((await says("The Lighthouse")) !== "Status for The Lighthouse: Submitted")
+          throw new Error(`after a pick the control says "${await says("The Lighthouse")}"`);
+
+        // Search plays finds a play by its status.
+        const search = page.getByRole("textbox", { name: "Search plays" });
+        await search.fill("submitted");
+        await until(page, "one play found by its status", () => {
+          const titles = [...document.querySelectorAll(".playrow--play .playrow__title")].map(
+            (b) => b.textContent,
+          );
+          return titles.length === 1 && titles[0] === "The Lighthouse";
+        });
+        await until(
+          page,
+          "the one match said",
+          () =>
+            document.querySelector('[data-announcer="polite"]')?.textContent ===
+            "1 play matches your search.",
+        );
+        await search.fill("");
+        await until(
+          page,
+          "every play back",
+          () => document.querySelectorAll(".playrow--play").length >= 2,
+        );
+
+        // No Status, in the quieter ink, and the play file holds none. A
+        // look at the Plays folder made while the pick is being written (the
+        // writer back at the window, or a watcher hearing the last write)
+        // reads the file before it, and the row keeps the pick: a PC's watcher
+        // once put Submitted back here while No Status was being written.
+        await page.evaluate((k) => window.__prosceniumGate("write", k), key);
+        await pick("The Lighthouse", "No Status");
+        await until(
+          page,
+          "the pick's write held",
+          async () => (await window.__prosceniumHeld("write")) > 0,
+        );
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await elapse(
+          page,
+          1000,
+          "the look a return to the window begins 400 ms on reads the file before the held write",
+        );
+        const during = await says("The Lighthouse");
+        await page.evaluate(() => window.__prosceniumOpenGates());
+        if (during !== "Status for The Lighthouse: No Status")
+          throw new Error(`a look while No Status was being written put back "${during}"`);
+        await until(page, "no status in the play file", async () => {
+          const raw = await window.__prosceniumPeekKey("The Lighthouse/The Lighthouse.proscenium");
+          return !!raw && !("status" in JSON.parse(raw));
+        });
+        // And it stays: the look after the write shows it, and no older look
+        // answering later puts the status before back.
+        await elapse(page, 800, "the looks the write and the return began have answered");
+        const after = await says("The Lighthouse");
+        if (after !== "Status for The Lighthouse: No Status")
+          throw new Error(`after No Status was written the control says "${after}"`);
+        const inks = await page.evaluate(() => {
+          const row = [...document.querySelectorAll(".playrow--play")].find(
+            (r) => r.querySelector(".playrow__title")?.textContent === "The Lighthouse",
+          );
+          const other = [...document.querySelectorAll(".playrow--play")].find(
+            (r) => r.querySelector(".playrow__title")?.textContent === "The Weight of Water",
+          );
+          const ink = (r) => getComputedStyle(r.querySelector(".popupbtn__label")).color;
+          return {
+            none: ink(row),
+            set: ink(other),
+            text: row.querySelector(".popupbtn__label").textContent,
+            forced: matchMedia("(forced-colors: active)").matches,
+          };
+        });
+        if (inks.text !== "No Status") throw new Error(`a play with no status says "${inks.text}"`);
+        // Forced colours (a high contrast theme) give every label the
+        // system's text colour, and have no quieter one: there its words say
+        // it, and No Status is as legible as any status, never a faded ink.
+        if (inks.forced) {
+          if (inks.none !== inks.set)
+            throw new Error(
+              `under forced colours No Status is drawn in ${inks.none}, a status in ${inks.set}`,
+            );
+        } else if (inks.none === inks.set)
+          throw new Error("No Status is drawn in the same ink as a status the play has");
+
+        // Edit Statuses…, from the keyboard: Settings › General, its statuses
+        // in view, the keyboard in the first.
+        await control("The Lighthouse").focus();
+        await page.keyboard.press("ArrowDown");
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        await page.keyboard.press("End");
+        await page.keyboard.press("Enter");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        const chosen = await page.locator('.prefs__nav [aria-selected="true"]').innerText();
+        if (chosen !== "General") throw new Error(`Edit Statuses… opened Settings on ${chosen}`);
+        const there = await until(page, "the keyboard in the status list", () => {
+          const a = document.activeElement;
+          return a?.closest(".statuslist__row") ? a.closest(".statuslist__row").dataset.status : null;
+        });
+        if (there !== "Idea") throw new Error(`Edit Statuses… put the keyboard on ${there}`);
+        const inView = await page.evaluate(() => {
+          const panel = document.querySelector(".prefs__panel").getBoundingClientRect();
+          const list = document.querySelector(".statuslist").getBoundingClientRect();
+          return list.top >= panel.top - 1 && list.top < panel.bottom - 40;
+        });
+        if (!inView) throw new Error("Edit Statuses… left the status list out of view");
+        await visible(page, ".statuslist__row", { minWidth: 100, minHeight: 16 });
+        await page.locator(".sheet").getByRole("button", { name: "Close", exact: true }).click();
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        const back = await page.evaluate(
+          () => document.activeElement?.getAttribute("aria-label") ?? null,
+        );
+        if (!back?.startsWith("Status for The Lighthouse"))
+          throw new Error(`closing Settings left the keyboard on ${back ?? "nothing"}`);
+
+        // Put the sample play back as it was found, but spelled as listed.
+        await pick("The Lighthouse", "Drafting");
+        await until(page, "Drafting in the play file", async () =>
+          JSON.parse(
+            (await window.__prosceniumPeekKey("The Lighthouse/The Lighthouse.proscenium")) ?? "{}",
+          ).status === "Drafting",
+        );
+      },
+    },
+    {
+      // A logline reads as a line and is edited where it stands
+      // (docs/app/organizing/workspace-model.md#WORK-106). A long one ends in
+      // an ellipsis, not part-way through a word; the pointer over it draws
+      // the field, the keyboard in it the field and the focus ring, which it
+      // never had; ⏎ keeps what was typed and Escape puts it back.
+      name: "docs/app/organizing/workspace-model.md#WORK-106 · a long logline ends in an ellipsis, and its field shows when touched",
+      feature: "app",
+      async run(page) {
+        const key = "The Lighthouse/The Lighthouse.proscenium";
+        const field = page.getByRole("textbox", { name: "Logline for The Lighthouse" });
+        const saved = async () =>
+          JSON.parse(await page.evaluate((k) => window.__prosceniumPeekKey(k), key)).logline ?? "";
+        const look = () =>
+          page.evaluate(() => {
+            const el = document.querySelector('input[aria-label="Logline for The Lighthouse"]');
+            const s = getComputedStyle(el);
+            return {
+              overflow: s.textOverflow,
+              over: el.scrollWidth > el.clientWidth + 1,
+              fill: s.backgroundColor,
+              ring: s.boxShadow,
+              edge:
+                s.outlineStyle === "none"
+                  ? "none"
+                  : `${s.outlineWidth} ${s.outlineStyle} ${s.outlineColor}`,
+              focused: document.activeElement === el,
+              hovered: el.matches(":hover"),
+              forced: matchMedia("(forced-colors: active)").matches,
+            };
+          });
+        const clear = (c) => c === "transparent" || /rgba\(.*,\s*0\)$/.test(c);
+        // Forced colours (a high contrast theme) lay every field on the
+        // page's own colour and drop every ring: there the field is its edge,
+        // an outline in the system's colours.
+        const drawn = (l) => (l.forced ? l.edge !== "none" : !clear(l.fill));
+        const long =
+          "A keeper, a storm and a ship that will not answer the light, told over one night from the lamp room down to the rocks below, where the keeper's daughter waits";
+        await field.click();
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.type(long);
+        await page.keyboard.press("Enter");
+        await until(page, "the logline in the play file", async () => {
+          const raw = await window.__prosceniumPeekKey("The Lighthouse/The Lighthouse.proscenium");
+          return !!raw && JSON.parse(raw).logline?.startsWith("A keeper, a storm");
+        });
+        if ((await saved()) !== long) throw new Error(`⏎ kept "${await saved()}"`);
+
+        // At rest, away from the pointer: a line that ends in an ellipsis.
+        // The pointer is pressed on the screen's summary line, which has no
+        // hover of its own. In the real Mac app hover follows the last press
+        // and the Mac's own pointer, never a move a check makes (runAxe says
+        // the same), so a move alone left the logline in the hover of the
+        // click that edited it; a press moves it in every engine.
+        const summary = page.locator(".vault-screen__sub");
+        await summary.click();
+        await elapse(page, 200, "the pointer away from the row");
+        const rest = await look();
+        if (rest.focused) throw new Error("⏎ left the keyboard in the logline");
+        if (rest.hovered) throw new Error("a press on the summary left the logline in its hover");
+        if (rest.overflow !== "ellipsis" || !rest.over)
+          throw new Error(`a long logline at rest: ${JSON.stringify(rest)}`);
+        if (!clear(rest.fill) || rest.edge !== "none")
+          throw new Error(`a logline at rest is drawn as a field: ${JSON.stringify(rest)}`);
+
+        // The pointer over it draws the field: where a check moves the
+        // pointer, which is everywhere but the real Mac app, whose hover is
+        // the Mac's own pointer's. There Playwright's WebKit holds it.
+        const macApp = !onPC() && (await page.evaluate(() => !!window.__TAURI_INTERNALS__));
+        if (!macApp) {
+          const box = await field.boundingBox();
+          await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2);
+          const over = await until(page, "the field under the pointer", async () => {
+            const el = document.querySelector('input[aria-label="Logline for The Lighthouse"]');
+            const s = getComputedStyle(el);
+            if (matchMedia("(forced-colors: active)").matches)
+              return s.outlineStyle !== "none" ? s.outlineColor : null;
+            const fill = s.backgroundColor;
+            return fill !== "transparent" && !/rgba\(.*,\s*0\)$/.test(fill) ? fill : null;
+          });
+          if (!over)
+            throw new Error(
+              `the pointer over a logline does not draw its field: ${JSON.stringify(await look())}`,
+            );
+          const away = await summary.boundingBox();
+          await page.mouse.move(away.x + away.width / 2, away.y + away.height / 2);
+        }
+
+        // The keyboard in it: the field and the focus ring.
+        await page.getByRole("button", { name: "The Lighthouse", exact: true }).focus();
+        await page.keyboard.press("Tab");
+        const focus = await look();
+        if (!focus.focused) throw new Error("Tab from the title did not reach the logline");
+        if (!drawn(focus) || (!focus.forced && (!focus.ring || focus.ring === "none")))
+          throw new Error(`the keyboard in a logline draws no field or ring: ${JSON.stringify(focus)}`);
+        await audit(page, "plays screen · a logline being edited");
+
+        // Escape puts it back; nothing is written.
+        await page.keyboard.type(" and more");
+        await page.keyboard.press("Escape");
+        if ((await field.inputValue()) !== long)
+          throw new Error(`Escape left "${await field.inputValue()}"`);
+        await page.keyboard.press("Tab");
+        await elapse(page, 300, "leaving after Escape must write nothing new");
+        if ((await saved()) !== long) throw new Error(`Escape still wrote "${await saved()}"`);
+        if (!(await page.locator(".vault-list").count()))
+          throw new Error("editing a logline left the Plays screen");
+
+        // Put it back as it was found: none.
+        await field.click();
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.press("Backspace");
+        await page.keyboard.press("Enter");
+        await until(page, "no logline in the play file", async () => {
+          const raw = await window.__prosceniumPeekKey("The Lighthouse/The Lighthouse.proscenium");
+          return !!raw && !JSON.parse(raw).logline;
+        });
       },
     },
     {
@@ -1813,13 +2661,20 @@ export function smokeChecks({ audit, hold }) {
           () => document.querySelector(".doctitle__label")?.textContent === "Lamplight, by rain",
         );
 
-        // Another Kind of File: Fountain goes straight to its export.
+        // Another Kind of File: the export screen, on the kind chosen
+        // (docs/app/formatting/formats-and-layout.md#FMT-221).
         const before = (await page.evaluate(() => window.__prosceniumExported())).length;
         await open();
         await page.locator(".saveas__choice", { hasText: "Another Kind of File" }).click();
         await page.locator(".saveas__detail .popupbtn").click();
         await page.locator(".menu .menu__item", { hasText: /^Fountain$/ }).click();
         await page.getByRole("button", { name: "Continue…", exact: true }).click();
+        await until(
+          page,
+          "the export screen on a .fountain",
+          () => document.querySelector(".sheet__title")?.textContent === "Export .fountain",
+        );
+        await page.getByRole("button", { name: "Export .fountain…", exact: true }).click();
         const file = await until(
           page,
           "the Fountain export",
@@ -1831,9 +2686,9 @@ export function smokeChecks({ audit, hold }) {
           throw new Error(`Save As exported "${file.name}"`);
         await dismissToasts(page);
 
-        // Versions… in its foot: Changes, on the writer's own versions.
+        // Version History… in its foot: Changes, on the writer's own versions.
         await open();
-        await page.locator(".sheet__foot").getByRole("button", { name: "Versions…", exact: true }).click();
+        await page.locator(".sheet__foot").getByRole("button", { name: "Version History…", exact: true }).click();
         await page.waitForSelector(".sheet .saveas", { state: "detached", timeout: 5000 });
         const tab = await until(
           page,
@@ -1842,7 +2697,8 @@ export function smokeChecks({ audit, hold }) {
             document.querySelector('.changes__bar [role="tab"][aria-selected="true"]')?.textContent ??
             null,
         );
-        if (tab.trim() !== "Mine") throw new Error(`Versions… opened Changes on "${tab}"`);
+        if (tab.trim() !== said("On This Mac", "On This PC"))
+          throw new Error(`Version History… opened Changes on "${tab}"`);
       },
     },
     {
@@ -2004,9 +2860,19 @@ export function smokeChecks({ audit, hold }) {
       name: "docs/app/keeping-work/storage-and-file-format.md#STOR-199 · Export Play gives the whole play as one .zip, which adds back as a play of its own",
       feature: "app",
       async run(page) {
-        // From inside Harbour Lights: the document menu's Export Play….
+        // From inside Harbour Lights: the document menu's Export Play…, which
+        // opens the export screen on the play's .zip
+        // (docs/app/formatting/formats-and-layout.md#FMT-221).
         const before = (await page.evaluate(() => window.__prosceniumExported())).length;
         await openFromDocumentMenu(page, /^Export Play…/);
+        await until(
+          page,
+          "the export screen on the play's .zip",
+          () =>
+            document.querySelector(".sheet__title")?.textContent === "Export Play" &&
+            !!document.querySelector(".exportpanel__playnote")?.textContent?.includes("Harbour Lights.zip"),
+        );
+        await page.getByRole("button", { name: "Export Play…", exact: true }).click();
         const file = await until(
           page,
           "the play's .zip",
@@ -2083,7 +2949,7 @@ export function smokeChecks({ audit, hold }) {
           ["View › Focus", "Control+Meta+KeyF", true],
           ["Play › Next Scene", "Meta+Alt+ArrowDown"],
           ["Play › Previous Scene", "Meta+Alt+ArrowUp"],
-          ["Play › Find…", "Meta+KeyF"],
+          ["Edit › Find › Find…", "Meta+KeyF"],
         ];
         const where = () =>
           page.evaluate(() => {
@@ -2387,6 +3253,68 @@ export function smokeChecks({ audit, hold }) {
         }
         await page.keyboard.press("Escape");
         await page.waitForSelector(".import-desk", { state: "detached" });
+      },
+    },
+    {
+      // docs/app/importing/document-import.md#IMPT-107: a draft's opening
+      // pages are read as the play's title page and Characters page, not as
+      // its first lines; each line is the writer's to move into the script
+      // and back, and Keep as Stage Directions reads no opening pages.
+      name: "document import · a draft's title page and Characters page are the play's",
+      feature: "import",
+      async run(page) {
+        await page.getByRole("button", { name: "Import a Draft…", exact: true }).click();
+        await page.waitForSelector(".import-desk__choose");
+        const sample = WORD_SAMPLES.find((s) => s.file === "Parking Validation.docx");
+        await page.evaluate(
+          ({ name, base64 }) => {
+            const input = document.querySelector('.import-desk input[type="file"]');
+            const transfer = new DataTransfer();
+            transfer.items.add(
+              new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], name),
+            );
+            input.files = transfer.files;
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+          },
+          { name: sample.file, base64: toBase64(sample.build().bytes) },
+        );
+        await page.waitForSelector(".import-desk__review", { timeout: 10000 });
+        if ((await page.locator("#import-play-title").inputValue()) !== "Parking Validation")
+          throw new Error("the play is not named for its title page");
+        const line = (n, element, words) =>
+          page.getByRole("button", { name: new RegExp(`^Paragraph ${n}, ${element}: ${words}`) });
+        for (const [n, element, words] of [
+          [1, "Title, inferred or unrecognized", "PARKING VALIDATION"],
+          [3, "Title Page Text, inferred or unrecognized", "by Ash Penhallow"],
+          [7, "Characters Page, inferred or unrecognized", "WENDELL: fifties"],
+          [14, "Character, inferred or unrecognized", "WENDELL$"],
+        ])
+          if (!(await line(n, element, words).count()))
+            throw new Error(`paragraph ${n} is not read as ${element}`);
+        // A Characters page line into the script, and back.
+        await line(7, "Characters Page, inferred or unrecognized", "WENDELL").click();
+        await page.getByRole("button", { name: "Element: Characters Page", exact: true }).click();
+        await page.getByRole("menuitemradio", { name: "Stage Direction", exact: true }).click();
+        if (!(await line(7, "Stage Direction", "WENDELL: fifties").count()))
+          throw new Error("a Characters page line did not move into the script");
+        await page.getByRole("button", { name: "Element: Stage Direction", exact: true }).click();
+        await page.getByRole("menuitemradio", { name: "Characters Page", exact: true }).click();
+        if (!(await line(7, "Characters Page", "WENDELL: fifties").count()))
+          throw new Error("a line did not move back to the Characters page");
+        // Keep as Stage Directions guesses nothing: no title page, and the
+        // writer's own choice stands.
+        await page
+          .getByRole("button", { name: "Unstyled text: Recognize Script Elements", exact: true })
+          .click();
+        await page.getByRole("menuitemradio", { name: "Keep as Stage Directions", exact: true }).click();
+        if (!(await line(1, "Stage Direction, inferred or unrecognized", "PARKING").count()))
+          throw new Error("Keep as Stage Directions still read a title page");
+        if (!(await line(7, "Characters Page", "WENDELL: fifties").count()))
+          throw new Error("Keep as Stage Directions dropped the writer's choice");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".import-desk", { state: "detached" });
+        if ((await page.locator(".playrow--play").count()) !== 2)
+          throw new Error("a cancelled import created a play");
       },
     },
     {
@@ -2763,6 +3691,264 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // docs/app/organizing/workspace-model.md#WORK-98: the script keeps the
+      // writer's place while the panes change around it. A Split, a note
+      // opened in a new pane, a pane closed, the script's pane hidden for room
+      // and given back, and a note in the script's own pane each drew the
+      // script's pane anew, and a new pane opened at the title page. In the
+      // writer's format, far into a long script, with the caret's line off
+      // screen above the place being read: the top, the caret's line and the
+      // place are three different places, and each trip comes back to the
+      // place, the caret where it was. In page view, then in draft. Ends as it
+      // began: the script as it was, in its own format, in one pane.
+      name: "panes · the script keeps the writer's place while the panes change around it",
+      feature: "app",
+      async run(page) {
+        const FORMAT = "Dramatists Guild — Modern";
+        const count = (n, what) =>
+          until(page, what, (n) => document.querySelectorAll(".pane").length === n, n);
+        const room = (flex) =>
+          page.evaluate((flex) => {
+            document.querySelector(".paneroot").style.flex = flex;
+          }, flex);
+        const row = (name) =>
+          page.locator(".binder .binder__label", { hasText: new RegExp(`^${name}$`) }).first();
+        const pageView = (on) => setPageView(page, on);
+        const placeDeep = () => placeDeepIn(page, 0.6);
+        const kept = async (trip, place) => {
+          await page.waitForSelector(".play-page", { timeout: 10000 });
+          await drawn(page);
+          const now = await page.evaluate(scriptInView);
+          if (
+            !now ||
+            Math.abs(now.top - place.top) > 2 ||
+            now.first !== place.first ||
+            now.caret !== place.caret
+          )
+            throw new Error(
+              `after ${trip}, the script showed ${JSON.stringify(now)}, not the place it was left at, ${JSON.stringify(place)}`,
+            );
+        };
+
+        await count(1, "the play in one pane");
+        await page.waitForSelector(".play-page.is-paginated", { timeout: 10000 });
+        await openFromDocumentMenu(page, FORMAT);
+        await laidOutIn(page, FORMAT);
+        const before = await lengthenScript(page);
+        try {
+          await laidOutIn(page, FORMAT);
+          let place = await placeDeep();
+
+          await page.locator('button[aria-label="Split side by side"]').click();
+          await count(2, "Split to make a second pane");
+          await kept("Split", place);
+
+          await page.locator(".pane:not(:has(.play-page)) .pane__tabclose").first().click();
+          await count(1, "the pane Split made to close");
+          await kept("the pane Split made, closed", place);
+
+          // A row's menu by its key, ⇧F10
+          // (docs/app/preferences-and-help/accessibility.md#A11Y-8): the Mac
+          // app's own driver presses the left button only.
+          await page
+            .locator('.binder [role="treeitem"]')
+            .filter({ has: page.locator(".binder__label", { hasText: /^Structure$/ }) })
+            .first()
+            .focus();
+          await page.keyboard.press("Shift+F10");
+          await page.waitForSelector(".menu", { timeout: 5000 });
+          await page.getByRole("menuitem", { name: "Open in New Pane" }).click();
+          await count(2, "the note to open in a new pane");
+          await page.waitForSelector(".material", { timeout: 10000 });
+          await kept("a note opened in a new pane", place);
+
+          // The focused pane is never the one left out, so the note's is focused.
+          await page.locator(".pane:not(:has(.play-page)) .pane__tabbtn").first().click();
+          try {
+            await room("0 0 300px");
+            await count(1, "the script's pane to be left out for room");
+            await absent(page, ".pane .play-page", "the script's pane is the one left out");
+          } finally {
+            await room("");
+          }
+          await count(2, "the script's pane back when there is room");
+          await kept("the script's pane hidden for room and given back", place);
+
+          await page.locator(".pane:not(:has(.play-page)) .pane__tabclose").first().click();
+          await count(1, "the note's pane to close");
+          await kept("the note's pane closed", place);
+
+          await row("Structure").click();
+          await page.waitForSelector(".pane .material", { timeout: 10000 });
+          await row("The Weight of Water").click();
+          await kept("a note in the script's pane, and the binder's script again", place);
+
+          await pageView(false);
+          place = await placeDeep();
+          await page.locator('button[aria-label="Split side by side"]').click();
+          await count(2, "Split to make a second pane in draft");
+          await kept("Split, in draft", place);
+          await page.locator(".pane:not(:has(.play-page)) .pane__tabclose").first().click();
+          await count(1, "the pane Split made in draft to close");
+          await kept("the pane Split made in draft, closed", place);
+        } finally {
+          await room("");
+          if (!(await page.locator(".play-page.is-paginated").count())) await pageView(true);
+          if ((await page.locator(".pane").count()) > 1)
+            await page.locator(".pane:not(:has(.play-page)) .pane__tabclose").first().click();
+          await shortenScript(page, before.size);
+          await openFromDocumentMenu(page, "Proscenium House");
+          await laidOutIn(page, "Proscenium House");
+        }
+        const after = await page.evaluate(() =>
+          JSON.stringify(document.querySelector(".play-page .ProseMirror").editor.state.doc.toJSON()),
+        );
+        if (after !== before.json) throw new Error("the script is not as it was before the check");
+      },
+    },
+    {
+      // A second script of the play and back
+      // (docs/app/organizing/workspace-model.md#WORK-99): each comes back where
+      // the writer left it, its view as well as its caret, and one never opened
+      // comes up at its top, not at the offset the other was left at. The
+      // second is made as a writer makes a second draft, by Save As, and goes
+      // to the Trash after.
+      name: "scripts · each script of a play keeps the writer's place across a trip to another",
+      feature: "app",
+      async run(page) {
+        const FORMAT = "Dramatists Guild — Modern";
+        const FIRST = "The Weight of Water";
+        const SECOND = "The Weight of Water, again";
+        const row = (name) =>
+          page.locator(".binder .binder__label", { hasText: new RegExp(`^${name}$`) }).first();
+        const front = () =>
+          page.evaluate(() => document.querySelector(".doctitle__label")?.textContent ?? "");
+        const go = async (title) => {
+          await row(title).click();
+          await until(
+            page,
+            `“${title}” in front`,
+            (title) => document.querySelector(".doctitle__label")?.textContent === title,
+            title,
+          );
+        };
+        const same = (now, place) =>
+          !!now &&
+          Math.abs(now.top - place.top) <= 2 &&
+          now.first === place.first &&
+          now.caret === place.caret;
+        // The open puts the place back once at once and again when the pages
+        // are laid out, so the place is waited for, then held.
+        const kept = async (trip, place) => {
+          const deadline = Date.now() + 5000 * TIME_SCALE;
+          let now = await page.evaluate(scriptInView);
+          while (!same(now, place) && Date.now() < deadline) {
+            await page.waitForTimeout(POLL_MS);
+            now = await page.evaluate(scriptInView);
+          }
+          if (same(now, place))
+            await elapse(page, 400, "a place found must hold: a late pass of the open must not move it");
+          now = await page.evaluate(scriptInView);
+          if (!same(now, place))
+            throw new Error(
+              `after ${trip}, the script showed ${JSON.stringify(now)}, not the place it was left at, ${JSON.stringify(place)}`,
+            );
+        };
+
+        await page.waitForSelector(".play-page.is-paginated", { timeout: 10000 });
+        await openFromDocumentMenu(page, FORMAT);
+        await laidOutIn(page, FORMAT);
+        const before = await lengthenScript(page);
+        let made = false;
+        try {
+          await laidOutIn(page, FORMAT);
+          // The first script read deep into, by its scroll alone: a press in
+          // the script a moment before a sheet gives it the keyboard back is
+          // a case of its own (docs/app/writing/editor-ux.md#EDIT-211).
+          await page.evaluate(() => {
+            const pane = document.querySelector(".play-page").closest(".pane__body");
+            pane.scrollTop = Math.round(pane.scrollHeight * 0.6);
+          });
+          await drawn(page);
+          const opened = await page.evaluate(scriptInView);
+          if (!opened || opened.top < 3 * 700)
+            throw new Error(`the script could not be read deep into (${JSON.stringify(opened)})`);
+          await page.evaluate(() => window.__prosceniumMenu("save-as"));
+          await page.waitForSelector(".sheet .saveas", { timeout: 5000 });
+          await page.locator(".saveas__choice", { hasText: "Another Script" }).click();
+          await page.locator(".saveas__field").fill(SECOND);
+          await page.getByRole("button", { name: "Duplicate Script", exact: true }).click();
+          await page.waitForSelector(".sheet .saveas", { state: "detached", timeout: 10000 });
+          made = true;
+          await until(
+            page,
+            "the copy in front",
+            (title) => document.querySelector(".doctitle__label")?.textContent === title,
+            SECOND,
+          );
+          await laidOutIn(page, FORMAT);
+          // Never opened before: at its top, not where the first was left.
+          await until(page, "the copy, never opened before, at its top", () => {
+            const pane = document.querySelector(".play-page")?.closest(".pane__body");
+            return pane?.scrollTop === 0;
+          });
+          const copied = await page.evaluate(scriptInView);
+
+          // Each comes back to its place before the writer moves in it: a
+          // place read while the pages are still being laid out is not one.
+          await go(FIRST);
+          await kept(`“${SECOND}” made by Save As, and “${FIRST}” again`, opened);
+          const first = await placeDeepIn(page, 0.75);
+          await go(SECOND);
+          await kept(`a trip to “${FIRST}” and back, at the copy's top`, copied);
+          const second = await placeDeepIn(page, 0.3);
+          if (second.first === first.first) throw new Error("the two scripts' places are not apart");
+
+          await go(FIRST);
+          await kept(`a trip to “${SECOND}” and back`, first);
+          await go(SECOND);
+          await kept(`a trip to “${FIRST}” and back`, second);
+          await go(FIRST);
+          await kept(`a second trip to “${SECOND}” and back`, first);
+
+          await setPageView(page, false);
+          const draft = await placeDeepIn(page, 0.6);
+          await go(SECOND);
+          await go(FIRST);
+          await kept(`a trip to “${SECOND}” and back, in draft`, draft);
+        } finally {
+          if (!(await page.locator(".play-page.is-paginated").count())) await setPageView(page, true);
+          if (made) {
+            if ((await front()) !== FIRST) await go(FIRST);
+            // The copy to the Trash by its row's key, as the binder's keyboard does.
+            await page
+              .locator('.binder [role="treeitem"]')
+              .filter({ has: page.locator(".binder__label", { hasText: new RegExp(`^${SECOND}$`) }) })
+              .first()
+              .focus();
+            await page.keyboard.press("Delete");
+            await until(
+              page,
+              "the copy gone from the binder",
+              (title) =>
+                ![...document.querySelectorAll(".binder .binder__label")].some(
+                  (l) => l.textContent === title,
+                ),
+              SECOND,
+            );
+            await dismissToasts(page);
+          }
+          await shortenScript(page, before.size);
+          await openFromDocumentMenu(page, "Proscenium House");
+          await laidOutIn(page, "Proscenium House");
+        }
+        const after = await page.evaluate(() =>
+          JSON.stringify(document.querySelector(".play-page .ProseMirror").editor.state.doc.toJSON()),
+        );
+        if (after !== before.json) throw new Error("the script is not as it was before the check");
+      },
+    },
+    {
       // One click on a page before the script edits it where it prints
       // (docs/app/formatting/formats-and-layout.md#FMT-169), and Esc lays it
       // out again with the script at the keyboard. First in its act, so the
@@ -3021,6 +4207,26 @@ export function smokeChecks({ audit, hold }) {
           // Restore this fixture's original sibling order for later key checks.
           await restoreCharacterOrder(page, order);
         }
+        // The page is back, and so are its tags in the binder
+        // (docs/app/organizing/workspace-model.md#WORK-100): a read of it
+        // while it was away is not what it says now. Whether the app heard it
+        // go before it heard it come back used to decide whether "protagonist"
+        // stayed in the tag bar.
+        await until(
+          page,
+          "the moved page's tag back in the binder",
+          () =>
+            [...document.querySelectorAll(".binder__tags button")].some(
+              (b) => b.textContent === "protagonist",
+            ),
+          undefined,
+          5000,
+        ).catch(async (e) => {
+          const names = await page.evaluate(() =>
+            [...document.querySelectorAll(".binder__tags button")].map((b) => b.textContent),
+          );
+          throw new Error(`${e.message}: the tag bar reads ${JSON.stringify(names)}`, { cause: e });
+        });
       },
     },
     {
@@ -3210,6 +4416,30 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // The Scene tab's two fields say what they are for. Summary's used to
+      // read "What happens, in one line." and Notes' "Thinking that is not in
+      // the script yet.", which a writer read as instructions, not as what
+      // the field holds.
+      name: "inspector · Summary and Notes say they are the scene's",
+      feature: "app",
+      async run(page) {
+        const said = await until(page, "the Scene tab's Summary and Notes", () => {
+          const field = (name) =>
+            [...document.querySelectorAll(".insp__group")]
+              .find((g) => g.querySelector(".seclabel")?.textContent.startsWith(name))
+              ?.querySelector("textarea, input")
+              ?.getAttribute("placeholder");
+          const summary = field("Summary");
+          const notes = field("Notes");
+          return summary && notes ? { summary, notes } : null;
+        });
+        if (said.summary !== "Summary of the scene" || said.notes !== "Notes for the scene")
+          throw new Error(
+            `the Scene tab's Summary says "${said.summary}" and its Notes "${said.notes}"`,
+          );
+      },
+    },
+    {
       // A play with no scene line is one scene, the whole play
       // (docs/app/organizing/workspace-model.md#WORK-93). A ten-minute play in
       // one place had no heading anywhere: the board held it as one card, but
@@ -3328,6 +4558,378 @@ export function smokeChecks({ audit, hold }) {
             editor.state.selection.head <= 2
           );
         });
+      },
+    },
+    {
+      // A play's running time, from its words
+      // (docs/app/organizing/workspace-model.md#WORK-111), said in the Scene
+      // tab, the status bar and Export
+      // (docs/app/organizing/workspace-model.md#WORK-110). Some calls
+      // for ten-minute plays set a time and not a page limit, and a page is not
+      // a minute: the same script is fewer pages in UK / International, and
+      // its running time does not move. The Scene tab gives the scene's figure
+      // alone, below the scene's own fields, and the account of a figure is a
+      // sheet that keeps nothing open: above the summary, with the play's
+      // figure beside the scene's and an account that stayed open, it was more
+      // than a writer looks for while writing.
+      name: "docs/app/organizing/workspace-model.md#WORK-110 · the running time in the Scene tab, the status bar and Export, from the words and the same in every format",
+      feature: "workspace",
+      async run(page) {
+        const script = runningTimeScript();
+        await scriptWith(page, script.text, script.last);
+
+        // The caret in the second scene: this scene's figure, and the play's in
+        // the status bar.
+        await page
+          .locator('.editor-surface [data-pl="dialogue"]', { hasText: script.scene2First })
+          .first()
+          .click();
+        // The tab reads scene 2 before its figure is read: until the click
+        // lands it still shows the scene the outside change left the caret in.
+        const first = await until(page, "the Scene tab's running time for scene 2", () => {
+          const t = window.__smokeRunningTime();
+          return t.scene &&
+            t.status &&
+            /^Scene 2$/i.test(document.querySelector(".insp__head .seclabel")?.textContent ?? "")
+            ? t
+            : null;
+        });
+        if (!/^(about \d+(–\d+)? min|under a minute)$/.test(first.scene))
+          throw new Error(`the Scene tab says ${JSON.stringify(first)}`);
+        if (!/^About \d+(–\d+)? min$/.test(first.status))
+          throw new Error(`the status bar says "${first.status}"`);
+        if (!/^Running time: about \d+( to \d+)? minutes$/.test(first.statusLabel))
+          throw new Error(`a screen reader hears the status bar's figure as "${first.statusLabel}"`);
+        if (!/^(about \d+( to \d+)? minutes?|under a minute)$/.test(first.sceneHeard))
+          throw new Error(`a screen reader hears the scene's figure as "${first.sceneHeard}"`);
+        // One figure in the tab, the scene's: the play's is the status bar's.
+        if (first.figures !== 1)
+          throw new Error(`the Scene tab gives ${first.figures} running times: ${JSON.stringify(first)}`);
+        // Below the scene's own fields: after Notes and On Stage, before Comments.
+        const at = (label) => first.labels.findIndex((l) => l.startsWith(label));
+        const row = at("Running time");
+        if (!(row > at("Summary") && row > at("Notes") && row > at("On stage") && row < at("Comments here")))
+          throw new Error(`the Scene tab's groups run ${JSON.stringify(first.labels)}`);
+        if (first.open) throw new Error("the account was open before anything asked for it");
+
+        // Details, from the keyboard: the scene's account, a sheet. Its name
+        // says what it opens, and holds the word a writer sees (WCAG 2.5.3).
+        const how = await page.locator(".insp .rtime__how").evaluate((b) => [b.textContent, b.getAttribute("aria-label")]);
+        if (how[0] !== "Details" || how[1] !== "Running time details")
+          throw new Error(`the scene's account opens from ${JSON.stringify(how)}`);
+        await page.locator(".insp .rtime__how").focus();
+        await page.keyboard.press("Enter");
+        const scene = await until(page, "the scene's account in a sheet", () => {
+          const t = window.__smokeRunningTime();
+          return t.open && t.of === "This scene" ? t : null;
+        });
+        if (scene.figure !== first.scene || scene.heard !== first.sceneHeard)
+          throw new Error(`the sheet gives the scene as ${JSON.stringify(scene)}, the tab "${first.scene}"`);
+        const holds = (account, want) => {
+          for (const [what, count] of Object.entries(want)) {
+            const r = account.rows.find((r) => r.what === what);
+            if (!r || r.count !== count || !/^(\d+ s|\d+(–\d+)? min)$/.test(r.time))
+              throw new Error(`the ${account.of} account's ${what} row says ${JSON.stringify(r)}, wanted ${count}`);
+          }
+          if (account.rows.some((r) => ["Songs", "Timed in the script", "Pauses", "Beats", "Silence"].includes(r.what)))
+            throw new Error(`the account has a row for a part with none: ${JSON.stringify(account.rows)}`);
+          if (!/never its pages/.test(account.lead) || !/with a timer/.test(account.note))
+            throw new Error(`the account says "${account.lead}" … "${account.note}"`);
+        };
+        holds(scene, {
+          Speech: `${script.scene2.words} words`,
+          "Between speeches": `${script.scene2.speeches} speeches`,
+          "Stage directions": "1 direction",
+          "Silence, Pauses, Beats": "1 beat",
+        });
+        // Its text stands inside the sheet by the sheet's own inset
+        // (docs/engineering/design-system.md#UI-76), as every other sheet's
+        // does: in both schemes, at 100% and with enlarged text, in this
+        // window and in the app's smallest. It once ran to the sheet's sides,
+        // and every check passed, since nothing measured where it stood.
+        // The scheme and the text size are the stylesheet's own switches,
+        // as Settings › Appearance sets them, put back after.
+        const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+        try {
+          for (const smallest of [false, true]) {
+            if (smallest) await page.setViewportSize({ width: 820, height: 560 });
+            for (const [scheme, large] of [
+              ["light", false],
+              ["dark", false],
+              ["light", true],
+              ["dark", true],
+            ]) {
+              const prior = await page.evaluate(
+                ([scheme, large]) => {
+                  const root = document.documentElement;
+                  const was = {
+                    theme: root.dataset.theme ?? null,
+                    colorScheme: root.style.colorScheme,
+                    scale: root.style.getPropertyValue("--ui-scale"),
+                    large: root.getAttribute("data-large-text"),
+                  };
+                  root.dataset.theme = scheme;
+                  root.style.colorScheme = scheme;
+                  if (large) {
+                    root.style.setProperty("--ui-scale", "2");
+                    root.setAttribute("data-large-text", "true");
+                  }
+                  return was;
+                },
+                [scheme, large],
+              );
+              try {
+                await drawn(page);
+                const near = await page.evaluate(sheetInsets);
+                const where = `${scheme}, ${large ? "enlarged text" : "100%"}${smallest ? ", the smallest window" : ""}`;
+                if (!(await page.locator(".sheet .rtime__sheet").count()))
+                  throw new Error(`${where}: the account's sheet closed`);
+                if (near.length)
+                  throw new Error(`${where}: ${insetFindings(near, "the running time's account").join("\n")}`);
+              } finally {
+                await page.evaluate((was) => {
+                  const root = document.documentElement;
+                  if (was.theme === null) delete root.dataset.theme;
+                  else root.dataset.theme = was.theme;
+                  root.style.colorScheme = was.colorScheme;
+                  if (was.scale) root.style.setProperty("--ui-scale", was.scale);
+                  else root.style.removeProperty("--ui-scale");
+                  if (was.large === null) root.removeAttribute("data-large-text");
+                  else root.setAttribute("data-large-text", was.large);
+                }, prior);
+              }
+            }
+          }
+        } finally {
+          await page.setViewportSize(size);
+        }
+        await audit(page, "the running time's account");
+
+        // Esc closes it, and the keyboard goes back to the row's button.
+        await page.keyboard.press("Escape");
+        await until(page, "the scene's account closed, the keyboard on Details", () =>
+          !window.__smokeRunningTime().open &&
+          document.activeElement?.matches(".insp .rtime__how"),
+        );
+
+        // The status bar's figure, pressed from the keyboard: the play's account.
+        await page.locator(".statusbar__runtime").focus();
+        await page.keyboard.press("Enter");
+        const play = await until(page, "the play's account in a sheet", () => {
+          const t = window.__smokeRunningTime();
+          return t.open && t.of === "The play" ? t : null;
+        });
+        if (
+          play.figure !== first.status.replace(/^About/, "about") ||
+          first.statusLabel !== `Running time: ${play.heard}`
+        )
+          throw new Error(`the sheet gives the play as ${JSON.stringify(play)}, the status bar "${first.status}"`);
+        holds(play, {
+          Speech: `${script.words} words`,
+          "Between speeches": `${script.speeches} speeches`,
+          "Stage directions": `${script.directions} directions`,
+          // The script's "Pause." and "(beat)": one row, each kind named.
+          "Silence, Pauses, Beats": "1 pause, 1 beat",
+          "Scene changes": `${script.changes} changes`,
+        });
+
+        // ⏎ is Done, and the keyboard goes back to the status bar.
+        await page.keyboard.press("Enter");
+        await until(page, "the play's account closed, the keyboard on the status bar", () =>
+          !window.__smokeRunningTime().open &&
+          document.activeElement?.classList.contains("statusbar__runtime"),
+        );
+
+        // Nothing is kept open: the caret to another scene gives that scene's
+        // figure, opens nothing, and leaves the keyboard in the script.
+        await page
+          .locator('.editor-surface [data-pl="dialogue"]', { hasText: script.scene3First })
+          .first()
+          .click();
+        const third = await until(page, "the Scene tab on scene 3, nothing open", () => {
+          const t = window.__smokeRunningTime();
+          return !t.open && t.scene &&
+            /^Scene 3$/i.test(document.querySelector(".insp__head .seclabel")?.textContent ?? "")
+            ? t
+            : null;
+        });
+        if (third.figures !== 1) throw new Error(`scene 3's tab gives ${third.figures} running times`);
+        await drawn(page);
+        if (!(await page.evaluate(() => !!document.activeElement?.closest(".ProseMirror"))))
+          throw new Error("moving the caret to another scene took the keyboard out of the script");
+
+        // Words typed are counted: three more spoken words in the play's account.
+        await page
+          .locator('.editor-surface [data-pl="dialogue"]', { hasText: script.short })
+          .first()
+          .click();
+        await page.keyboard.press("End");
+        await page.keyboard.type(" in the rain");
+        await until(page, "the script to settle after typing", saveSettled);
+        await page.locator(".statusbar__runtime").click();
+        await until(
+          page,
+          "the play's account to count the three words typed",
+          (words) => {
+            const t = window.__smokeRunningTime();
+            return t.of === "The play" && t.rows.find((r) => r.what === "Speech")?.count === `${words} words`;
+          },
+          script.words + 3,
+        );
+        await page.keyboard.press("Escape");
+        await until(page, "the play's account closed", () => !window.__smokeRunningTime().open);
+        const typed = await page.evaluate(() => window.__smokeRunningTime());
+
+        // Another format: the pages change and the running time does not.
+        const pagesIn = async () =>
+          Number(
+            /of (\d+)$/.exec((await page.locator(".elementbar__pages").innerText()).trim())?.[1],
+          );
+        const dgPages = await pagesIn();
+        await openFromDocumentMenu(page, "UK / International (BBC)");
+        await laidOutIn(page, "UK / International (BBC)");
+        await until(page, "the element bar to count the pages again", (was) => {
+          const m = /of (\d+)$/.exec(
+            document.querySelector(".elementbar__pages")?.textContent?.trim() ?? "",
+          );
+          return m && Number(m[1]) !== was;
+        }, dgPages);
+        const ukPages = await pagesIn();
+        if (!(ukPages < dgPages))
+          throw new Error(`UK / International has ${ukPages} pages, DG Modern ${dgPages}`);
+        const after = await page.evaluate(() => window.__smokeRunningTime());
+        if (after.status !== typed.status || after.scene !== typed.scene)
+          throw new Error(
+            `another format changed the running time: "${typed.status}" in ${dgPages} pages, "${after.status}" in ${ukPages}`,
+          );
+
+        // Export says the play's beside the whole script's pages, and not for a range.
+        await page.locator(".ProseMirror").first().focus();
+        await page.keyboard.press("Meta+Shift+KeyE");
+        await page.waitForSelector(".exportpanel__summary", { timeout: 10000 });
+        const whole = `The whole script — ${ukPages} pages, ${typed.status.replace(/^About/, "about")}`;
+        await until(
+          page,
+          "Export's summary to give the pages and the running time",
+          (want) => document.querySelector(".exportpanel__summary")?.textContent === want,
+          whole,
+        );
+        await page.getByRole("textbox", { name: "Pages to export" }).fill("1");
+        await until(page, "Export's summary for one page", () =>
+          /^1 of \d+ pages$/.test(document.querySelector(".exportpanel__summary")?.textContent ?? ""),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+      },
+    },
+    {
+      // docs/app/preferences-and-help/settings.md#SET-47: a writer who does not
+      // want the running time turns it off, and it is said nowhere.
+      name: "docs/app/preferences-and-help/settings.md#SET-47 · Show Running Time off says it nowhere, and on brings it back",
+      feature: "workspace",
+      async run(page) {
+        const setRunningTime = async (on) => {
+          await page.keyboard.press("Meta+Comma");
+          await page.waitForSelector(".sheet .prefs", { timeout: 5000 });
+          await page.locator('.prefs__nav [role="tab"]', { hasText: "Writing" }).click();
+          const toggle = page.getByRole("switch", { name: "Show running time" });
+          if ((await toggle.getAttribute("aria-checked")) !== String(!on)) {
+            throw new Error(`Show running time was ${await toggle.getAttribute("aria-checked")}`);
+          }
+          await toggle.click();
+          await until(
+            page,
+            `Show running time ${on ? "on" : "off"}`,
+            (on) =>
+              document
+                .querySelector('.prefs__panel [role="switch"][aria-label="Show running time"]')
+                ?.getAttribute("aria-checked") === String(on),
+            on,
+          );
+          if (!on) await audit(page, "settings · running time off");
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        };
+
+        await until(page, "the running time in the status bar", () =>
+          !!document.querySelector(".statusbar__runtime"),
+        );
+        await setRunningTime(false);
+        await until(page, "no running time in the status bar or the Scene tab", () =>
+          !document.querySelector(".statusbar__runtime") && !document.querySelector(".rtime"),
+        );
+        await page.locator(".ProseMirror").first().focus();
+        await page.keyboard.press("Meta+Shift+KeyE");
+        await page.waitForSelector(".exportpanel__summary", { timeout: 10000 });
+        const summary = await until(page, "Export's summary", () =>
+          document.querySelector(".exportpanel__summary")?.textContent || null,
+        );
+        if (!/^The whole script — \d+ pages?$/.test(summary))
+          throw new Error(`with the running time off, Export's summary says "${summary}"`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+
+        await setRunningTime(true);
+        await until(page, "the running time back in the status bar and the Scene tab", () =>
+          !!document.querySelector(".statusbar__runtime") && !!document.querySelector(".rtime"),
+        );
+      },
+    },
+    {
+      // docs/app/organizing/workspace-model.md#WORK-110, where it could fail:
+      // above the first scene line the caret is in no scene, so the Scene tab
+      // gives no time and the status bar still gives the play's; with a
+      // character's sheet in front the status bar's figure opens the play's
+      // account over it and leaves the sheet where it was; and a script with
+      // no words has no running time at all.
+      name: "docs/app/organizing/workspace-model.md#WORK-110 · the running time above every scene, from a sheet in front, and for a script with no words",
+      feature: "workspace",
+      async run(page) {
+        await scriptWith(
+          page,
+          "A bare stage. Rain on the roof.\n\n## SCENE 1\n\nNELL\nIs this place open at this hour of the night?\n\nDEV\nYou tell me.\n",
+          "You tell me.",
+        );
+        await page.evaluate(() => {
+          const editor = document.querySelector(".ProseMirror")?.editor;
+          if (!editor) throw new Error("script editor unavailable");
+          editor.commands.setTextSelection(1);
+        });
+        await until(page, "No scene here, no running time under it, the play's in the status bar", () => {
+          const t = window.__smokeRunningTime();
+          return (
+            document.querySelector(".emptysurface__title")?.textContent === "No scene here" &&
+            t.figures === 0 &&
+            !!t.status
+          );
+        });
+
+        // A sheet in front: the status bar's figure opens the play's account
+        // over it, and closing it leaves the sheet in front.
+        await page.locator(".binder__row", { hasText: /^Mara$/ }).first().click();
+        const sheetTab = () =>
+          [...document.querySelectorAll(".inspector__head .seg__btn")].some(
+            (b) => b.textContent === "Sheet",
+          );
+        await until(page, "Mara's sheet in front, the first tab the Sheet tab", sheetTab);
+        await page.locator(".statusbar__runtime").click();
+        await until(page, "the play's account over Mara's sheet", () => {
+          const t = window.__smokeRunningTime();
+          return t.open && t.of === "The play" && t.figure === t.status?.replace(/^About/, "about");
+        });
+        await page.keyboard.press("Escape");
+        await until(page, "the account closed, Mara's sheet still in front", () =>
+          !window.__smokeRunningTime().open &&
+          [...document.querySelectorAll(".inspector__head .seg__btn")].some(
+            (b) => b.textContent === "Sheet",
+          ),
+        );
+
+        // A script with no words: no running time anywhere.
+        await scriptWith(page, "## SCENE 1\n", null);
+        await until(page, "no running time for a script with no words", () =>
+          !document.querySelector(".statusbar__runtime") && !document.querySelector(".rtime"),
+        );
       },
     },
     {
@@ -3673,66 +5275,39 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
-      name: "export validates the play language before saving",
-      feature: "pdf",
-      async run(page) {
-        await openFromDocumentMenu(page, /Export PDF/);
-        await page.waitForSelector(".exportpanel__language");
-        const field = page.getByRole("textbox", { name: "Play language" });
-        await field.fill("English (US)");
-        await until(
-          page,
-          "invalid language feedback",
-          () =>
-            document.querySelector('[aria-label="Play language"]')?.getAttribute("aria-invalid") ===
-              "true" &&
-            [...document.querySelectorAll(".sheet button")].some(
-              (b) => b.textContent === "Export PDF…" && b.disabled,
-            ),
-        );
-        await field.fill("fr-CA");
-        await until(
-          page,
-          "a valid language to enable export",
-          () =>
-            document.querySelector('[aria-label="Play language"]')?.getAttribute("aria-invalid") ===
-              "false" &&
-            [...document.querySelectorAll(".sheet button")].some(
-              (b) => b.textContent === "Export PDF…" && !b.disabled,
-            ),
-        );
-        await audit(page, "export play language");
-        await page.keyboard.press("Escape");
-      },
-    },
-    {
-      name: "exported bytes carry tags and the saved per-play language",
+      // A PDF is in the play's language (docs/app/formatting/formats-and-layout.md#FMT-226):
+      // set in Play Language…, never on the export screen, which has no field
+      // for it and saves nothing of the play's.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-226 · exported bytes carry tags and the play's language, set in Play Language…",
       feature: "pdf",
       async run(page) {
         // The file the export made: the browser's download, or what the app
         // wrote where its save panel's answer was (scripts/selftest/fixture.mjs).
         const exported = () => page.evaluate(() => window.__prosceniumExported());
         const before = (await exported()).length;
+        const setLanguage = async (label, code) => {
+          await openFromDocumentMenu(page, "Play Language…");
+          await page.getByRole("button", { name: /^Language:/ }).click();
+          await page.locator(".menu__item", { hasText: label }).click();
+          if (code)
+            await page.getByRole("textbox", { name: "Language code", exact: true }).fill(code);
+          await page.getByRole("button", { name: "Save" }).click();
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        };
         try {
           const otherBefore = await page.evaluate(() =>
             window.__prosceniumPeekKey("The Lighthouse/The Lighthouse.proscenium"),
           );
+          await setLanguage("Another Language", "fr-ca");
+          await until(
+            page,
+            "the play's language to be French (Canada)",
+            () => document.querySelector(".editor-surface")?.lang === "fr-CA",
+          );
           await openFromDocumentMenu(page, /Export PDF/);
-          await page.getByRole("textbox", { name: "Play language" }).fill("fr-ca");
-          await page.evaluate(() =>
-            window.__prosceniumGate("write", "The Weight of Water.proscenium", {
-              fail: "A623 language save unavailable",
-            }),
-          );
-          await page.getByRole("button", { name: "Export PDF…", exact: true }).click();
-          await until(page, "a refused language save to keep export open", () =>
-            /could not be saved/.test(
-              document.querySelector("#export-language-help")?.textContent ?? "",
-            ),
-          );
-          if ((await exported()).length !== before)
-            throw new Error("a refused language save exported anyway");
-          await page.evaluate(() => window.__prosceniumOpenGates("write"));
+          await page.waitForSelector(".exportpanel__body");
+          if (await page.getByRole("textbox", { name: /language/i }).count())
+            throw new Error("the export screen still has a language field");
           await page.getByRole("button", { name: "Export PDF…", exact: true }).click();
           const file = await until(
             page,
@@ -3746,7 +5321,7 @@ export function smokeChecks({ audit, hold }) {
             Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0)),
           );
           if (!String(pdf.catalog.get(PDFName.of("Lang"))).includes("fr-CA"))
-            throw new Error("export lost the play language");
+            throw new Error("export is not in the play's language");
           const tree = pdf.catalog.lookup(PDFName.of("StructTreeRoot"), PDFDict);
           if (!tree.get(PDFName.of("ParentTree")))
             throw new Error("export has no linked reading structure");
@@ -3761,28 +5336,27 @@ export function smokeChecks({ audit, hold }) {
               window.__prosceniumPeekKey("The Lighthouse/The Lighthouse.proscenium"),
             )) !== otherBefore
           )
-            throw new Error("export changed another play's settings");
-          await openFromDocumentMenu(page, /Export PDF/);
-          if ((await page.getByRole("textbox", { name: "Play language" }).inputValue()) !== "fr-CA")
-            throw new Error("language was not saved for the next export");
-          await page.getByRole("textbox", { name: "Play language" }).fill("en-US");
-          await page.getByRole("button", { name: "Export PDF…", exact: true }).click();
+            throw new Error("setting one play's language changed another play's settings");
+        } finally {
+          if (await page.locator(".sheet").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          await setLanguage("English (US)");
           await until(
             page,
-            "the language reset to finish exporting",
-            () => !document.querySelector(".sheet"),
+            "the play's language back to English (US)",
+            () => document.querySelector(".editor-surface")?.lang === "en-US",
           );
-        } finally {
-          await page.evaluate(() => window.__prosceniumOpenGates("write"));
         }
       },
     },
     {
-      // The same dialog, on a word processor's file: named by extension in the
+      // The same screen, on a word processor's file: named by extension in the
       // menu, the title and the button, with the File type choice working from
       // the keyboard and Print still the PDF's
-      // (docs/app/formatting/formats-and-layout.md#FMT-145).
-      name: "docs/app/formatting/formats-and-layout.md#FMT-145 · Export .docx and .odt from the document menu",
+      // (docs/app/formatting/formats-and-layout.md#FMT-224).
+      name: "docs/app/formatting/formats-and-layout.md#FMT-224 · Export .docx… opens the export screen on a .docx, and File type switches it to an .odt from the keyboard",
       feature: "wordproc",
       async run(page) {
         await openFromDocumentMenu(page, /Export \.docx/);
@@ -3796,22 +5370,24 @@ export function smokeChecks({ audit, hold }) {
               (b) => b.textContent === "Export .docx…",
             ),
         );
-        await visible(page, ".exportpanel__typefield .popupbtn", { minWidth: 40, minHeight: 18 });
+        await visible(page, '.exportpanel__typestrip [role="tab"][aria-selected="true"]', {
+          minWidth: 30,
+          minHeight: 18,
+        });
         const hint = await page.locator(".exportpanel__foothint").innerText();
         if (!/sets its own page breaks/.test(hint))
           throw new Error(`the .docx dialog's hint says "${hint}"`);
         await audit(page, "export · .docx");
-        await page.locator(".exportpanel__typefield .popupbtn").focus();
-        await page.keyboard.press("ArrowDown");
-        await page.waitForSelector(".menu");
-        await onTop(page, ".menu");
-        for (let i = 0; i < 6 && !(await focused(page)).text.includes(".odt"); i++)
-          await page.keyboard.press("ArrowDown");
-        if (!(await focused(page)).text.includes(".odt"))
+        // File type's six choices are one Tab stop: → moves along them and
+        // Space chooses (docs/app/formatting/formats-and-layout.md#FMT-221).
+        await fileTypeTab(page, ".docx").focus();
+        for (let i = 0; i < 6 && (await focused(page)).text !== ".odt"; i++)
+          await page.keyboard.press("ArrowRight");
+        if ((await focused(page)).text !== ".odt")
           throw new Error(
-            `the File type menu never reached .odt; focus is on ${(await focused(page)).desc}`,
+            `File type's arrows never reached .odt; focus is on ${(await focused(page)).desc}`,
           );
-        await page.keyboard.press("Enter");
+        await page.keyboard.press("Space");
         await until(page, "the export button to name the .odt", () =>
           [...document.querySelectorAll(".sheet button")].some(
             (b) => b.textContent === "Export .odt…",
@@ -3827,8 +5403,9 @@ export function smokeChecks({ audit, hold }) {
       // The shipped bundle's own files, caught as the downloads browser dev
       // makes of them: a .docx and an .odt whose parts hold the play's words in
       // its styles, and the embedded type (docs/app/formatting/formats-and-layout.md#FMT-157),
-      // and an .rtf, which has no menu item and is chosen under File type
-      // (docs/app/formatting/formats-and-layout.md#FMT-173).
+      // and an .rtf. The .odt and the .rtf have no menu item and are chosen
+      // under File type (docs/app/formatting/formats-and-layout.md#FMT-224,
+      // docs/app/formatting/formats-and-layout.md#FMT-173).
       name: "docs/app/formatting/formats-and-layout.md#FMT-157 · the .docx, .odt and .rtf downloads hold the play in its styles",
       feature: "wordproc",
       async run(page) {
@@ -3838,15 +5415,13 @@ export function smokeChecks({ audit, hold }) {
         const files = [];
         for (const [row, type] of [
           [/Export \.docx/, "docx"],
-          [/Export \.odt/, "odt"],
+          [/Export \.docx/, "odt"],
           [/Export \.docx/, "rtf"],
         ]) {
           await openFromDocumentMenu(page, row);
           await page.waitForSelector(".exportpanel__body");
-          if (type === "rtf") {
-            await page.locator(".exportpanel__typefield .popupbtn").click();
-            await page.getByRole("menuitemradio", { name: ".rtf", exact: true }).click();
-            await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+          if (type !== "docx") {
+            await fileTypeTab(page, `.${type}`).click();
           }
           await page.getByRole("button", { name: `Export .${type}…`, exact: true }).click();
           const file = await until(
@@ -3900,10 +5475,15 @@ export function smokeChecks({ audit, hold }) {
     },
     {
       // The script and its pages before the script as one .fountain, for any
-      // Fountain app (docs/app/formatting/formats-and-layout.md#FMT-171): the
-      // title page's keys first, the pages' words before the first scene, and
-      // the script after them, from the document menu and from File's item.
-      name: "docs/app/formatting/formats-and-layout.md#FMT-171 · Export Fountain… saves the script with its pages in one .fountain",
+      // Fountain app (docs/app/formatting/formats-and-layout.md#FMT-225),
+      // chosen on the export screen from the keyboard: its preview is the
+      // file's own words, and the file is exactly those words, the title
+      // page's keys first, the pages' words before the first scene and the
+      // script after them. Nothing that shapes pages is offered, and the
+      // anonymous copy says why it cannot be one. Export… afterwards opens on
+      // the .fountain, the type last exported
+      // (docs/app/formatting/formats-and-layout.md#FMT-221).
+      name: "docs/app/formatting/formats-and-layout.md#FMT-225 · a .fountain from the export screen shows its words and saves them, the script with its pages",
       feature: "layout",
       async run(page) {
         // The file the export made: the browser's download, or what the app
@@ -3917,13 +5497,63 @@ export function smokeChecks({ audit, hold }) {
             n,
             30000,
           );
-        await openFromDocumentMenu(page, /Export Fountain/);
+        const onFountain = (how) =>
+          until(
+            page,
+            `${how} to open the export screen on a .fountain`,
+            () =>
+              document.querySelector(".sheet__title")?.textContent === "Export .fountain" &&
+              !!document.querySelector(".exportpanel__text"),
+          );
+        // Export… puts the keyboard on File type, on the type it opened on
+        // (docs/app/formatting/formats-and-layout.md#FMT-221).
+        await openFromDocumentMenu(page, /^Export…/);
+        await until(
+          page,
+          "Export… to put the keyboard on File type",
+          () =>
+            document.activeElement?.getAttribute("role") === "tab" &&
+            document.activeElement.getAttribute("aria-selected") === "true" &&
+            !!document.activeElement.closest(".exportpanel__typestrip"),
+        );
+        for (let i = 0; i < 8 && (await focused(page)).text !== ".fountain"; i++)
+          await page.keyboard.press("ArrowRight");
+        if ((await focused(page)).text !== ".fountain")
+          throw new Error(
+            `File type's arrows never reached .fountain; focus is on ${(await focused(page)).desc}`,
+          );
+        await page.keyboard.press("Enter");
+        await onFountain("File type's .fountain");
+        // The whole script with every page: no part, range or Include, and no
+        // Print, which is the PDF's.
+        for (const [what, sel] of [
+          ["a Part", ".exportpanel__partfield"],
+          ["a page range", '.exportpanel__rangefield input[aria-label^="Pages to"]'],
+          ["Include", ".exportpanel__front"],
+          ["the rail of pages", ".exportpanel__rail"],
+        ])
+          if (await page.locator(sel).count()) throw new Error(`a .fountain's screen offers ${what}`);
+        if (await page.getByRole("button", { name: "Print…", exact: true }).count())
+          throw new Error("a .fountain's screen offers Print…");
+        const box = page.locator('.exportpanel__anonymous [aria-label="Anonymous copy"]');
+        if (!(await box.isDisabled()) || (await box.isChecked()))
+          throw new Error("a .fountain's screen offers an anonymous copy");
+        if (!/with your name on it/.test(await page.locator("#export-anonymous-help").innerText()))
+          throw new Error("a .fountain's screen does not say why it cannot be anonymous");
+        await visible(page, ".exportpanel__textpane", { minWidth: 300, minHeight: 200 });
+        const shown = await page.locator(".exportpanel__text").evaluate((el) => el.textContent);
+        await audit(page, "export · .fountain");
+        await page.getByRole("button", { name: "Export .fountain…", exact: true }).click();
         const file = await saved(before);
         if (file.name !== "The Weight of Water.fountain")
-          throw new Error(`Export Fountain… made ${JSON.stringify(file.name)}`);
+          throw new Error(`Export .fountain… made ${JSON.stringify(file.name)}`);
         const text = new TextDecoder().decode(
           Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0)),
         );
+        if (text !== shown)
+          throw new Error(
+            `the .fountain is not the words its preview showed: ${JSON.stringify(text.slice(0, 200))} against ${JSON.stringify(shown.slice(0, 200))}`,
+          );
         const titlePage = text.slice(0, text.indexOf("\n\n"));
         if (!titlePage.startsWith("Title: The Weight of Water\n") || !/^Author: /m.test(titlePage))
           throw new Error(
@@ -3947,10 +5577,109 @@ export function smokeChecks({ audit, hold }) {
             t.textContent.includes("The Weight of Water.fountain"),
           ),
         );
-        await page.evaluate(() => window.__prosceniumMenu("export-fountain"));
+        // File › Export… opens on the type last exported, says so, and writes
+        // the same file (docs/app/formatting/formats-and-layout.md#FMT-221).
+        await page.evaluate(() => window.__prosceniumMenu("export"));
+        await onFountain("File › Export…");
+        const said = await page.locator(".exportpanel__typestrip .sheet__hint").innerText();
+        if (said !== "The type you last exported. Choose any other here.")
+          throw new Error(`Export… on the type last exported says ${JSON.stringify(said)}`);
+        if ((await focused(page)).text !== ".fountain")
+          throw new Error(`Export… put the keyboard on ${(await focused(page)).desc}`);
+        await visible(page, ".exportpanel__typestrip .sheet__hint", { minWidth: 100, minHeight: 10 });
+        // Another type chosen, the line goes: it spoke only of the type it opened on.
+        await fileTypeTab(page, "PDF").click();
+        await page.waitForSelector(".exportpanel__typestrip .sheet__hint", {
+          state: "detached",
+          timeout: 5000,
+        });
+        await fileTypeTab(page, ".fountain").click();
+        await onFountain("File type's .fountain again");
+        await page.getByRole("button", { name: "Export .fountain…", exact: true }).click();
         const again = await saved(before + 1);
         if (again.base64 !== file.base64)
-          throw new Error("File › Export Fountain… saved another file than the document menu's");
+          throw new Error("File › Export… saved another .fountain than the document menu's");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 10000 });
+      },
+    },
+    {
+      // One export screen for every file the app writes
+      // (docs/app/formatting/formats-and-layout.md#FMT-221): the script-name
+      // menu lists the exports as File does, Export… first and no item for an
+      // .odt or a .fountain, and each of File's direct items opens the screen
+      // on its own file type, whose File type offers all six. The play's .zip
+      // shows what it holds, and can be no anonymous copy.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-221 · File's exports and the script-name menu's open one export screen, each on its own file type",
+      feature: "pdf",
+      async run(page) {
+        await page.locator(".doctitle").click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        const labels = await page.evaluate(() =>
+          [...document.querySelectorAll(".menu .menu__label")].map((el) => el.textContent),
+        );
+        const want = [
+          "Export…",
+          "Export PDF…",
+          "Export .docx…",
+          "Export Play…",
+          "Export Anonymous Copy…",
+          "Print…",
+        ];
+        const at = labels.indexOf("Export…");
+        const got = labels.slice(at, at + want.length);
+        if (at < 0 || JSON.stringify(got) !== JSON.stringify(want))
+          throw new Error(`the script-name menu's exports read ${JSON.stringify(got)}`);
+        if (labels.some((label) => /Export (?:\.odt|Fountain)/.test(label)))
+          throw new Error("the script-name menu still has an item for an .odt or a .fountain");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+
+        for (const [id, type, button] of [
+          ["export-pdf", "PDF", "Export PDF…"],
+          ["export-docx", ".docx", "Export .docx…"],
+          ["export-play", "Play", "Export Play…"],
+        ]) {
+          await page.evaluate((item) => window.__prosceniumMenu(item), id);
+          await until(
+            page,
+            `File's ${button} to open the export screen on its type`,
+            (t) => document.querySelector(".sheet__title")?.textContent === `Export ${t}`,
+            type,
+            10000,
+          );
+          if (!(await page.getByRole("button", { name: button, exact: true }).count()))
+            throw new Error(`File's ${button} opened a screen with no ${button} button`);
+          // Every type in sight across the top, the one asked for chosen: a
+          // writer sees at once that the file can be another kind.
+          const types = await page
+            .getByRole("tablist", { name: "File type" })
+            .getByRole("tab")
+            .allInnerTexts();
+          const all = ["PDF", ".docx", ".odt", ".rtf", ".fountain", "Play (.zip)"];
+          if (JSON.stringify(types.map((t) => t.trim())) !== JSON.stringify(all))
+            throw new Error(`File type offers ${JSON.stringify(types)}`);
+          const chosen = await page
+            .locator('.exportpanel__typestrip [role="tab"][aria-selected="true"]')
+            .innerText();
+          if (chosen.trim() !== type.replace("Play", "Play (.zip)"))
+            throw new Error(`File's ${button} opened with File type on ${chosen}`);
+          await visible(page, ".exportpanel__typestrip", { minWidth: 300, minHeight: 24 });
+          // Asked for by name, the screen says nothing of a type remembered.
+          if (await page.locator(".exportpanel__typestrip .sheet__hint").count())
+            throw new Error(`File's ${button} says it opened on the type last exported`);
+          if (id === "export-play") {
+            const note = await page.locator(".exportpanel__playnote").innerText();
+            if (!note.includes("The Weight of Water.zip") || !/Add a Play from a \.zip/.test(note))
+              throw new Error(`the play's .zip is described as ${JSON.stringify(note)}`);
+            const box = page.locator('.exportpanel__anonymous [aria-label="Anonymous copy"]');
+            if (!(await box.isDisabled()))
+              throw new Error("the play's .zip offers an anonymous copy");
+            await visible(page, ".exportpanel__playnote", { minWidth: 200, minHeight: 60 });
+            await audit(page, "export · the play's .zip");
+          }
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        }
       },
     },
     {
@@ -4019,7 +5748,7 @@ export function smokeChecks({ audit, hold }) {
 
         // An anonymous copy: the title page keeps the title and loses the
         // byline and the contact block, and the dialog says nothing else names
-        // the writer (docs/app/formatting/formats-and-layout.md#FMT-143,
+        // the writer (docs/app/formatting/formats-and-layout.md#FMT-207,
         // docs/app/formatting/formats-and-layout.md#FMT-144).
         const titleSheet = () =>
           page.evaluate(
@@ -4076,6 +5805,92 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // Where a writer finds the anonymous copy for a blind submission
+      // (docs/app/formatting/formats-and-layout.md#FMT-208): the script-name
+      // menu's Export Anonymous Copy…, just after Export Play…, and the menu
+      // bar's File item of the same name each open the export dialog on a PDF
+      // with the box ticked, first of its options and above Include, its box
+      // in view without scrolling the options
+      // (docs/app/formatting/formats-and-layout.md#FMT-207), and the title
+      // page in the preview without the writer. Export PDF… afterwards opens
+      // with the writer's name on it: the tick is never kept.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-208 · Export Anonymous Copy… opens the export dialog with the box ticked, above Include",
+      feature: "pdf",
+      async run(page) {
+        const anonymousBox = '.exportpanel__anonymous [aria-label="Anonymous copy"]';
+        const opensAnonymous = async (how) => {
+          await page.waitForSelector(".exportpanel__options", { timeout: 10000 });
+          const title = await page.locator(".sheet__title").innerText();
+          if (title !== "Export PDF") throw new Error(`${how} opened "${title}", not Export PDF`);
+          if (!(await page.locator(anonymousBox).isChecked()))
+            throw new Error(`${how} opened the export dialog with Anonymous copy unticked`);
+          await until(page, `the title page without the writer, from ${how}`, () => {
+            const text =
+              document.querySelector('.exportpanel__pane [data-sheet="front-0"]')?.textContent ??
+              "";
+            return /THE WEIGHT OF WATER/.test(text) && !/Playwright|@|a play by/.test(text);
+          });
+          const hint = await page.locator("#export-anonymous-help").innerText();
+          if (hint !== "No name or contact details on any page, or in the file.")
+            throw new Error(`${how}: the anonymous copy's hint says "${hint}"`);
+          // First of the options, above Include, and in view in the foot as it
+          // opens: a writer never reads past the list of pages to find it.
+          const place = await page.evaluate((box) => {
+            const anon = document.querySelector(".exportpanel__anonymous");
+            const include = document.querySelector(".exportpanel__front");
+            const foot = document.querySelector(".sheet__foot");
+            const check = document.querySelector(box)?.closest("label");
+            if (!anon || !include || !foot || !check) return "missing";
+            if (anon.parentElement?.firstElementChild !== anon) return "not first";
+            if (anon.getBoundingClientRect().bottom > include.getBoundingClientRect().top)
+              return "below Include";
+            const shown = foot.getBoundingClientRect();
+            const at = check.getBoundingClientRect();
+            return foot.scrollTop === 0 && at.top >= shown.top && at.bottom <= shown.bottom
+              ? "ok"
+              : "out of view";
+          }, anonymousBox);
+          if (place !== "ok") throw new Error(`${how}: the Anonymous copy box is ${place}`);
+          await visible(page, ".exportpanel__anonymous .exportpanel__check", {
+            minWidth: 100,
+            minHeight: 14,
+          });
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        };
+
+        // The script-name menu: last of its exports, just after Export Play….
+        await page.locator(".doctitle").click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        const labels = await page.evaluate(() =>
+          [...document.querySelectorAll(".menu .menu__label")].map((el) => el.textContent),
+        );
+        const at = labels.indexOf("Export Anonymous Copy…");
+        if (at < 0) throw new Error("the script-name menu has no Export Anonymous Copy…");
+        if (labels[at - 1] !== "Export Play…")
+          throw new Error(`Export Anonymous Copy… follows ${labels[at - 1]}, not Export Play…`);
+        await page.locator(".menu .menu__item", { hasText: "Export Anonymous Copy…" }).click();
+        await opensAnonymous("the script-name menu's Export Anonymous Copy…");
+
+        // The menu bar's File › Export Anonymous Copy….
+        await page.evaluate(() => window.__prosceniumMenu("export-anonymous"));
+        await opensAnonymous("File › Export Anonymous Copy…");
+
+        // The tick is never kept: Export PDF… opens with the writer's name.
+        await page.evaluate(() => window.__prosceniumMenu("export-pdf"));
+        await page.waitForSelector(".exportpanel__options", { timeout: 10000 });
+        if (await page.locator(anonymousBox).isChecked())
+          throw new Error("Export PDF… after an anonymous copy opened with the box still ticked");
+        await until(page, "the writer back on the title page", () =>
+          /A\. Playwright/.test(
+            document.querySelector('.exportpanel__pane [data-sheet="front-0"]')?.textContent ?? "",
+          ),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+      },
+    },
+    {
       // Print hands the export's own bytes on. Natively they go to PDFKit's
       // print panel on a Mac and to the PDF app on a PC; a test build keeps them
       // instead, as it answers the save panel, and the browser build opens them
@@ -4094,6 +5909,15 @@ export function smokeChecks({ audit, hold }) {
         try {
           await page.keyboard.press("Meta+KeyP");
           await page.waitForSelector(".exportpanel__pane [data-sheet]", { timeout: 10000 });
+          // Paper has no file type: Print offers none, and keeps Export PDF…
+          // as its other way out
+          // (docs/app/formatting/formats-and-layout.md#FMT-223).
+          if (await page.locator(".exportpanel__typestrip").count())
+            throw new Error("Print offers a File type");
+          if (await page.getByRole("textbox", { name: /language/i }).count())
+            throw new Error("Print asks for the play's language");
+          if (!(await page.getByRole("button", { name: "Export PDF…", exact: true }).count()))
+            throw new Error("Print lost Export PDF…");
           await page.getByRole("textbox", { name: "Pages to print" }).fill("2");
           await page.locator('.exportpanel__front [aria-label="Characters page"]').click();
           await until(
@@ -7067,6 +8891,211 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // Reply is in sight and in reach (docs/app/writing/comments.md#COMM-81). It
+      // sat in the comment's action strip, which a pointer brings out by
+      // hovering, and a writer reading the margin saw no way to answer. A card
+      // nobody is reading (another comment is) and nothing hovers shows its
+      // Reply… whole and on top, with its action strip still waiting for a
+      // hover; a click on it opens its field, Esc gives the keyboard back to
+      // it, ⏎ on it opens the field again, and ⌘⌥M at the comment's place in
+      // the script opens it from there. Leaves the script, the panels and the
+      // window as it found them.
+      name: "comments · Reply is shown with nothing hovered, and a click, ⏎ and ⌘⌥M open it",
+      feature: "comments",
+      async run(page) {
+        const hadInspector = (await page.locator(".inspector").count()) > 0;
+        const hadBinder = (await page.locator(".binder").count()) > 0;
+        const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+        const script = () =>
+          page.evaluate(() => document.querySelector(".ProseMirror")?.textContent ?? "");
+        const focusOn = (what, selector) =>
+          until(page, what, (selector) => !!document.activeElement?.matches(selector), selector);
+        // The conversation this check answers, and what the keyboard is on in it.
+        const ASKED = "is it answered?";
+        const inCard = (what, selector) =>
+          until(
+            page,
+            what,
+            ({ selector, asked }) =>
+              !!document.activeElement?.matches(selector) &&
+              !!document.activeElement
+                .closest(".comment-card")
+                ?.querySelector(".cthread__body")
+                ?.textContent?.includes(asked),
+            { selector, asked: ASKED },
+          );
+        const card = page.locator(".comments-margin .comment-card", { hasText: ASKED });
+        const reply = card.locator('button[aria-label="Reply to comment"]');
+        // As the comment checks before it make room: the side panels shut and
+        // smoke's width give the margin its column.
+        if (hadInspector) await page.locator('.iconbtn[aria-label*="inspector" i]').click();
+        if (hadBinder) await page.locator('.iconbtn[aria-label*="binder" i]').click();
+        if (size.width < 1280)
+          await page.setViewportSize({ width: 1280, height: Math.max(size.height, 800) });
+        const before = await script();
+        try {
+          await page.locator(".ProseMirror").first().focus();
+          await toScriptEnd(page);
+          await page.keyboard.type(" Within reach");
+          await until(
+            page,
+            "the margin to have measured that it has room for a card",
+            () =>
+              document.querySelector(".ProseMirror")?.editor?.storage.comments.marginRoom === true,
+          );
+          await page.keyboard.press("Meta+Alt+KeyM");
+          await focusOn(
+            "the new comment's field in its card",
+            '.comment-card textarea[aria-label="New comment"]',
+          );
+          await page.locator('.comment-card textarea[aria-label="New comment"]').fill(ASKED);
+          await page.keyboard.press("Meta+Enter");
+          await reply.waitFor({ state: "visible", timeout: 10000 });
+
+          // ⌘⌥M at the comment's place, the script's end just after it: its
+          // reply field opens in its card with the keyboard, and Esc closes it.
+          await page.locator(".ProseMirror").first().focus();
+          await toScriptEnd(page);
+          await page.keyboard.press("Meta+Alt+KeyM");
+          await inCard("⌘⌥M to open the comment's reply field", 'textarea[aria-label="Reply"]');
+          await page.keyboard.press("Escape");
+          await until(
+            page,
+            "Esc to close the reply field",
+            () => !document.querySelector('.comment-card textarea[aria-label="Reply"]'),
+          );
+
+          // A second comment further on is the one read now, so the first card
+          // is one nobody is reading.
+          await page.locator(".ProseMirror").first().focus();
+          await toScriptEnd(page);
+          await page.keyboard.type(" Further on");
+          await page.keyboard.press("Meta+Alt+KeyM");
+          await focusOn(
+            "the second comment's field in its card",
+            '.comment-card textarea[aria-label="New comment"]',
+          );
+          await page.locator('.comment-card textarea[aria-label="New comment"]').fill("and this?");
+          await page.keyboard.press("Meta+Enter");
+          await until(
+            page,
+            "the second comment read, and the first not",
+            (asked) => {
+              const cards = [...document.querySelectorAll(".comments-margin .comment-card")];
+              const first = cards.find((c) => c.textContent.includes(asked));
+              const second = cards.find((c) => c.textContent.includes("and this?"));
+              return (
+                !!first &&
+                !!second?.classList.contains("is-active") &&
+                !first.classList.contains("is-active")
+              );
+            },
+            ASKED,
+          );
+
+          // Nothing hovers the first card: the pointer is over the script's
+          // page, and the card is in view. Its Reply… is drawn whole, on top,
+          // at the conversation's foot and not in the action strip, which
+          // waits for a hover still.
+          await reply.scrollIntoViewIfNeeded();
+          const sheet = await page.locator(".play-page").first().boundingBox();
+          const view = await page.evaluate(() => ({ height: innerHeight }));
+          await page.mouse.move(sheet.x + 24, view.height / 2);
+          await drawn(page);
+          const seen = await page.evaluate((asked) => {
+            const card = [...document.querySelectorAll(".comments-margin .comment-card")].find(
+              (c) => c.textContent.includes(asked),
+            );
+            const box = card?.querySelector('button[aria-label="Reply to comment"]');
+            if (!card || !box) return { card: !!card, reply: false };
+            let opacity = 1;
+            for (let a = box; a; a = a.parentElement) opacity *= Number(getComputedStyle(a).opacity);
+            const r = box.getBoundingClientRect();
+            const c = card.getBoundingClientRect();
+            const over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            const strip = card.querySelector(".cthread__actions");
+            return {
+              reading: card.classList.contains("is-active"),
+              hovered: card.matches(":hover"),
+              focused: card.contains(document.activeElement),
+              text: box.textContent,
+              opacity,
+              visibility: getComputedStyle(box).visibility,
+              width: Math.round(r.width),
+              height: Math.round(r.height),
+              inCard:
+                r.top >= c.top - 1 &&
+                r.bottom <= c.bottom + 1 &&
+                r.left >= c.left - 1 &&
+                r.right <= c.right + 1,
+              onTop: !!over && (over === box || box.contains(over)),
+              inStrip: !!box.closest(".cthread__actions"),
+              strip: strip ? Number(getComputedStyle(strip).opacity) : null,
+            };
+          }, ASKED);
+          if (seen.reading || seen.hovered || seen.focused || seen.strip !== 0)
+            throw new Error(
+              `the card was not one nobody reads or hovers, so this holds nothing: ${JSON.stringify(seen)}`,
+            );
+          if (
+            seen.text !== "Reply…" ||
+            seen.opacity < 1 ||
+            seen.visibility !== "visible" ||
+            seen.width < 40 ||
+            seen.height < 24 ||
+            !seen.inCard ||
+            !seen.onTop ||
+            seen.inStrip
+          )
+            throw new Error(
+              `a card nobody reads or hovers does not show its Reply…: ${JSON.stringify(seen)}`,
+            );
+
+          // A click opens the field, and Esc gives the keyboard back to Reply…
+          // (docs/app/writing/comments.md#COMM-55).
+          await reply.click();
+          await inCard("a click on Reply… to open the reply field", 'textarea[aria-label="Reply"]');
+          await page.keyboard.press("Escape");
+          await inCard(
+            "the keyboard back on Reply… after Esc",
+            'button[aria-label="Reply to comment"]',
+          );
+
+          // ⏎ on Reply… opens it again; the reply is saved, and the keyboard is
+          // on Reply… once more, ready for the next.
+          await page.keyboard.press("Enter");
+          await inCard("⏎ on Reply… to open the reply field", 'textarea[aria-label="Reply"]');
+          await recordAnnouncements(page);
+          await page.keyboard.type("it is now");
+          await page.keyboard.press("Meta+Enter");
+          await until(
+            page,
+            "the reply under the comment, in its card",
+            (asked) => {
+              const card = [...document.querySelectorAll(".comments-margin .comment-card")].find(
+                (c) => c.textContent.includes(asked),
+              );
+              const words = [...(card?.querySelectorAll(".cthread__body") ?? [])].map(
+                (b) => b.textContent,
+              );
+              return words.length === 2 && words[1] === "it is now";
+            },
+            ASKED,
+          );
+          await announced(page, "Reply added.");
+          await inCard("the keyboard on Reply… after the reply", 'button[aria-label="Reply to comment"]');
+
+          await page.locator(".ProseMirror").first().focus();
+          for (let i = 0; i < 30 && (await script()) !== before; i++) await undo(page);
+          if ((await script()) !== before) throw new Error("undo did not restore the script");
+        } finally {
+          if (size.width < 1280) await page.setViewportSize(size);
+          if (hadBinder) await page.locator('.iconbtn[aria-label*="binder" i]').click();
+          if (hadInspector) await page.locator('.iconbtn[aria-label*="inspector" i]').click();
+        }
+      },
+    },
+    {
       // What the line IS reaches a screen reader: Enter's guess and a Tab through
       // the ring are each spoken through the announcer's polite region. Only a
       // change of kind is spoken (docs/app/preferences-and-help/accessibility.md#A11Y-10),
@@ -7546,7 +9575,12 @@ export function smokeChecks({ audit, hold }) {
         await cueStep(page, 4, 4);
         await page.locator('[data-tutorial="document-menu"]').click();
         await cueSays(page, "Choose another format");
-        await page.locator('.menu [data-menu-id^="format:"][aria-checked="false"]').first().click();
+        // From All Formats, and neither Dramatists Guild — Modern: lesson 7
+        // asks for those by name.
+        await page.getByRole("menuitem", { name: "All Formats", exact: true }).click();
+        await page
+          .getByRole("menuitemcheckbox", { name: "Samuel French / Concord — Manuscript", exact: true })
+          .click();
         await lessonFinished(page);
         await nextLesson(page);
         // Arrange Scenes on the Board.
@@ -7665,20 +9699,105 @@ export function smokeChecks({ audit, hold }) {
           .getByRole("button", { name: "Finish at Preview", exact: true })
           .click();
         await page.waitForSelector(".sheet", { state: "detached" });
+        await lessonFinished(page);
+        await nextLesson(page);
+        // Set the Format a Theatre Asks For: the format most theatres name, a
+        // copy of it a change makes, and a byline on the title page.
+        await cueStep(page, 1, 4);
+        await cueSays(page, "Dramatists Guild — Modern");
+        await page.locator('[data-tutorial="document-menu"]').click();
+        await page.locator('.menu [data-menu-id="format:dg-modern"]').click();
+        await cueStep(page, 2, 4);
+        await page.locator('[data-tutorial="document-menu"]').click();
+        await page.locator('.menu [data-menu-id="edit-format"]').click();
+        await cueStep(page, 3, 4);
+        // The guide stands inside the format editor, beside the margin it asks for.
+        await page.waitForSelector(".modal-scrim .tutorial-cue");
+        await cueSays(page, "Left margin");
+        await beside(page, "Left margin, inside the format editor");
+        await page.locator('[data-tutorial="format-margin-left"]').click();
+        await cueSays(page, "then press");
+        await page.locator('[data-tutorial="format-margin-left"]').fill("1");
+        await page.keyboard.press("Enter");
+        // A built-in never changes: the change offers a copy, and the guide follows it there.
+        await cueSays(page, "Duplicate");
+        await settledOn(page, '[data-tutorial="format-duplicate"]', "Duplicate");
+        await page.locator('[data-tutorial="format-duplicate"]').click();
+        await cueStep(page, 4, 4);
+        await cueSays(page, "Close");
+        await page.locator('[data-tutorial="format-close"]').click();
+        await page.waitForSelector('[data-tutorial="format-editor"]', { state: "detached" });
+        await cueSays(page, "on the title page");
+        await settledOn(page, '.play-page [data-tutorial="title-page"]', "the title page");
+        await page
+          .locator('.play-page [data-tutorial="title-page"] .frontsheet__line--prompt')
+          .click();
+        await until(page, "the title page open where it prints", () =>
+          document.querySelector(".pgchrome--editing"),
+        );
+        // The caret reaches Author's name a frame after the page opens in
+        // WebKit: until it is there, or the guide asks for it, nothing is clicked.
+        const inAuthor = () => !!document.activeElement?.closest('[data-tutorial="field-author"]');
+        await until(page, "the caret in Author's name, or the guide asking for it", () =>
+          !!(
+            document.activeElement?.closest('[data-tutorial="field-author"]') ||
+            document.querySelector(".tutorial-cue__say")?.textContent.includes("type yours")
+          ),
+        );
+        if (!(await page.evaluate(inAuthor)))
+          await page.locator('.frontedit [data-tutorial="field-author"]').click();
+        await cueSays(page, "try David Bliss");
+        await page.keyboard.type("Myra Arundel");
+        await cueSays(page, "to keep it");
+        await page.locator(".frontedit-bar .btn", { hasText: /^Done$/ }).click();
+        await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
+        await lessonFinished(page);
+        await nextLesson(page);
+        // Send a Play Out: an anonymous copy from the menu, looked over, and
+        // finished at the Export button with nothing saved.
+        await cueStep(page, 1, 4);
+        await cueSays(page, "Export Anonymous Copy…");
+        await page.locator('[data-tutorial="document-menu"]').click();
+        await page.locator('.menu [data-menu-id="export-anonymous"]').click();
+        await cueStep(page, 2, 4);
+        await page.waitForSelector(".modal-scrim .tutorial-cue");
+        // The name the last lesson put on the title page is gone from the copy.
+        await cueSays(page, "No name on the title page now");
+        await beside(page, "Anonymous copy, inside the sheet");
+        await page
+          .locator(".modal-scrim .tutorial-cue")
+          .getByRole("button", { name: "Next", exact: true })
+          .click();
+        await cueStep(page, 3, 4);
+        await cueSays(page, ".docx");
+        await page
+          .locator(".modal-scrim .tutorial-cue")
+          .getByRole("button", { name: "Next", exact: true })
+          .click();
+        await cueStep(page, 4, 4);
+        await cueSays(page, "Practice Play (anonymous).pdf");
+        await page
+          .locator(".modal-scrim .tutorial-cue")
+          .getByRole("button", { name: "Finish at Preview", exact: true })
+          .click();
+        await page.waitForSelector(".sheet", { state: "detached" });
         await until(page, "the course is finished", () =>
           document.querySelector(".tutorial-cue")?.textContent.includes("That's the whole course"),
         );
         // One play holds every lesson's work, and the guide recorded each step as the writer's own.
-        const progress = await tutorialSaved(page, play, [
+        const lessons = [
           "format",
           "scene-cards",
           "characters",
           "files",
           "export",
-        ]);
+          "submission-format",
+          "send-out",
+        ];
+        const progress = await tutorialSaved(page, play, lessons);
         if (progress.course.id !== play) throw new Error("a lesson moved to another play");
         const course = progress.attempts.filter((a) => a.id === play);
-        for (const lesson of ["format", "scene-cards", "characters", "files", "export"]) {
+        for (const lesson of lessons) {
           const a = course.find((x) => x.lesson === lesson);
           if (a?.status !== "finished" || Object.values(a.outcomes).some((o) => o !== "tried"))
             throw new Error(`${lesson} was not finished by hand: ${JSON.stringify(a)}`);
@@ -7696,6 +9815,11 @@ export function smokeChecks({ audit, hold }) {
         if (!docs.includes("Rehearsal Notes")) throw new Error("the named note is not in the play");
         if (!docs.includes("Front Matter/Setting.md"))
           throw new Error(`the page the lesson added is not in the play: ${docs}`);
+        // The play uses the copy the margin made, and its byline is on the title page.
+        if (!/left-margin-1/.test(manifest.settings?.format ?? ""))
+          throw new Error(`the play does not use the copy: ${manifest.settings?.format}`);
+        if (!script.includes("Myra Arundel"))
+          throw new Error(`the title page lacks the byline: ${script.slice(0, 200)}`);
         await page
           .locator(".tutorial-cue")
           .getByRole("button", { name: "Return to My Play", exact: true })
@@ -7777,6 +9901,8 @@ export function smokeChecks({ audit, hold }) {
           ["characters", 4],
           ["files", 4],
           ["export", 4],
+          ["submission-format", 4],
+          ["send-out", 4],
         ]) {
           for (let step = 1; step <= count; step++) {
             if (lesson === "first-exchange" && step === 1) continue;
@@ -7822,7 +9948,7 @@ export function smokeChecks({ audit, hold }) {
             if (step === 2) await audit(page, `tutorial · ${lesson} shown`);
             const next =
               step === count
-                ? lesson === "export"
+                ? lesson === "export" || lesson === "send-out"
                   ? "Finish at Preview"
                   : "Finish Lesson"
                 : "Next";
@@ -7831,7 +9957,7 @@ export function smokeChecks({ audit, hold }) {
           await until(page, `${lesson} finished`, () =>
             document.querySelector(".tutorial-cue")?.textContent.includes("Lesson finished"),
           );
-          if (lesson !== "export") await nextLesson(page);
+          if (lesson !== "send-out") await nextLesson(page);
         }
         const progress = await tutorialSaved(page, before, [
           "first-exchange",
@@ -7840,12 +9966,14 @@ export function smokeChecks({ audit, hold }) {
           "characters",
           "files",
           "export",
+          "submission-format",
+          "send-out",
         ]);
         if (progress.course.id === before) {
           /* expected: one play */
         } else throw new Error("Show Me moved to another play");
         const shown = progress.attempts.filter((a) => a.id === before);
-        if (shown.length !== 6 || shown.some((a) => a.status !== "finished"))
+        if (shown.length !== 8 || shown.some((a) => a.status !== "finished"))
           throw new Error("not every lesson finished in the one play");
         if (
           shown.find((a) => a.lesson === "first-exchange").outcomes.speaker !== "tried" ||
@@ -7860,6 +9988,8 @@ export function smokeChecks({ audit, hold }) {
           "I must say something nice about it.",
           "===",
           "The guests arrive for the weekend.",
+          // The byline Show Me wrote on the title page (lesson 7).
+          "David Bliss",
         ])
           if (!script.includes(piece)) throw new Error(`Show Me left out ${piece}: ${script}`);
         // The pages before the script, files in the play's folder of them: the
@@ -8154,11 +10284,37 @@ export function smokeChecks({ audit, hold }) {
           .getByRole("button", { name: "More Help", exact: true })
           .click();
         await beside(page, "the lit line, with More Help open");
+        // A press begun on the card holds it where it is until its click has landed
+        // (docs/app/preferences-and-help/tutorials.md, One card, beside its target): the
+        // window widened under a press on Skip Step moves the lit line, and the card waits
+        // for the release before it follows. A card that followed at once had the release
+        // land beside the button, and the step stayed where it was.
+        const held = await page.evaluate(() => {
+          const card = document.querySelector(".tutorial-cue");
+          const skip = [...card.querySelectorAll("button")].find(
+            (b) => b.textContent === "Skip Step",
+          );
+          const r = skip.getBoundingClientRect();
+          return {
+            x: r.left + r.width / 2,
+            y: r.top + r.height / 2,
+            at: `${card.style.left}, ${card.style.top}`,
+          };
+        });
+        await page.mouse.move(held.x, held.y);
+        await page.mouse.down();
         await page.setViewportSize(size);
-        await page
-          .locator(".tutorial-cue")
-          .getByRole("button", { name: "Skip Step", exact: true })
-          .click();
+        await drawn(page);
+        const during = await page.evaluate(() => {
+          const card = document.querySelector(".tutorial-cue");
+          return `${card.style.left}, ${card.style.top}`;
+        });
+        await page.mouse.up();
+        if (during !== held.at)
+          throw new Error(
+            `the card moved from ${held.at} to ${during} under a press begun on its Skip Step`,
+          );
+        await cueStep(page, 2, 5);
         await page
           .locator(".tutorial-cue")
           .getByRole("button", { name: "Skip Step", exact: true })
@@ -8878,6 +11034,139 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // docs/app/preferences-and-help/tutorials.md#TUT-12: the finished card says what
+      // went wrong, as every other card does. Another window changes the progress
+      // while the last step is up, so the finish's own write is refused; before,
+      // "Lesson finished" stood alone over a lesson the progress never kept. The
+      // change is the same progress in other bytes, so the reload that puts it
+      // back leaves the progress as it was. Last in the act: it leaves a practice
+      // play of its own, which the check after it returns from.
+      name: "tutorials · a finish another window refused says so on the Lesson finished card",
+      feature: "tutorial",
+      async run(page) {
+        await tutorialOpen(page);
+        await page.getByRole("button", { name: "Start Over in a New Play", exact: true }).click();
+        for (let n = 1; n < 5; n++) {
+          await cueStep(page, n, 5);
+          await page
+            .locator(".tutorial-cue")
+            .getByRole("button", { name: "Skip Step", exact: true })
+            .click();
+        }
+        await cueStep(page, 5, 5);
+        // See That It's Saved is a look step: once the play says Saved it waits for
+        // Finish Lesson and never finishes by itself. Show Me, if the save has not
+        // landed yet, is pressed in the turn of the page that finds it, as the
+        // check above does: the save landing takes it away.
+        await until(
+          page,
+          "See That It's Saved offering a way on",
+          () =>
+            [...document.querySelectorAll(".tutorial-cue button")].some(
+              (b) => !b.disabled && /^(Show Me|Finish Lesson)$/.test(b.textContent),
+            ),
+          undefined,
+          15000,
+        );
+        await page.evaluate(() =>
+          [...document.querySelectorAll(".tutorial-cue button")]
+            .find((b) => b.textContent === "Show Me" && !b.disabled)
+            ?.click(),
+        );
+        const finish = page
+          .locator(".tutorial-cue")
+          .getByRole("button", { name: "Finish Lesson", exact: true });
+        await finish.waitFor({ timeout: 15000 * TIME_SCALE });
+        // The step's result is checkpointed as it lands, so the app's own write can
+        // come just after this one and replace it: written until it holds.
+        await until(page, "the progress changed as another window would", async () => {
+          const stored = await window.__prosceniumTutorialProgress();
+          if (!stored.endsWith("\n")) {
+            await window.__prosceniumTutorialProgress(`${stored}\n`);
+            return false;
+          }
+          for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+          return (await window.__prosceniumTutorialProgress()).endsWith("\n");
+        });
+        await finish.click();
+        await until(
+          page,
+          "the Lesson finished card saying another window changed the progress",
+          () => {
+            const card = document.querySelector(".tutorial-cue");
+            return (
+              !!card?.querySelector("[data-tutorial-finished]") &&
+              [...card.querySelectorAll(".tutorial-cue__error[role=alert]")].some(
+                (e) =>
+                  e.textContent.includes("changed in another window") &&
+                  e.textContent.includes("Help & Tutorials can reload it"),
+              )
+            );
+          },
+        );
+        const play = JSON.parse(await tutorialRead(page, "Practice Play.proscenium")).id;
+        const saved = await tutorialProgress(page);
+        if (saved?.attempts?.some((a) => a.id === play && a.status === "finished"))
+          throw new Error("the finish wrote over the progress another window had changed");
+        await tutorialOpen(page);
+        await page
+          .getByRole("button", { name: "Reload Saved Tutorial Progress", exact: true })
+          .click();
+        await until(
+          page,
+          "the progress reloaded",
+          () =>
+            !document
+              .querySelector(".tutorials")
+              ?.textContent.includes("changed in another window"),
+        );
+        await returnToMyPlay(page);
+      },
+    },
+    {
+      // The Guide from Help & Tutorials
+      // (docs/app/preferences-and-help/tutorials.md#TUT-D102): a row of its
+      // own under the lessons and their practice, saying what it is and that
+      // it opens in the browser, which it does, handing the browser the
+      // Guide's address, with the sheet left as it was. In the writer's own
+      // play, where the check before leaves the window.
+      name: "docs/app/preferences-and-help/tutorials.md#TUT-D102 · Help & Tutorials opens the Proscenium Guide in the browser",
+      feature: "tutorial",
+      async run(page) {
+        await tutorialOpen(page);
+        const row = page.locator(".tutorials .tutorials__guide");
+        const guide = row.getByRole("button", { name: "Proscenium Guide", exact: true });
+        await guide.waitFor({ timeout: 5000 });
+        await visible(page, ".tutorials .tutorials__guide", { minHeight: 20 });
+        const says = (await row.innerText()).replace(/\s+/g, " ");
+        if (!says.includes("docs.proscenium.ink") || !says.includes("Opens in your browser"))
+          throw new Error(`the Guide's row says "${says}"`);
+        // Under the lessons and their practice, as the last of the sheet's rows.
+        const last = await page.evaluate(() => {
+          const rows = [...document.querySelector(".tutorials").children];
+          return rows.at(-1)?.classList.contains("tutorials__guide");
+        });
+        if (!last) throw new Error("the Guide's row is not the last of Help & Tutorials'");
+        const before = (await page.evaluate(() => window.__prosceniumPagesOpened())).length;
+        await guide.click();
+        const opened = await until(
+          page,
+          "the Guide's row to open the Guide",
+          async (n) => {
+            const pages = await window.__prosceniumPagesOpened();
+            return pages.length > n ? pages.slice(n) : null;
+          },
+          before,
+        );
+        if (JSON.stringify(opened) !== JSON.stringify(["guide"]))
+          throw new Error(`the Guide's row opened ${JSON.stringify(opened)}, not the Guide`);
+        if (!(await page.locator(".tutorials").count()))
+          throw new Error("opening the Guide closed Help & Tutorials");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".tutorials", { state: "detached", timeout: 5000 });
+      },
+    },
+    {
       // A tutorial check that failed mid-lesson would leave practice open, and every check
       // after it would fail on the wrong play. This puts the writer's play back either way.
       name: "tutorials · the writer's own play is back after the tutorial checks",
@@ -8901,6 +11190,460 @@ export function smokeChecks({ audit, hold }) {
           )
         )
           throw new Error("practice is still open");
+      },
+    },
+    {
+      // What's New after an update (docs/app/preferences-and-help/tutorials.md#TUT-13):
+      // a first launch records this release as seen and shows nothing, so a
+      // new writer gets the welcome and the tutorials. Then an update is
+      // staged, the release before this one as the last seen, and the reload
+      // that ends the check is the first launch after it.
+      name: "what's new · nothing on a first launch, and an update staged",
+      feature: "tutorial",
+      async run(page) {
+        const seen = await until(
+          page,
+          "this release recorded as seen at the first launch",
+          async () => {
+            const v = await window.__prosceniumWhatsNewSeen();
+            return v ?? false;
+          },
+        );
+        if (!/^\d+\.\d+$/.test(seen))
+          throw new Error(`the first launch recorded ${JSON.stringify(seen)}, not a minor version`);
+        await elapse(page, 1500, "What's New is looked for every 250 ms once the launch settles");
+        if (await page.locator(".whatsnew").count())
+          throw new Error("What's New came up on a first launch");
+        const [major, minor] = seen.split(".").map(Number);
+        const before = minor > 0 ? `${major}.${minor - 1}` : `${major - 1}.99`;
+        await page.evaluate((v) => window.__prosceniumWhatsNewSeen(v), before);
+        await page.reload();
+      },
+    },
+    {
+      // The launch after the update: it comes up by itself once the launch
+      // has settled, says what is new in three to five lines, each with a
+      // Show Me, and showing it records it as seen
+      // (docs/app/preferences-and-help/tutorials.md#TUT-14).
+      name: "what's new · comes up by itself after an update, once",
+      feature: "tutorial",
+      async run(page) {
+        await until(
+          page,
+          "What's New, by itself after the update",
+          () => !!document.querySelector(".whatsnew"),
+          undefined,
+          20000,
+        );
+        await visible(page, ".whatsnew", { minWidth: 300, minHeight: 120 });
+        const sheet = page.getByRole("dialog", { name: /^What’s New in Proscenium \d+\.\d+$/ });
+        if ((await sheet.count()) !== 1) throw new Error("What's New is not named for its release");
+        const release = (await sheet.locator(".sheet__title").textContent())?.match(/\d+\.\d+$/)?.[0];
+        const shows = await sheet.getByRole("button", { name: /^Show Me: / }).count();
+        if (shows < 3 || shows > 5) throw new Error(`What's New has ${shows} Show Me buttons, not 3 to 5`);
+        const rows = await page.locator(".whatsnew__item").count();
+        if (rows !== shows) throw new Error(`${rows} lines and ${shows} Show Me buttons`);
+        if (!(await page.evaluate(() => !!document.activeElement?.closest(".modal-scrim"))))
+          throw new Error("the keyboard is not in What's New");
+        const seen = await page.evaluate(() => window.__prosceniumWhatsNewSeen());
+        if (seen !== release)
+          throw new Error(`showing What's New ${release} recorded ${JSON.stringify(seen)}`);
+        await audit(page, "whats-new");
+        await sheet.getByRole("button", { name: "Done", exact: true }).click();
+        await page.waitForSelector(".whatsnew", { state: "detached" });
+        await page.reload();
+      },
+    },
+    {
+      // Seen, so not again; Help › What's New in Proscenium opens it at any
+      // time (docs/app/preferences-and-help/tutorials.md#TUT-15), and ⎋ closes it.
+      name: "what's new · not again at the next launch, and Help opens it",
+      feature: "tutorial",
+      async run(page) {
+        await walkIntoPlay(page);
+        await elapse(page, 1500, "What's New is looked for every 250 ms once the launch settles");
+        if (await page.locator(".whatsnew").count())
+          throw new Error("What's New came up again at the launch after it was seen");
+        await whatsNewOpen(page);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".whatsnew", { state: "detached" });
+      },
+    },
+    {
+      // Show Me opens the place and points at the control beside it, never
+      // over it, with the tutorials' own card and ring; Back to What's New
+      // closes the place and returns (docs/app/preferences-and-help/tutorials.md#TUT-16).
+      name: "what's new · Show Me points at Backdrops in Settings, and Back returns",
+      feature: "tutorial",
+      async run(page) {
+        await whatsNewShowMe(page, "Backdrops", "backdrop");
+        if (!(await page.locator(".settings").count()))
+          throw new Error("Show Me for Backdrops did not open Settings");
+        // In the sheet, the card is in reach of the keyboard and not inert.
+        if (await page.evaluate(() => !!document.querySelector(".tutorial-cue")?.closest("[inert]")))
+          throw new Error("the card at Backdrops is inert behind Settings");
+        await clearOfSheets(page);
+        await audit(page, "whats-new · show me in settings");
+        await page.getByRole("button", { name: "Back to What’s New", exact: true }).click();
+        await page.waitForSelector(".whatsnew");
+        if (await page.locator(".settings").count())
+          throw new Error("Back to What's New left Settings open");
+        if (await page.locator(".tutorial-cue").count())
+          throw new Error("Back to What's New left the card up");
+        if (await page.locator(".whatsnew-tour").count())
+          throw new Error("Back to What's New left the tour's bar up over the list");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".whatsnew", { state: "detached" });
+      },
+    },
+    {
+      // The way back is never anchored to the control, so nothing the writer
+      // does elsewhere moves it or takes it away: a click on the script, a
+      // scroll, a sheet opening over it and closing again. Over the sheet it
+      // stays on top and the sheet keeps its buttons above it; after it all,
+      // it still works (docs/app/preferences-and-help/tutorials.md#TUT-18).
+      name: "what's new · the way back stays put through a click away, a scroll and a sheet",
+      feature: "tutorial",
+      async run(page) {
+        await whatsNewShowMe(page, "A running time", "running-time");
+        const at = await tourBar(page, "3 of 5");
+        await page
+          .locator(".ProseMirror")
+          .first()
+          .click({ position: { x: 60, y: 40 } });
+        await tourBarStill(page, at, "a click on the script");
+        await page.evaluate(() => {
+          const pane = document.querySelector(".play-page")?.closest(".pane__body");
+          if (pane) pane.scrollTop = Math.round(pane.scrollHeight * 0.5);
+        });
+        await tourBarStill(page, at, "a scroll of the script");
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".sheet .prefs", { timeout: 5000 });
+        await tourBarStill(page, at, "Settings opening over it");
+        await clearOfSheets(page);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await tourBarStill(page, at, "Settings closing");
+        await page.getByRole("button", { name: "Back to What’s New", exact: true }).click();
+        await page.waitForSelector(".whatsnew");
+        if (await page.locator(".whatsnew-tour").count())
+          throw new Error("Back to What's New left the tour's bar up over the list");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".whatsnew", { state: "detached" });
+      },
+    },
+    {
+      // Export, which Show Me opened, closes under the tour: its card and ring
+      // go with the control, the bar stays. Previous and Next walk the lines,
+      // each opening its place; Close ends the tour and leaves the place
+      // open; Help picks the tour up at that line, and Back from there is
+      // the list (docs/app/preferences-and-help/tutorials.md#TUT-18).
+      name: "what's new · Previous and Next walk the lines, and Help picks the tour up where it closed",
+      feature: "tutorial",
+      async run(page) {
+        const bar = page.locator(".whatsnew-tour");
+        await whatsNewShowMe(page, "One Export screen", "export-type");
+        const at = await tourBar(page, "1 of 5");
+        await clearOfSheets(page);
+        if (!(await bar.getByRole("button", { name: "Previous", exact: true }).isDisabled()))
+          throw new Error("Previous is offered at the first line");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector('[data-tutorial="export-type"]', { state: "detached" });
+        await tourBarStill(page, at, "Export closing");
+        await until(page, "the card and ring gone with their control", () =>
+          [".tutorial-cue", ".tutorial-ring"].every((sel) => {
+            const el = document.querySelector(sel);
+            return !!el && getComputedStyle(el).display === "none";
+          }),
+        );
+        await bar.getByRole("button", { name: "Next", exact: true }).click();
+        await tourBar(page, "2 of 5");
+        await settledOn(page, '[data-tutorial="text-box"]', "Text boxes");
+        await bar.getByRole("button", { name: "Previous", exact: true }).click();
+        await tourBar(page, "1 of 5");
+        await settledOn(page, '[data-tutorial="export-type"]', "One Export screen");
+        await bar.getByRole("button", { name: "Close What’s New", exact: true }).click();
+        await page.waitForSelector(".whatsnew-tour", { state: "detached" });
+        await page.waitForSelector(".tutorial-cue", { state: "detached" });
+        if (!(await page.locator('[data-tutorial="export-type"]').count()))
+          throw new Error("Close on the tour's bar closed Export");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector('[data-tutorial="export-type"]', { state: "detached" });
+        await page.evaluate(() => window.__prosceniumMenu("whats-new"));
+        await page.waitForSelector(".whatsnew-tour", { timeout: 5000 });
+        await tourBar(page, "1 of 5");
+        await settledOn(page, '[data-tutorial="export-type"]', "One Export screen");
+        await bar.getByRole("button", { name: "Back to What’s New", exact: true }).click();
+        await page.waitForSelector(".whatsnew");
+        if (await page.locator('[data-tutorial="export-type"]').count())
+          throw new Error("Back to What's New left Export open");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".whatsnew", { state: "detached" });
+      },
+    },
+    {
+      name: "what's new · Show Me points at Export's types and at the format editor's whole pages",
+      feature: "tutorial",
+      async run(page) {
+        await whatsNewShowMe(page, "One Export screen", "export-type");
+        await closeTour(page);
+        // Close leaves the place open, as the writer may want it.
+        if (!(await page.locator('[data-tutorial="export-type"]').count()))
+          throw new Error("Close on the tour's bar closed Export");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector('[data-tutorial="export-type"]', { state: "detached" });
+        await whatsNewShowMe(page, "Whole pages", "format-fit");
+        if (!(await page.locator(".designer").count()))
+          throw new Error("Show Me for whole pages did not open the format editor");
+        // Back stacks What's New over the format editor, which stays open.
+        await page.getByRole("button", { name: "Back to What’s New", exact: true }).click();
+        await page.waitForSelector(".whatsnew");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".whatsnew", { state: "detached" });
+        if (!(await page.locator(".designer").count()))
+          throw new Error("Back to What's New closed the format editor");
+        await closeDesigner(page);
+      },
+    },
+    {
+      // Text boxes are made on a page before or after the script: Show Me
+      // opens the first page before it, where it prints, with its bar and
+      // Text Box showing.
+      name: "what's new · Show Me opens the first page before the script, at Text Box",
+      feature: "tutorial",
+      async run(page) {
+        await whatsNewShowMe(page, "Text boxes", "text-box");
+        if (
+          await page.evaluate(() =>
+            /isn’t on screen/.test(document.querySelector(".tutorial-cue")?.textContent ?? ""),
+          )
+        )
+          throw new Error("the card at Text Box says it cannot find it");
+        await closeTour(page);
+      },
+    },
+    {
+      // ⌃⇥ lands on Back to What's New first, from the script and from
+      // inside a sheet, and says which line the tour is at; ⎋ goes back where
+      // it came from, the arrows move along the bar, and ⏎ on Close ends the
+      // tour (docs/app/preferences-and-help/tutorials.md#TUT-18).
+      name: "what's new · Control-Tab reaches the way back from the script and from inside a sheet",
+      feature: "tutorial",
+      async run(page) {
+        const onBack = async (from) => {
+          try {
+            await until(page, `the keyboard on Back to What's New, from ${from}`, () => {
+              const a = document.activeElement;
+              return !!a?.closest(".whatsnew-tour") && a.textContent === "Back to What’s New";
+            });
+          } catch (e) {
+            const on = await page.evaluate(() => {
+              const a = document.activeElement;
+              return a ? `${a.tagName.toLowerCase()}.${a.className} “${(a.textContent ?? "").slice(0, 30)}”` : "nothing";
+            });
+            throw new Error(`${e.message}; the keyboard is on ${on}`, { cause: e });
+          }
+        };
+        // The script's own focus lands a frame late (TipTap): a key pressed
+        // before it would be taken back to the script with it.
+        const inScript = async () => {
+          await page.locator(".ProseMirror").first().focus();
+          await drawn(page);
+          await drawn(page);
+          await until(page, "the keyboard in the script", () =>
+            !!document.activeElement?.closest(".ProseMirror"),
+          );
+        };
+        await whatsNewShowMe(page, "A running time", "running-time");
+        await inScript();
+        await recordAnnouncements(page);
+        await page.keyboard.press("Control+Tab");
+        await onBack("the script");
+        await announced(page, "What’s New, 3 of 5: A running time.");
+        await page.keyboard.press("Escape");
+        await until(page, "the keyboard back in the script", () =>
+          !!document.activeElement?.closest(".ProseMirror"),
+        );
+        if (!(await page.locator(".whatsnew-tour").count()))
+          throw new Error("⎋ on the tour's bar took it away");
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".sheet .prefs", { timeout: 5000 });
+        await until(page, "the keyboard in Settings", () =>
+          !!document.activeElement?.closest(".modal-scrim"),
+        );
+        await page.keyboard.press("Control+Tab");
+        await onBack("inside Settings");
+        await page.keyboard.press("Escape");
+        await until(page, "the keyboard back in Settings", () =>
+          !!document.activeElement?.closest(".modal-scrim"),
+        );
+        if (!(await page.locator(".sheet .prefs").count()))
+          throw new Error("⎋ on the tour's bar closed Settings");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await inScript();
+        await page.keyboard.press("Control+Tab");
+        await onBack("the script again");
+        await page.keyboard.press("ArrowRight");
+        await until(
+          page,
+          "the arrow on Close What's New",
+          () => document.activeElement?.getAttribute("aria-label") === "Close What’s New",
+        );
+        await page.keyboard.press("ArrowLeft");
+        await onBack("Close, by the arrow");
+        await page.keyboard.press("End");
+        await page.keyboard.press("Enter");
+        await page.waitForSelector(".whatsnew-tour", { state: "detached" });
+        await page.waitForSelector(".tutorial-cue", { state: "detached" });
+        await until(page, "the keyboard back in the script", () =>
+          !!document.activeElement?.closest(".ProseMirror"),
+        );
+      },
+    },
+    {
+      // With Show running time off the status bar has no figure, so Show Me
+      // goes to the switch that brings it back, and says so
+      // (docs/app/preferences-and-help/tutorials.md#TUT-16).
+      name: "what's new · with the running time off, Show Me points at its switch",
+      feature: "tutorial",
+      async run(page) {
+        const switched = (on) =>
+          until(
+            page,
+            `Show running time ${on ? "on" : "off"}`,
+            (on) =>
+              document
+                .querySelector('.prefs__panel [role="switch"][aria-label="Show running time"]')
+                ?.getAttribute("aria-checked") === String(on),
+            on,
+          );
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".sheet .prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Writing" }).click();
+        const toggle = page.getByRole("switch", { name: "Show running time" });
+        await toggle.click();
+        await switched(false);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await whatsNewShowMe(page, "A running time", "running-time-setting");
+        const said = await page.locator(".tutorial-cue .tutorial-cue__say").textContent();
+        if (!/^Turn this on/.test(said ?? ""))
+          throw new Error(`the card at the switch says ${JSON.stringify(said)}`);
+        // On again from the switch the card points at; Back closes Settings.
+        await toggle.click();
+        await switched(true);
+        await page.getByRole("button", { name: "Back to What’s New", exact: true }).click();
+        await page.waitForSelector(".whatsnew");
+        if (await page.locator(".prefs").count())
+          throw new Error("Back to What's New left Settings open");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".whatsnew", { state: "detached" });
+        await until(page, "the running time back in the status bar", () =>
+          !!document.querySelector(".statusbar__runtime"),
+        );
+      },
+    },
+    {
+      // From the Plays screen, a place in a play opens the writer's most
+      // recent play first.
+      name: "what's new · from the Plays screen, Show Me opens the most recent play",
+      feature: "tutorial",
+      async run(page) {
+        await page.keyboard.press("Meta+Shift+O");
+        await page.waitForSelector(".vault-list");
+        await whatsNewShowMe(page, "A running time", "running-time");
+        if (!(await page.locator(".play-page").count()))
+          throw new Error("Show Me from the Plays screen opened no play");
+        await closeTour(page);
+      },
+    },
+    {
+      // The tour in the smallest window the app has (src-tauri/tauri.conf.json:
+      // 820 by 560) with the interface text at 200 percent, where it was first
+      // drawn wrong: the bar stood on the status bar and over Text Box, the
+      // card's words ran under the bar, and Export's file types were squeezed
+      // out of a body with no height. At every line the bar is whole and
+      // unclipped above the status bar, the card is in the window and clear of
+      // the bar and the ring, and a press at the ring's middle lands on the
+      // control (docs/app/preferences-and-help/tutorials.md#TUT-18). Ends as it
+      // began: text at 100 percent, the window its size, nothing open.
+      name: "what's new · in the smallest window at 200 percent text, each line stands clear",
+      feature: "tutorial",
+      async run(page) {
+        const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+        const textSize = async (percent) => {
+          await page.keyboard.press("Meta+Comma");
+          await page.waitForSelector(".sheet .prefs", { timeout: 5000 });
+          await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+          await page.evaluate((percent) => {
+            const field = document.querySelector('.prefs [aria-label="Text size"]');
+            field.value = String(percent);
+            field.dispatchEvent(new Event("change", { bubbles: true }));
+          }, percent);
+          await until(
+            page,
+            `interface text at ${percent} percent`,
+            (px) => getComputedStyle(document.querySelector(".prefs__tab")).fontSize === px,
+            `${(13 * percent) / 100}px`,
+          );
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        };
+        // Put back, pass or fail, what every later act starts from: failing here
+        // once left the real app at the smallest window and twice the text, and
+        // every act after it failed at its start.
+        let enlarged = false;
+        const putBack = async () => {
+          if (await page.locator(".whatsnew-tour").count()) await closeTour(page);
+          for (let i = 0; i < 4 && (await page.locator(".modal-scrim").count()); i++) {
+            await page.keyboard.press("Escape");
+            await drawn(page);
+          }
+          if (await page.locator(".designer").count()) await closeDesigner(page);
+          if (enlarged) await textSize(100);
+        };
+        await page.setViewportSize({ width: 820, height: 560 });
+        try {
+          await drawn(page);
+          enlarged = true;
+          await textSize(200);
+          await whatsNewOpen(page);
+          await page
+            .getByRole("button", { name: "Show Me: One Export screen", exact: true })
+            .click();
+          await page.waitForSelector(".whatsnew", { state: "detached" });
+          const bar = page.locator(".whatsnew-tour");
+          const lines = [
+            ["export-type", "One Export screen"],
+            ["text-box", "Text boxes"],
+            ["running-time", "A running time"],
+            ["backdrop", "Backdrops"],
+            ["format-fit", "Whole pages"],
+          ];
+          for (const [i, [target, lead]] of lines.entries()) {
+            if (i) await bar.getByRole("button", { name: "Next", exact: true }).click();
+            await tourBar(page, `${i + 1} of 5`);
+            // The ring goes round the part of the control on screen (a sheet's
+            // body this small can cut it), so it is held by where a press at its
+            // middle lands, in tourStandsClear, not by the control's whole box.
+            await guideStill(page);
+            await tourStandsClear(page, target, lead);
+          }
+          await bar.getByRole("button", { name: "Back to What’s New", exact: true }).click();
+          await page.waitForSelector(".whatsnew");
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".whatsnew", { state: "detached" });
+          await putBack();
+          enlarged = false;
+        } catch (e) {
+          await putBack().catch(() => {});
+          enlarged = false;
+          throw e;
+        } finally {
+          await page.setViewportSize(size);
+          await drawn(page);
+        }
       },
     },
     {
@@ -8987,7 +11730,7 @@ export function smokeChecks({ audit, hold }) {
       name: "usability · tutorials, appearance, dictionary and formats",
       feature: "app",
       async run(page) {
-        await page.getByRole("button", { name: "Help & Tutorials", exact: true }).click();
+        await pressOnTheBar(page, "Help & Tutorials");
         await page.getByRole("button", { name: "Format the Script", exact: true }).click();
         await visible(page, ".tutorials__detail", { minWidth: 200, minHeight: 50 });
         await audit(page, "tutorials");
@@ -9673,6 +12416,274 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // Every sheet stands where Settings does (docs/engineering/design-system.md#UI-67):
+      // centred across the window and down the part of it below the toolbar,
+      // rounded on every corner. Help & Tutorials and Play Language used to
+      // hang from the toolbar, square-topped, like a strip stuck to the top of
+      // the window. Measured where each comes to rest: a sheet drops 12px
+      // into place. Then a docked iPad keyboard, as use-keyboard-inset.ts
+      // writes it: the sheet stands in the middle of what the keys leave.
+      name: "docs/engineering/design-system.md#UI-67 · every sheet stands in the middle of the window, above an iPad's keyboard",
+      feature: "app",
+      async run(page) {
+        const placed = (which, keys = 0) => sheetStandsCentred(page, which, keys);
+        const close = async () => {
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".modal-scrim", { state: "detached", timeout: 5000 });
+        };
+        await pressOnTheBar(page, "Help & Tutorials");
+        await page.waitForSelector(".tutorials", { timeout: 5000 });
+        await placed("Help & Tutorials");
+        await close();
+        await openFromDocumentMenu(page, "Play Language…");
+        await placed("Play Language");
+        await close();
+        await openFromDocumentMenu(page, "Draft Label…");
+        await placed("Draft Label");
+        await close();
+        const keys = 320;
+        const prior = await page.evaluate((px) => {
+          const root = document.documentElement;
+          const was = root.style.getPropertyValue("--kb-inset");
+          root.style.setProperty("--kb-inset", `${px}px`);
+          return was;
+        }, keys);
+        try {
+          await openFromDocumentMenu(page, "Draft Label…");
+          await placed("Draft Label, over a docked keyboard", keys);
+          await close();
+        } finally {
+          await page.evaluate((was) => {
+            const root = document.documentElement;
+            if (was) root.style.setProperty("--kb-inset", was);
+            else root.style.removeProperty("--kb-inset");
+          }, prior);
+        }
+      },
+    },
+    {
+      // The Program waits for its first sponsor
+      // (docs/app/preferences-and-help/settings.md#SET-32): with no one on the
+      // roll, public or private, About has no heading for it, no line and no
+      // note. It used to say the house was dark and ask for the first name, a
+      // request with no one yet to thank. The roll ships empty
+      // (src/app/settings/patrons.test.ts holds it so); the first sponsor
+      // changes both.
+      name: "docs/app/preferences-and-help/settings.md#SET-32 · About shows no Program until someone sponsors",
+      feature: "app",
+      async run(page) {
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "About" }).click();
+        await until(
+          page,
+          "the About section",
+          () => document.querySelector(".prefs__panel .settings__title")?.textContent === "About",
+        );
+        const about = await page.evaluate(() => {
+          const panel = document.querySelector(".prefs__panel");
+          return {
+            headings: [...panel.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((h) =>
+              h.textContent.trim(),
+            ),
+            text: panel.textContent,
+          };
+        });
+        if (about.headings.some((h) => /program/i.test(h)))
+          throw new Error(`About heads a Program with no one on its roll: ${about.headings.join(" · ")}`);
+        for (const words of ["house is dark", "could be yours", "sponsors on GitHub"])
+          if (about.text.includes(words))
+            throw new Error(`About still says “${words}” with no sponsor`);
+        if (!about.headings.some((h) => /acknowledg/i.test(h)))
+          throw new Error(`About lost its Acknowledgments: ${about.headings.join(" · ")}`);
+        // Settings reopens where it was left: back to the section it was on.
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+      },
+    },
+    {
+      // The top bar folds when it is too cramped for its window
+      // (docs/engineering/design-system.md#UI-65), on any pointer. A Mac's
+      // window gives 70 points of the bar's left side to its own buttons, and
+      // the changes switch widens its right, so in a Mac window under about
+      // 1140 points the centred view switcher lay over the play's title,
+      // which is also the document menu: its name was gone, and a click on
+      // what was left of it chose Script. The real Mac app runs this with its
+      // own buttons; here the bar is given their room as a Mac's is
+      // (window-shell.css, `.is-macos`), and given it back after.
+      name: "docs/engineering/design-system.md#UI-65 · the play's title never lies under the view switcher: a bar too cramped for its window folds",
+      feature: "app",
+      async run(page) {
+        // A toast a check before left open (an update's that failed) is
+        // closed first: the window is narrowed and widened under nothing.
+        await dismissToasts(page);
+        const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+        const mac = await page.evaluate(() => document.documentElement.classList.contains("is-macos"));
+        // The window wide again: the bar is wide again, with nothing in More.
+        const wideAgain = (why) =>
+          until(
+            page,
+            `the wide bar, Help & Tutorials in sight, ${why}`,
+            () =>
+              !document.querySelector(".toolbar")?.classList.contains("toolbar--folded") &&
+              [...document.querySelectorAll(".toolbar__right button")].some(
+                (b) => b.textContent.trim() === "Help & Tutorials",
+              ),
+          );
+        try {
+          for (const lights of mac ? [true] : [false, true]) {
+            await page.evaluate((on) => document.documentElement.classList.toggle("is-macos", on), lights);
+            for (const width of [1280, 1100, 1000, 900, 820]) {
+              await page.setViewportSize({ width, height: 600 });
+              const at = `${width} points wide${lights ? ", with a Mac's window buttons" : ""}`;
+              await until(
+                page,
+                `the play's title clear of the view switcher, ${at}`,
+                () => {
+                  const title = document.querySelector(".doctitle");
+                  const views = document.querySelector(".toolbar__centre > .viewswitch");
+                  if (!title || !views) return false;
+                  const t = title.getBoundingClientRect();
+                  const v = views.getBoundingClientRect();
+                  const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+                  return t.right <= v.left && !!hit?.closest(".doctitle");
+                },
+              );
+              // Folded, Help & Tutorials and Feedback are in More; wide, in sight.
+              const bar = await page.evaluate(() => ({
+                folded: document.querySelector(".toolbar")?.classList.contains("toolbar--folded"),
+                help: [...document.querySelectorAll(".toolbar__right button")].some(
+                  (b) => b.textContent.trim() === "Help & Tutorials",
+                ),
+                more: !!document.querySelector('.toolbar__right [aria-label="More"]'),
+              }));
+              if (bar.folded ? bar.help || !bar.more : !bar.help)
+                throw new Error(
+                  `${at}: the bar is ${bar.folded ? "folded" : "wide"}, Help & Tutorials ${bar.help ? "in sight" : "out of sight"}, More ${bar.more ? "in sight" : "out of sight"}`,
+                );
+            }
+          }
+          await page.evaluate((on) => document.documentElement.classList.toggle("is-macos", on), mac);
+          // Wide again at 1280 points, with room for all the wide bar holds:
+          // in the real Mac app's window a play with changes needs more than
+          // its 1100 points, and its bar is folded there. At 1440 the bar has
+          // room even for text at 200 percent, and the fold below would never
+          // come.
+          await page.setViewportSize({ width: 1280, height: size.height });
+          await wideAgain("once the window is wide again");
+          // Text at 200 percent crams the bar in this window too, and it folds;
+          // the text back, however its scale was set, the bar is wide again.
+          // Its measure once listened to Settings alone, and a scale set back
+          // any other way left Feedback in More for good.
+          const scale = await page.evaluate(() => {
+            const root = document.documentElement;
+            const was = root.style.getPropertyValue("--ui-scale");
+            root.style.setProperty("--ui-scale", "2");
+            return was;
+          });
+          try {
+            await until(page, "the bar folded with the text at 200 percent", () =>
+              document.querySelector(".toolbar")?.classList.contains("toolbar--folded"),
+            );
+          } finally {
+            await page.evaluate((was) => {
+              const root = document.documentElement;
+              if (was) root.style.setProperty("--ui-scale", was);
+              else root.style.removeProperty("--ui-scale");
+            }, scale);
+          }
+          await wideAgain("once the text is back at its size");
+        } finally {
+          await page.evaluate((on) => document.documentElement.classList.toggle("is-macos", on), mac);
+          await page.setViewportSize(size);
+        }
+      },
+    },
+    {
+      // Every sheet and alert in the app stands in the middle of the window
+      // (docs/engineering/design-system.md#UI-67), in a large window and a
+      // small one: each opened as a writer opens it, from a key, the toolbar,
+      // the play's menu, the binder and the plays list, and closed with
+      // Escape. Import a Draft once had a cluttered screen standing at the top
+      // of the window; Rename and Move to the Trash are the plays list's. The
+      // play is opened again at the end, and the window put back.
+      name: "docs/engineering/design-system.md#UI-67 · every sheet and alert stands centred, in a large window and a small one",
+      feature: "app",
+      async run(page) {
+        const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+        const sizes = [
+          { width: 1280, height: 800 },
+          { width: 900, height: 600 },
+        ];
+        const close = async () => {
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".modal-scrim", { state: "detached", timeout: 5000 });
+        };
+        const button = (name) => page.getByRole("button", { name, exact: true }).click();
+        const inThePlay = [
+          ["Settings", () => page.keyboard.press("Meta+Comma")],
+          ["Keyboard Shortcuts", () => page.keyboard.press("Meta+Slash")],
+          ["Help & Tutorials", () => pressOnTheBar(page, "Help & Tutorials")],
+          ["Send Feedback", () => pressOnTheBar(page, "Feedback")],
+          ["Play Language", () => openFromDocumentMenu(page, "Play Language…")],
+          ["Draft Label", () => openFromDocumentMenu(page, "Draft Label…")],
+          ["Add Page", () => openFromDocumentMenu(page, "Add Page…")],
+          ["Save As", () => openFromDocumentMenu(page, "Save As…")],
+          ["Rename Play", () => openFromDocumentMenu(page, "Rename Play…")],
+          ["Export PDF", () => openFromDocumentMenu(page, "Export PDF")],
+          // The binder folds to its strip below 1000 points: Move… is opened
+          // from it in the large window alone.
+          [
+            "Move, from the binder",
+            async () => {
+              await page.getByRole("button", { name: "Actions for “The Weight of Water”" }).click();
+              await page.getByRole("menuitem", { name: "Move…", exact: true }).click();
+            },
+            { wide: true },
+          ],
+        ];
+        const onThePlays = [
+          ["Import a Draft", () => button("Import a Draft…")],
+          [
+            "Rename, from the plays list",
+            async () => {
+              await page.getByRole("button", { name: "More actions for “The Lighthouse”" }).click();
+              await page.getByRole("menuitem", { name: "Rename…", exact: true }).click();
+            },
+          ],
+          [
+            "Move to the Trash, from the plays list",
+            async () => {
+              await page.getByRole("button", { name: "More actions for “The Lighthouse”" }).click();
+              await page.getByRole("menuitem", { name: /^Move to/ }).click();
+            },
+          ],
+        ];
+        const each = async (list) => {
+          for (const at of sizes) {
+            await page.setViewportSize(at);
+            for (const [which, open, { wide = false } = {}] of list) {
+              if (wide && at.width < 1000) continue;
+              await open();
+              await sheetStandsCentred(page, `${which}, in a window ${at.width} by ${at.height}`);
+              await close();
+            }
+          }
+        };
+        try {
+          await each(inThePlay);
+          await page.keyboard.press("Meta+Shift+KeyO");
+          await page.waitForSelector(".vault-list", { timeout: 15000 });
+          await each(onThePlays);
+        } finally {
+          await page.setViewportSize(size);
+        }
+        await page.locator(".playrow__title", { hasText: /^The Weight of Water$/ }).click();
+        await page.waitForSelector(".play-page", { timeout: 20000 });
+      },
+    },
+    {
       // A bare ⌘, reopens wherever the writer last was. (openSettings(section)
       // is the designer's way back to Settings › Formats: "formats · designer".)
       name: "settings · deep link",
@@ -9792,6 +12803,405 @@ export function smokeChecks({ audit, hold }) {
         await until(page, "gilt again", () => document.documentElement.dataset.accent === "gilt");
         await page.keyboard.press("Escape");
         await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+      },
+    },
+    {
+      // docs/engineering/design-system.md#UI-D113: the backdrop is a radio group
+      // of six small windows, one Tab stop, where an arrow moves AND chooses;
+      // each recolours the desk and the frame at once, the chrome's theme
+      // colour with it, draws its swatch in its own colours, and is kept.
+      // Under each one, and on a white page, the play is audited by day and at
+      // night: every backdrop holds its surfaces at Muslin's luminance, and
+      // axe is the proof that nothing on any of them reads under AA. The
+      // Settings sheet is audited once under Slate, whose cards and menus at
+      // night are its own. Ends on Muslin and Cream, as it began.
+      name: "settings · each backdrop and the page colour, chosen with the keys, recolour the app and are kept",
+      feature: "app",
+      async run(page) {
+        const names = ["Muslin", "Linen", "Bronze", "Graphite", "Baize", "Slate"];
+        const open = async () => {
+          await page.keyboard.press("Meta+Comma");
+          await page.waitForSelector(".prefs", { timeout: 5000 });
+          await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+          await page.waitForSelector(".settings__backdrops", { timeout: 5000 });
+        };
+        const close = async () => {
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        };
+        const read = () =>
+          page.evaluate(() => {
+            const root = document.documentElement;
+            const rgb = (hex) => {
+              const h = hex.trim();
+              return `rgb(${[1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
+            };
+            const chosen = document.querySelector(
+              '.settings__backdrops [role="radio"][aria-checked="true"]',
+            );
+            let kept = null;
+            try {
+              kept = JSON.parse(localStorage.getItem("proscenium:settings") ?? "null");
+            } catch {}
+            return {
+              backdrop: root.dataset.backdrop,
+              pageColor: root.dataset.pageColor,
+              desk: rgb(getComputedStyle(root).getPropertyValue("--desk")),
+              art: chosen
+                ? getComputedStyle(chosen.querySelector(".backdropswatch__art")).backgroundColor
+                : null,
+              chosen: chosen?.getAttribute("aria-label") ?? null,
+              name: document.querySelector(".settings__backdropname")?.textContent ?? "",
+              stops: document.querySelectorAll('.settings__backdrops [role="radio"][tabindex="0"]')
+                .length,
+              focus: document.activeElement?.getAttribute("aria-label") ?? null,
+              named: document.querySelector('meta[name="theme-color"]')?.content ?? null,
+              chrome: getComputedStyle(root).getPropertyValue("--chrome").trim(),
+              sheet: getComputedStyle(document.querySelector(".play-page")).backgroundColor,
+              forced: matchMedia("(forced-colors: active)").matches,
+              kept: kept && { backdrop: kept.backdrop, pageColor: kept.pageColor },
+            };
+          });
+        const kept = (what, value) =>
+          until(
+            page,
+            `${what} "${value}" kept`,
+            ([key, want]) => {
+              try {
+                return JSON.parse(localStorage.getItem("proscenium:settings") ?? "{}")[key] === want;
+              } catch {
+                return false;
+              }
+            },
+            [what, value],
+          );
+        const focusChosen = () =>
+          page.locator('.settings__backdrops [role="radio"][aria-checked="true"]').focus();
+
+        await open();
+        const first = await read();
+        if (first.backdrop !== "muslin" || first.chosen !== "Muslin" || first.stops !== 1)
+          throw new Error(`the fixture opened on ${JSON.stringify(first)}, not Muslin, one Tab stop`);
+        if (!first.name.startsWith("Muslin"))
+          throw new Error(`the backdrop is named "${first.name}"`);
+        await focusChosen();
+        try {
+          for (const [i, name] of names.entries()) {
+            if (i === 0) continue;
+            const id = name.toLowerCase();
+            await page.keyboard.press("ArrowRight");
+            await until(page, `${name} chosen`, (want) => document.documentElement.dataset.backdrop === want, id);
+            await kept("backdrop", id);
+            const now = await read();
+            if (now.chosen !== name || now.focus !== name || now.stops !== 1 || !now.name.startsWith(name))
+              throw new Error(`→ to ${name} left ${JSON.stringify(now)}`);
+            if (now.desk === first.desk)
+              throw new Error(`${name}'s desk is Muslin's, ${now.desk}`);
+            if (now.art !== now.desk)
+              throw new Error(`${name}'s swatch draws its desk ${now.art}, where the app's is ${now.desk}`);
+            if (now.named !== now.chrome)
+              throw new Error(`under ${name} the page's theme colour is ${now.named} and its chrome ${now.chrome}`);
+            if (id === "slate") await audit(page, "settings · appearance under slate");
+            await close();
+            await audit(page, `the play under ${id}`);
+            await open();
+            await focusChosen();
+          }
+          // The group wraps, and Home and End reach its ends, as every radio group's do.
+          await page.keyboard.press("ArrowRight");
+          await until(page, "Muslin after Slate", () => document.documentElement.dataset.backdrop === "muslin");
+          await page.keyboard.press("End");
+          await until(page, "End to Slate", () => document.documentElement.dataset.backdrop === "slate");
+          await page.keyboard.press("Home");
+          await until(page, "Home to Muslin", () => document.documentElement.dataset.backdrop === "muslin");
+          await kept("backdrop", "muslin");
+
+          // The page colour: White on screen, every sheet and every swatch's page.
+          await page.getByRole("button", { name: /^Page color:/ }).click();
+          await page.getByRole("menuitemradio", { name: "White", exact: true }).click();
+          await until(page, "a white page", () => document.documentElement.dataset.pageColor === "white");
+          await kept("pageColor", "white");
+          const white = await read();
+          const pages = await page.evaluate(() =>
+            [...document.querySelectorAll(".backdropswatch__page")].map(
+              (el) => getComputedStyle(el).backgroundColor,
+            ),
+          );
+          // Under forced colours (a PC's high contrast theme) the theme paints
+          // the sheets, whatever the page colour; the swatches are a picture,
+          // and their pages still show it.
+          const sheet = white.forced ? first.sheet : "rgb(255, 254, 251)";
+          if (white.sheet !== sheet || pages.some((p) => p !== "rgb(255, 254, 251)"))
+            throw new Error(`White drew the sheet ${white.sheet} and the swatches' pages ${pages.join(", ")}`);
+          await close();
+          await audit(page, "the play on a white page");
+          await open();
+        } finally {
+          await focusChosen();
+          await page.keyboard.press("Home");
+          if ((await read()).pageColor !== "cream") {
+            await page.getByRole("button", { name: /^Page color:/ }).click();
+            await page.getByRole("menuitemradio", { name: "Cream", exact: true }).click();
+          }
+        }
+        await until(
+          page,
+          "Muslin and Cream again",
+          () =>
+            document.documentElement.dataset.backdrop === "muslin" &&
+            document.documentElement.dataset.pageColor === "cream",
+        );
+        const last = await read();
+        if (last.sheet !== (last.forced ? first.sheet : "rgb(252, 248, 239)") || last.desk !== first.desk)
+          throw new Error(`Muslin and Cream again drew ${JSON.stringify(last)}`);
+        await kept("pageColor", "cream");
+        await close();
+      },
+    },
+    {
+      // docs/engineering/design-system.md#UI-75: the system's scroll bar, where
+      // it takes room, was a light lane and a grey thumb on every backdrop.
+      // Where the system's bars take room the page draws them itself, exactly
+      // as wide as the system's, so it must read them truly: marked "room"
+      // exactly when a box of the system's own loses width to its bar, and
+      // then a pane loses just that width. In every engine, the real apps'
+      // included, whose bars are the ones a writer has; an engine that draws
+      // no scroll bar at all (headless Chromium hides them, and so do overlay
+      // bars) is marked nothing and loses nothing.
+      name: "backdrops · the page marks the system's scroll bars where they take room, and a pane loses just their width",
+      feature: "app",
+      async run(page) {
+        const system = await page.evaluate(() => {
+          const probe = document.querySelector(".scrollprobe");
+          const pane = document.querySelector(".pane__body");
+          return {
+            probe: probe ? probe.offsetWidth - probe.clientWidth : null,
+            forced: matchMedia("(forced-colors: active)").matches,
+            marked: document.documentElement.dataset.scrollBars ?? null,
+            width: getComputedStyle(document.documentElement).getPropertyValue("--scroll-bar").trim(),
+            pane: pane ? pane.offsetWidth - pane.clientWidth : null,
+          };
+        });
+        if (system.probe === null) throw new Error("no box of the system's reads its scroll bars");
+        const room = system.forced ? 0 : system.probe;
+        if (room > 0 ? system.marked !== "room" || system.width !== `${room}px` : system.marked !== null)
+          throw new Error(`the system's bars take ${room}px and the page is marked ${JSON.stringify(system)}`);
+        if (room > 0 && system.pane !== room)
+          throw new Error(`the system's bars take ${room}px and a pane lost ${system.pane}px to the page's`);
+      },
+    },
+    {
+      // docs/engineering/design-system.md#UI-75: a bar the page draws has no
+      // lane and a thumb of the backdrop's. The system's way of taking room is
+      // stood in for by its mark (WebKit draws a scroller's bar its own way
+      // only from the scroller's making, so Settings is opened after it); a
+      // bar is drawn under Slate and under Muslin, by day and at night, and
+      // its thumb and its lane are read from the screen. The thumb is held to
+      // a swatch of --scroll-thumb drawn beside it in the same screenshot, not
+      // to the stylesheet's value: the real Windows app draws in its display's
+      // colour profile (Playwright's own Chromium is held to sRGB), which
+      // moved a right thumb 5 off its value and moves the swatch alike. An
+      // engine that draws no scroll bar at all (headless Chromium hides them)
+      // loses no width to one, and has nothing there to read.
+      name: "backdrops · a scroll bar that takes room is drawn in the backdrop's colours, as wide as the system's",
+      feature: "app",
+      async run(page) {
+        // A forced-colours theme keeps the system's bars, whose colours are its own.
+        if (await page.evaluate(() => matchMedia("(forced-colors: active)").matches)) return;
+        const began = await page.evaluate(() => ({
+          backdrop: document.documentElement.dataset.backdrop,
+          marked: document.documentElement.dataset.scrollBars ?? null,
+          width: document.documentElement.style.getPropertyValue("--scroll-bar"),
+          scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+        }));
+        const found = [];
+        let drew = 0;
+        try {
+          await page.evaluate(() => {
+            document.documentElement.dataset.scrollBars = "room";
+            document.documentElement.style.setProperty("--scroll-bar", "15px");
+          });
+          await page.keyboard.press("Meta+Comma");
+          await page.waitForSelector(".prefs", { timeout: 5000 });
+          await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+          await page.waitForSelector(".settings__backdrops", { timeout: 5000 });
+          for (const backdrop of ["slate", "muslin"])
+            for (const scheme of ["light", "dark"]) {
+              await page.evaluate((b) => {
+                document.documentElement.dataset.backdrop = b;
+              }, backdrop);
+              await page.emulateMedia({ colorScheme: scheme });
+              await until(
+                page,
+                `${backdrop} in the ${scheme} scheme`,
+                (w) => document.documentElement.dataset.theme === w,
+                scheme,
+              );
+              await drawn(page);
+              const bar = await page.evaluate(scrollBarOnScreen);
+              if (bar.lost === 0) continue;
+              drew += 1;
+              if (bar.lost !== 15) {
+                found.push(`${backdrop}, ${scheme}: Settings lost ${bar.lost}px to a 15px bar`);
+                continue;
+              }
+              // Read once the window draws the bar the same twice: the real
+              // Windows app drew the first bar after Settings opened 4 or 5
+              // lighter than its colour, toward the lane, and by a different
+              // amount on each try, then every later one exact. A bar drawn
+              // in the wrong colour draws the same every time, and fails.
+              let png = "";
+              for (let tries = 0; tries < 12; tries += 1) {
+                const again = (await page.screenshot({ clip: bar.clip, scale: "css" })).toString(
+                  "base64",
+                );
+                if (again === png) break;
+                png = again;
+                await page.waitForTimeout(100);
+              }
+              await page.evaluate(() => document.querySelector(".smoke-thumbswatch")?.remove());
+              for (const p of await page.evaluate(scrollBarColours, { png, ...bar }))
+                found.push(`${backdrop}, ${scheme}: ${p}`);
+            }
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".prefs", { state: "detached", timeout: 5000 });
+        } finally {
+          await page.evaluate((b) => {
+            document.querySelector(".smoke-thumbswatch")?.remove();
+            const root = document.documentElement;
+            root.dataset.backdrop = b.backdrop;
+            if (b.marked) root.dataset.scrollBars = b.marked;
+            else delete root.dataset.scrollBars;
+            if (b.width) root.style.setProperty("--scroll-bar", b.width);
+            else root.style.removeProperty("--scroll-bar");
+          }, began);
+          await page.emulateMedia({ colorScheme: began.scheme });
+          await until(
+            page,
+            "the scheme it began in",
+            (w) => document.documentElement.dataset.theme === w,
+            began.scheme,
+          );
+        }
+        if (found.length) throw new Error(found.join("\n"));
+        // Drawn in all four, or in none: an engine that draws bars draws every one.
+        if (drew !== 0 && drew !== 4) throw new Error(`a bar was drawn in ${drew} of the four`);
+      },
+    },
+    {
+      // A backdrop is the whole app's, not the frame's alone
+      // (docs/engineering/design-system.md#UI-69,
+      // docs/engineering/design-system.md#UI-73). Settings, Changes and the
+      // inspector's cards stayed cream on a grey desk while only the desk and
+      // the bars followed. Under Slate, chosen with the keys, each surface is
+      // opened and read by day and at night: nothing drawn may wear a colour
+      // of Muslin's where Slate has its own (muslinLeftOn). Settings is read
+      // section by section, with a menu open over it; then the play and its
+      // inspector, Changes, the board, the outline, Export, the format editor,
+      // What's New, a lesson's card over Settings, the Plays screen and Import
+      // over it. The act is its own, so the tour leaves nothing behind for a
+      // later check. A forced-colours theme (Windows' contrast themes) paints
+      // every surface in the system's colours under every backdrop, so there
+      // is no backdrop's colour to read, and the tour is not walked.
+      name: "backdrops · every surface takes the backdrop's colours, by day and at night",
+      feature: "app",
+      async run(page) {
+        if (await page.evaluate(() => matchMedia("(forced-colors: active)").matches)) return;
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+        await page.waitForSelector(".settings__backdrops", { timeout: 5000 });
+        await page.locator('.settings__backdrops [role="radio"][aria-checked="true"]').focus();
+        await page.keyboard.press("End");
+        await until(page, "Slate chosen", () => document.documentElement.dataset.backdrop === "slate");
+        const began = await page.evaluate(() =>
+          matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+        );
+        const found = [];
+        /** The surfaces now on screen, read in both schemes. */
+        const read = async (what) => {
+          for (const scheme of ["light", "dark"]) {
+            await page.emulateMedia({ colorScheme: scheme });
+            await until(
+              page,
+              `${what} in the ${scheme} scheme`,
+              (w) => document.documentElement.dataset.theme === w,
+              scheme,
+            );
+            await drawn(page);
+            const left = await page.evaluate(muslinLeftOn);
+            if (left.length) found.push({ where: `${what} (${scheme})`, left });
+          }
+        };
+        const shut = async (selector) => {
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(selector, { state: "detached", timeout: 5000 });
+        };
+        const view = async (name, selector) => {
+          await page.locator(".seg__btn", { hasText: name }).first().click();
+          await page.waitForSelector(selector, { timeout: 10000 });
+          await read(name);
+        };
+        try {
+          // Settings, every section, and a menu over it.
+          const tabs = page.locator('.prefs__nav [role="tab"]');
+          const count = await tabs.count();
+          for (let i = 0; i < count; i += 1) {
+            await tabs.nth(i).click();
+            await read(`Settings › ${(await tabs.nth(i).innerText()).trim()}`);
+          }
+          await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+          await page.getByRole("button", { name: /^Page color:/ }).click();
+          await page.waitForSelector(".menu", { timeout: 5000 });
+          await read("the page colour's menu over Settings");
+          await shut(".menu");
+          await shut(".prefs");
+          // The play: its desk, frame and inspector; then its other views.
+          await read("the play and its inspector");
+          await view("Changes", ".changes");
+          await view("Board", ".board");
+          await view("Outline", ".outliner");
+          await view("Script", ".play-page");
+          // Export and the format editor, each over the play.
+          await page.evaluate(() => window.__prosceniumMenu("export"));
+          await page.waitForSelector(".exportpanel__typestrip", { timeout: 10000 });
+          await read("Export");
+          await shut(".exportpanel__typestrip");
+          await page.evaluate(() => window.__prosceniumMenu("edit-format"));
+          await page.waitForSelector(".designer", { timeout: 10000 });
+          await read("the format editor");
+          await shut(".designer");
+          // What's New, and a lesson's card at its place.
+          await whatsNewOpen(page);
+          await read("What's New");
+          await page.getByRole("button", { name: "Show Me: Backdrops", exact: true }).click();
+          await page.waitForSelector(".tutorial-cue", { timeout: 5000 });
+          await read("a lesson's card over Settings");
+          await page.getByRole("button", { name: "Back to What’s New", exact: true }).click();
+          await page.waitForSelector(".whatsnew", { timeout: 5000 });
+          await shut(".whatsnew");
+          // The Plays screen, and Import over it.
+          await page.locator(".toolbar__left .toolbar__plays").click();
+          await page.waitForSelector(".vault-list", { timeout: 15000 });
+          await read("the Plays screen");
+          await page.getByRole("button", { name: "Import a Draft…", exact: true }).last().click();
+          await page.waitForSelector(".sheet", { timeout: 5000 });
+          await read("Import");
+          await shut(".sheet");
+        } finally {
+          await page.emulateMedia({ colorScheme: began });
+          await until(
+            page,
+            "the scheme it began in",
+            (w) => document.documentElement.dataset.theme === w,
+            began,
+          );
+        }
+        if (found.length)
+          throw new Error(
+            `under Slate, Muslin's colours stayed on ${found.map((f) => f.where).join(", ")}:\n` +
+              found.map((f) => `${f.where}: ${f.left.join("; ")}`).join("\n"),
+          );
       },
     },
     {
@@ -10174,7 +13584,7 @@ export function smokeChecks({ audit, hold }) {
           "\n",
         );
         for (const said of [
-          /Crash reports include stack traces and the kind of failure/,
+          /Crash and error reports include stack traces, the kind of failure, the system’s error number/,
           /Never includes your writing, titles, character names, file names/,
           /discards reports that haven’t been sent/,
         ]) {
@@ -10267,16 +13677,16 @@ export function smokeChecks({ audit, hold }) {
         // Added again, in another case: refused, said, and the typing kept.
         const add = page.locator('.statuslist__add input[aria-label="New status"]');
         await add.focus();
-        await page.keyboard.type("Idea");
+        await page.keyboard.type("idea");
         await page.keyboard.press("Enter");
         await until(
           page,
           "the refusal on screen",
           () => !!document.querySelector(".prefs__panel .settings__problem")?.textContent,
         );
-        if (!/^“Idea” is already in the list\.$/.test(await problem()))
+        if (!/^“idea” is already in the list\.$/.test(await problem()))
           throw new Error(`a repeated status says "${await problem()}"`);
-        if ((await add.inputValue()) !== "Idea")
+        if ((await add.inputValue()) !== "idea")
           throw new Error("the refused name was taken out of the field");
         if ((await rows()) !== before) throw new Error("a repeated status changed the list");
         await visible(page, ".prefs__panel .settings__problem", { minWidth: 100, minHeight: 10 });
@@ -10288,7 +13698,7 @@ export function smokeChecks({ audit, hold }) {
 
         // Renamed to one it already has: it keeps its name, and says why.
         const drafting = page.locator(
-          '.statuslist__row[data-status="drafting"] [data-part="name"]',
+          '.statuslist__row[data-status="Drafting"] [data-part="name"]',
         );
         await drafting.focus();
         await page.keyboard.press("Meta+a");
@@ -10300,11 +13710,11 @@ export function smokeChecks({ audit, hold }) {
           ),
         );
         if (
-          !/^“idea” is already in the list, so “drafting” keeps its name\.$/.test(await problem())
+          !/^“idea” is already in the list, so “Drafting” keeps its name\.$/.test(await problem())
         ) {
           throw new Error(`a refused rename says "${await problem()}"`);
         }
-        if ((await drafting.inputValue()) !== "drafting" || (await rows()) !== before)
+        if ((await drafting.inputValue()) !== "Drafting" || (await rows()) !== before)
           throw new Error("a refused rename changed the list");
 
         // A word the dictionary already has.
@@ -10687,18 +14097,13 @@ export function smokeChecks({ audit, hold }) {
         if (!/^---\nexport: false\n---\n/.test(made) || !made.includes("PRODUCTION NOTES"))
           throw new Error(`the Production Notes page's file reads ${JSON.stringify(made)}`);
 
-        // Open where it prints, written there from the keyboard under its heading.
-        await until(page, "Production Notes open where it prints, at its heading", pageEdited, {
+        // Open where it prints, on a line of its own under its heading
+        // (docs/app/formatting/formats-and-layout.md#FMT-177), and written
+        // there from the keyboard.
+        await until(page, "Production Notes open where it prints, on a line under its heading", ownLine, {
           name: "Production Notes",
-          keyboard: true,
-          line: "PRODUCTION NOTES",
+          after: "PRODUCTION NOTES",
         });
-        await page.keyboard.press("Meta+ArrowRight");
-        await until(page, "the caret at the end of the heading", pageEdited, {
-          keyboard: true,
-          end: true,
-        });
-        await page.keyboard.press("Enter");
         await page.keyboard.type("Six actors play every role.");
         await page.keyboard.press("Enter");
         await page.keyboard.type("A slash marks where the next line starts.");
@@ -10763,11 +14168,14 @@ export function smokeChecks({ audit, hold }) {
           throw new Error("the production notes changed the script");
 
         // Every export dialog offers them unticked; ticked they go out last
-        // before page 1, and unticked again they do not.
+        // before page 1, and unticked again they do not. The fixture's four
+        // pages and these notes make five, which Include ticks in the foot;
+        // past six it holds them in a list, and `includeTick` finds the
+        // notes either way (docs/app/formatting/formats-and-layout.md#FMT-222).
         for (const item of [/Export PDF/, /Export \.docx/]) {
           await openFromDocumentMenu(page, item);
           await page.waitForSelector(".exportpanel__pane [data-sheet]");
-          const include = page.locator('.exportpanel__front [aria-label="Production Notes"]');
+          const include = await includeTick(page, "Production Notes");
           if ((await include.count()) !== 1)
             throw new Error(`${item} has no Production Notes to include`);
           const going = () =>
@@ -10779,12 +14187,14 @@ export function smokeChecks({ audit, hold }) {
             );
           if ((await include.getAttribute("aria-checked")) !== "false")
             throw new Error(`${item} starts with the Production Notes ticked`);
+          await closeInclude(page);
           const first = await going();
           if (first.some((s) => s.notes) || !first.some((s) => s.key.startsWith("front-")))
             throw new Error(
               `${item} sends ${JSON.stringify(first)} before Production Notes is ticked`,
             );
-          await include.click();
+          await (await includeTick(page, "Production Notes")).click();
+          await closeInclude(page);
           const sent = await until(
             page,
             `${item}: the production notes going out once ticked`,
@@ -10801,7 +14211,8 @@ export function smokeChecks({ audit, hold }) {
           const at = sent.findIndex((s) => s.notes);
           if (sent[at + 1]?.key !== "page-1")
             throw new Error(`${item} sends ${JSON.stringify(sent)}`);
-          await include.click();
+          await (await includeTick(page, "Production Notes")).click();
+          await closeInclude(page);
           const left = await eventually(page, () => {
             const sheets = [...document.querySelectorAll(".exportpanel__pane [data-sheet]")];
             return (
@@ -10814,6 +14225,144 @@ export function smokeChecks({ audit, hold }) {
           await page.keyboard.press("Escape");
           await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
         }
+      },
+    },
+    {
+      // Past six pages before and after the script, Include folds its ticks
+      // into one line that says how many are going, and opens them as a list
+      // (docs/app/formatting/formats-and-layout.md#FMT-222): Select All and
+      // Select None first, then the pages under their side of the script.
+      // The list stays up while the keyboard ticks it, each tick changes the
+      // preview, and Escape closes the list and leaves the screen. The fixture
+      // play has four pages, and an earlier check of the act may have added
+      // its Production Notes, which start unticked; Add Page… gives it a
+      // Contents page, a second Characters page and a Characters & Setting
+      // page, which print with nothing typed, so the check reads the count
+      // Include starts at and holds every later one to it. Last of its act, so
+      // no check after it counts the three.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-222 · past six pages, Include says how many are going and opens them as a list the keyboard ticks",
+      feature: "pdf",
+      async run(page) {
+        for (const kind of ["Contents", "Characters", "Characters & Setting"]) {
+          await openFromDocumentMenu(page, "Add Page…");
+          await page.waitForSelector(".sheet .addpage", { timeout: 5000 });
+          await page.getByRole("radio", { name: kind, exact: true }).click();
+          const before = page.getByRole("tab", { name: "Before the script", exact: true });
+          if (await before.count()) await before.click();
+          await page.locator(".sheet .btn--primary", { hasText: /^Add Page$/ }).click();
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          // The new page opens to be written on once the page view draws it,
+          // and the binder holds it chosen while it is. Waited for, never
+          // ended with Escape: a key sent before the page had opened was
+          // lost, so the page stayed open in most runs and closed in a few,
+          // and the trees held below read the binder behind the sheet.
+          await until(
+            page,
+            `the ${kind} page just added open, and chosen in the binder`,
+            (name) =>
+              [
+                ...document.querySelectorAll(
+                  '.binder [role="treeitem"][aria-selected="true"] .binder__label',
+                ),
+              ].some((label) => label.textContent.trim().startsWith(name)),
+            kind,
+          );
+        }
+        await openFromDocumentMenu(page, /^Export PDF/);
+        const button = ".exportpanel__front--folded .btn--pulldown";
+        const says = () => page.locator(button).innerText();
+        await page.waitForSelector(button, { timeout: 10000 });
+        const start = (await says()).trim();
+        const count = /^(?:All (\d+)|(\d+) of (\d+)) pages$/.exec(start);
+        if (!count) throw new Error(`Include starts as "${start}"`);
+        const of = Number(count[1] ?? count[3]);
+        const on = Number(count[1] ?? count[2]);
+        if (of < 7 || on < 6)
+          throw new Error(`with three pages added, Include says "${start}"`);
+        if (await page.locator(".exportpanel__front .exportpanel__check").count())
+          throw new Error("Include still ticks each page in the foot past six");
+        await visible(page, button, { minWidth: 60, minHeight: 20 });
+        await audit(page, "export · Include folded");
+        const fronts = () =>
+          page.evaluate(
+            () =>
+              [...document.querySelectorAll(".exportpanel__pane [data-sheet]")].filter((el) =>
+                el.dataset.sheet.startsWith("front"),
+              ).length,
+          );
+        const all = await fronts();
+        if (all < on)
+          throw new Error(`the preview holds ${all} sheets before the script, for ${on} pages`);
+
+        // From the keyboard: ↓ opens the list.
+        await page.locator(button).focus();
+        await page.keyboard.press("ArrowDown");
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        await onTop(page, ".menu");
+        const list = await page.evaluate(() =>
+          [...document.querySelectorAll(".menu .menu__item, .menu .menu__section")].map((el) =>
+            el.classList.contains("menu__section")
+              ? `# ${el.textContent}`
+              : el.querySelector(".menu__label")?.textContent,
+          ),
+        );
+        if (
+          list[0] !== "Select All" ||
+          list[1] !== "Select None" ||
+          list[2] !== "# Before the script" ||
+          !list.includes("Contents, before the script")
+        )
+          throw new Error(`Include's list reads ${JSON.stringify(list)}`);
+        await audit(page, "export · Include's pages");
+        for (let i = 0; i < 10 && !(await focused(page)).text.startsWith("Contents"); i++)
+          await page.keyboard.press("ArrowDown");
+        const row = await focused(page);
+        if (!row.text.startsWith("Contents") || row.role !== "menuitemcheckbox")
+          throw new Error(`the list's arrows never reached Contents; focus is on ${row.desc}`);
+        await page.keyboard.press("Space");
+        await until(page, "Contents left out, the list still up", () => {
+          const it = document.activeElement;
+          return (
+            !!document.querySelector(".menu") &&
+            it?.getAttribute("aria-checked") === "false" &&
+            it.textContent.startsWith("Contents")
+          );
+        });
+        if ((await says()).trim() !== `${on - 1} of ${of} pages`)
+          throw new Error(`with Contents left out, Include says "${await says()}"`);
+        await until(page, "the preview without the Contents page", (n) => {
+          const shown = [...document.querySelectorAll(".exportpanel__pane [data-sheet]")];
+          return shown.filter((el) => el.dataset.sheet.startsWith("front")).length < n;
+        }, all);
+        // Select None, then Select All, each from the keyboard.
+        await page.keyboard.press("Home");
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Enter");
+        await until(page, "no pages going", () => {
+          const shown = [...document.querySelectorAll(".exportpanel__pane [data-sheet]")];
+          return !shown.some((el) => el.dataset.sheet.startsWith("front"));
+        });
+        if ((await says()).trim() !== "No pages")
+          throw new Error(`with none ticked, Include says "${await says()}"`);
+        if (await page.locator('.menu [role="menuitemcheckbox"][aria-checked="true"]').count())
+          throw new Error("Select None left a page ticked");
+        await page.keyboard.press("Home");
+        await page.keyboard.press("Enter");
+        await until(page, "every page going again", (n) => {
+          const shown = [...document.querySelectorAll(".exportpanel__pane [data-sheet]")];
+          return shown.filter((el) => el.dataset.sheet.startsWith("front")).length >= n;
+        }, all);
+        if ((await says()).trim() !== `All ${of} pages`)
+          throw new Error(`with all ticked, Include says "${await says()}"`);
+        // Escape closes the list alone, and the keyboard is back on Include.
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        if (!(await page.locator(".sheet").count()))
+          throw new Error("Escape in Include's list closed the export screen too");
+        if (!(await page.evaluate((sel) => document.activeElement === document.querySelector(sel), button)))
+          throw new Error(`after the list, focus is on ${(await focused(page)).desc}`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
       },
     },
     {
@@ -10831,11 +14380,21 @@ export function smokeChecks({ audit, hold }) {
           "British play language",
           () => document.querySelector(".editor-surface")?.lang === "en-GB",
         );
-        await openFromDocumentMenu(page, /Export PDF/);
-        const language = await page.getByRole("textbox", { name: "Play language" }).inputValue();
-        if (language !== "en-GB") throw new Error(`PDF language stayed ${language}`);
-        await page.keyboard.press("Escape");
+        // Kept: opened again, the sheet holds English (UK) and says the
+        // play's PDFs are in it. That the PDF's bytes carry it is the export
+        // checks' to hold, from the play's saved language.
         await openFromDocumentMenu(page, "Play Language…");
+        await until(
+          page,
+          "Play Language to hold English (UK)",
+          () =>
+            document
+              .querySelector(".modal-scrim .sheet .popupbtn")
+              ?.getAttribute("aria-label") === "Language: English (UK)" &&
+            (document.getElementById("play-language-help")?.textContent ?? "").includes(
+              "PDFs say they are in British English",
+            ),
+        );
         await page.getByRole("button", { name: /^Language:/ }).click();
         await page.locator(".menu__item", { hasText: "English (US)" }).click();
         await page.getByRole("button", { name: "Save" }).click();
@@ -10844,6 +14403,80 @@ export function smokeChecks({ audit, hold }) {
           "American play language restored",
           () => document.querySelector(".editor-surface")?.lang === "en-US",
         );
+      },
+    },
+    {
+      // Play Language is laid out as Draft Label is, inside the sheet's
+      // inset, and says in words what the language decides
+      // (docs/app/formatting/formats-and-layout.md#FMT-32). Its label and hint
+      // used to run to the sheet's left edge, under a class nothing styled,
+      // and its hint ("American spelling, screen readers and PDFs. Saved for
+      // this play.") named three things without saying what it did to them.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-32 · Play Language stands inside its sheet and says what the language decides",
+      feature: "spell",
+      async run(page) {
+        const read = () =>
+          page.evaluate(() => {
+            const sheet = document.querySelector(".modal-scrim .sheet");
+            const box = sheet.getBoundingClientRect();
+            const body = sheet.querySelector(".sheet__body");
+            const parts = [...body.querySelectorAll(".formgrid__label, .sheet__hint, button, input")];
+            const out = parts
+              .map((el) => {
+                const r = el.getBoundingClientRect();
+                return { text: el.textContent.trim().slice(0, 40), left: r.left - box.left, right: box.right - r.right };
+              })
+              .filter((p) => p.left < 12 || p.right < 12);
+            return {
+              out,
+              labels: [...body.querySelectorAll(".formgrid__label")].map((l) => l.textContent.trim()),
+              help: document.getElementById("play-language-help")?.innerText.replace(/\s+/g, " ").trim() ?? "",
+            };
+          });
+        const holds = async (what, words) => {
+          await eventually(
+            page,
+            (all) => {
+              const help = document.getElementById("play-language-help")?.innerText ?? "";
+              return all.every((w) => help.replace(/\s+/g, " ").includes(w));
+            },
+            words,
+            3000,
+          );
+          const at = await read();
+          if (at.out.length)
+            throw new Error(
+              `${what}: ${at.out.map((p) => `"${p.text}" stands ${Math.round(Math.min(p.left, p.right))}px from the sheet's edge`).join("; ")}`,
+            );
+          for (const w of words)
+            if (!at.help.includes(w)) throw new Error(`${what}: the sheet says "${at.help}", not "${w}"`);
+          return at;
+        };
+        await openFromDocumentMenu(page, "Play Language…");
+        await page.waitForSelector(".modal-scrim .sheet", { timeout: 5000 });
+        const first = await holds("English (US)", [
+          "For this play only:",
+          "Spelling is checked in American English.",
+          "Screen readers read the play in American English.",
+          "The play’s PDFs say they are in American English.",
+        ]);
+        if (first.labels[0] !== "Language")
+          throw new Error(`the sheet's first label is "${first.labels[0]}", not Language`);
+        await page.getByRole("button", { name: /^Language:/ }).click();
+        await page.locator(".menu__item", { hasText: "English (UK)" }).click();
+        await holds("English (UK)", ["Spelling is checked in British English."]);
+        await page.getByRole("button", { name: /^Language:/ }).click();
+        await page.locator(".menu__item", { hasText: "Another Language" }).click();
+        await page.getByRole("textbox", { name: "Language code", exact: true }).fill("fr");
+        await holds("French", [
+          "Spelling is not checked: there is no French dictionary.",
+          "Screen readers read the play in French.",
+        ]);
+        // Nothing was saved: Esc leaves the play in American English.
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".modal-scrim", { state: "detached", timeout: 5000 });
+        const lang = await page.evaluate(() => document.querySelector(".editor-surface")?.lang);
+        if (lang !== "en-US") throw new Error(`looking at Play Language saved ${lang}`);
       },
     },
     {
@@ -11048,6 +14681,9 @@ export function smokeChecks({ audit, hold }) {
           () =>
             document.querySelector("#dz-header-right")?.value === "{actRoman}-{sceneNumber}-{page}",
         );
+        // Hay Fever's Act Two begins on the fifth sheet, and the preview draws
+        // a sheet only as it scrolls near: scroll to the end, as a writer would.
+        await page.locator(".designer__pane").evaluate((el) => el.scrollTo(0, el.scrollHeight));
         await until(page, "a page numbered in Act Two, scene 1", () =>
           [...document.querySelectorAll(".designer__page .exportpanel__hright")].some((el) =>
             /^II-1-\d+$/.test(el.textContent ?? ""),
@@ -11108,8 +14744,339 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // The designer's preview fits a whole page in its pane, so the bottom
+      // margin and the break are in view with the top; two stand side by side
+      // when they fit; Fit Width sets one as wide as the pane; and a sheet's
+      // corner is the script page's 2px
+      // (docs/app/formatting/formats-and-layout.md#FMT-219,
+      // docs/engineering/design-system.md#UI-44).
+      name: "docs/app/formatting/formats-and-layout.md#FMT-219 · the designer shows a whole page, two side by side when they fit, and Fit Width sets one at the pane's width",
+      feature: "format",
+      async run(page) {
+        const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+        try {
+          await this.body(page);
+        } finally {
+          await leaveFormats(page);
+          await page.setViewportSize(size);
+        }
+      },
+      async body(page) {
+        // The app's own window: the designer's pane is about 700 × 540.
+        await page.setViewportSize({ width: 1100, height: 760 });
+        await openFormatCopy(page, "Smoke Whole Page");
+        const sheets = () =>
+          page.evaluate(() => {
+            const pane = document.querySelector(".designer__pane");
+            const p = pane.getBoundingClientRect();
+            return {
+              pane: { top: p.top, bottom: p.bottom, left: p.left, right: p.right, width: pane.clientWidth },
+              pages: [...document.querySelectorAll(".designer__page")].slice(0, 2).map((el) => {
+                const r = el.getBoundingClientRect();
+                const paper = el.querySelector(".exportpanel__paper");
+                const style = paper ? getComputedStyle(paper) : null;
+                const scale = style ? Number.parseFloat(style.getPropertyValue("--prev-scale")) : 0;
+                return {
+                  label: el.getAttribute("aria-label") ?? "",
+                  top: r.top,
+                  bottom: r.bottom,
+                  left: r.left,
+                  right: r.right,
+                  width: r.width,
+                  corner: style ? Number.parseFloat(style.borderTopLeftRadius) * scale : 0,
+                };
+              }),
+            };
+          });
+        const whole = await sheets();
+        const [title, first] = whole.pages;
+        // The sheets before the script come first, as they print
+        // (docs/app/formatting/formats-and-layout.md#FMT-218).
+        if (!title?.label.startsWith("Title page.")) {
+          throw new Error(`the preview opens on "${title?.label}", not the title page`);
+        }
+        if (title.top < whole.pane.top - 1 || title.bottom > whole.pane.bottom + 1) {
+          throw new Error(
+            `a whole page is not in view: the sheet runs ${Math.round(title.top)}–${Math.round(title.bottom)} in a pane ${Math.round(whole.pane.top)}–${Math.round(whole.pane.bottom)}`,
+          );
+        }
+        if (first.top < title.bottom) throw new Error("two sheets stand side by side in a narrow pane");
+        if (Math.abs(title.corner - 2) > 0.25) {
+          throw new Error(`the preview's paper has a ${title.corner.toFixed(2)}px corner, not 2px`);
+        }
+        const selected = (name) =>
+          page.getByRole("tablist", { name: "Preview size" }).getByRole("tab", { name, exact: true });
+        if ((await selected("Whole Page").getAttribute("aria-selected")) !== "true") {
+          throw new Error("the preview does not open on Whole Page");
+        }
+
+        // Fit Width: one sheet as wide as the pane, less its air.
+        await selected("Fit Width").click();
+        await until(
+          page,
+          "the page to be set at the pane's width",
+          () => {
+            const pane = document.querySelector(".designer__pane");
+            const sheet = document.querySelector(".designer__page");
+            const room = pane.clientWidth - 56;
+            const w = sheet.getBoundingClientRect().width;
+            return w <= room + 1 && w >= room - 12;
+          },
+        );
+
+        // A wider window, Whole Page again: two whole sheets side by side.
+        await selected("Whole Page").click();
+        await page.setViewportSize({ width: 1470, height: 900 });
+        await until(page, "two whole pages side by side", () => {
+          const pane = document.querySelector(".designer__pane").getBoundingClientRect();
+          const [a, b] = [...document.querySelectorAll(".designer__page")].map((el) =>
+            el.getBoundingClientRect(),
+          );
+          return (
+            !!a &&
+            !!b &&
+            Math.abs(a.top - b.top) < 1 &&
+            a.right < b.left &&
+            a.left >= pane.left &&
+            b.right <= pane.right &&
+            a.top >= pane.top - 1 &&
+            a.bottom <= pane.bottom + 1
+          );
+        });
+      },
+    },
+    {
+      // A stage direction in parentheses and each scene on a page of its own,
+      // set by the element's row: what publishers' manuscript guides and
+      // festivals' calls ask for (docs/app/formatting/formats-and-layout.md#FMT-220).
+      name: "docs/app/formatting/formats-and-layout.md#FMT-220 · In parentheses brackets a stage direction, and Starts a new page opens each scene on a page",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await leaveFormats(page);
+        }
+      },
+      async body(page) {
+        await openFormatCopy(page, "Smoke Brackets");
+        await page.locator('[aria-controls="dz-el-action"]').focus();
+        await page.keyboard.press("Enter");
+        await page.getByRole("switch", { name: "Action: in parentheses" }).focus();
+        await page.keyboard.press("Space");
+        await until(page, "the sampler's first stage direction in parentheses", () =>
+          [...document.querySelectorAll(".designer__page .exportpanel__line")].some((l) =>
+            l.textContent.startsWith("(The hall of DAVID BLISS"),
+          ),
+        );
+        const summary = await page.locator('[aria-controls="dz-el-action"]').innerText();
+        if (!summary.includes("( )")) throw new Error(`the Action row says "${summary}"`);
+
+        await page.locator('[aria-controls="dz-el-scene"]').focus();
+        await page.keyboard.press("Enter");
+        await page.getByRole("switch", { name: "Scene: starts a new page" }).focus();
+        await page.keyboard.press("Space");
+        // The preview draws a sheet only as it scrolls near: scroll to the end.
+        await until(page, "SCENE 2 to open a page of its own", () => {
+          const pane = document.querySelector(".designer__pane");
+          pane.scrollTo(0, pane.scrollHeight);
+          for (const sheet of document.querySelectorAll(".designer__page")) {
+            const lines = [...sheet.querySelectorAll(".exportpanel__block .exportpanel__line")]
+              .filter((l) => l.textContent.trim())
+              .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+            if (lines.some((l) => l.textContent.trim() === "SCENE 2"))
+              return lines[0].textContent.trim() === "SCENE 2";
+          }
+          return false;
+        });
+      },
+    },
+    {
+      // One switch sets each name beside its speech, followed by a colon; the
+      // field after it prints what the writer types; off, the name is over
+      // its speech again (docs/app/formatting/formats-and-layout.md#FMT-217).
+      name: "docs/app/formatting/formats-and-layout.md#FMT-217 · Name beside the speech sets each name beside its speech after a colon, and off puts it back above",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await leaveFormats(page);
+        }
+      },
+      async body(page) {
+        await openFormatCopy(page, "Smoke Beside");
+        // A cue alone on its line, and whether a line of speech shares its row
+        // (a dual pair's two cues share theirs, so speech is a line in lower case).
+        const cues = () =>
+          page.evaluate(() => {
+            const out = [];
+            for (const sheet of document.querySelectorAll(".designer__page")) {
+              const lines = [...sheet.querySelectorAll(".exportpanel__block .exportpanel__line")];
+              for (const l of lines) {
+                const text = l.textContent.trim();
+                if (!/^(SOREL|SIMON)\W?$/.test(text)) continue;
+                const r = l.getBoundingClientRect();
+                const beside = lines.some((o) => {
+                  const b = o.getBoundingClientRect();
+                  return (
+                    o !== l &&
+                    /[a-z]/.test(o.textContent) &&
+                    Math.abs(b.top - r.top) < 1 &&
+                    b.left > r.right
+                  );
+                });
+                out.push({ text, beside });
+              }
+            }
+            return out;
+          });
+        if ((await cues()).some((c) => c.beside)) throw new Error("a name already stands beside its speech");
+
+        await page.locator('[aria-controls="dz-el-character"]').focus();
+        await page.keyboard.press("Enter");
+        await page.getByRole("switch", { name: "Character: name beside the speech" }).focus();
+        await page.keyboard.press("Space");
+        await until(
+          page,
+          "a colon in After the name",
+          () => document.querySelector("#dz-character-suffix")?.value === ":",
+        );
+        await until(page, "each name beside its speech, followed by a colon", () =>
+          [...document.querySelectorAll(".designer__page .exportpanel__block .exportpanel__line")].some(
+            (l) => /^(SOREL|SIMON):$/.test(l.textContent.trim()),
+          ),
+        );
+        const on = await cues();
+        const besides = on.filter((c) => c.beside);
+        if (besides.length < 10 || !besides.every((c) => c.text.endsWith(":"))) {
+          throw new Error(`the names read ${JSON.stringify(on.slice(0, 4))}`);
+        }
+
+        // What the writer types after the name is what each name ends with.
+        await page.locator("#dz-character-suffix").focus();
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.type(".");
+        await page.keyboard.press("Tab");
+        await until(page, "each name followed by a full stop", () =>
+          [...document.querySelectorAll(".designer__page .exportpanel__block .exportpanel__line")].some(
+            (l) => /^(SOREL|SIMON)\.$/.test(l.textContent.trim()),
+          ),
+        );
+
+        // Off: the name over its speech, with nothing after it, as it was.
+        await page.getByRole("switch", { name: "Character: name beside the speech" }).focus();
+        await page.keyboard.press("Space");
+        await until(
+          page,
+          "After the name to be empty again",
+          () => document.querySelector("#dz-character-suffix")?.value === "",
+        );
+        await until(page, "each name over its speech again", () =>
+          [...document.querySelectorAll(".designer__page .exportpanel__block .exportpanel__line")].some(
+            (l) => /^(SOREL|SIMON)$/.test(l.textContent.trim()),
+          ),
+        );
+        const off = await cues();
+        if (off.some((c) => c.beside || c.text !== c.text.replace(/\W$/, ""))) {
+          throw new Error(`with the switch off the names read ${JSON.stringify(off.slice(0, 4))}`);
+        }
+      },
+    },
+    {
+      // The title page from the designer: where the title starts, where the
+      // contact details sit and the title's style, seen on the title sheet the
+      // preview draws ahead of page 1; or the title at the top of page 1
+      // (docs/app/formatting/formats-and-layout.md#FMT-218).
+      name: "docs/app/formatting/formats-and-layout.md#FMT-218 · the title page's height, contact details and title style move on its sheet, and Top of Page 1 opens page 1 with the title",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await leaveFormats(page);
+        }
+      },
+      async body(page) {
+        await openFormatCopy(page, "Smoke Title Page");
+        const titleSheet = () =>
+          page.evaluate(() => {
+            const sheet = document.querySelector(".designer__page");
+            const s = sheet.getBoundingClientRect();
+            const block = sheet.querySelector(".exportpanel__block")?.getBoundingClientRect();
+            const line = (text) => {
+              const el = [...sheet.querySelectorAll(".exportpanel__line")].find(
+                (l) => l.textContent.trim() === text,
+              );
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              return {
+                top: (r.top - s.top) / s.height,
+                centre: r.left + r.width / 2 - (block.left + block.width / 2),
+                italic: getComputedStyle(el.querySelector("span") ?? el).fontStyle === "italic",
+              };
+            };
+            return {
+              label: sheet.getAttribute("aria-label") ?? "",
+              title: line("HAY FEVER"),
+              contact: line("Ernest Benn Limited"),
+            };
+          });
+        const before = await titleSheet();
+        if (before.label !== "Title page. Title a third of the way down. Contact details left-aligned.") {
+          throw new Error(`the title sheet is described as "${before.label}"`);
+        }
+        if (!before.title || !before.contact) throw new Error("the title sheet has no title or contact details");
+
+        await page.locator("#dz-titlepage").scrollIntoViewIfNeeded();
+        await page.getByRole("button", { name: /^Title starts:/ }).click();
+        await page.getByRole("menuitemradio", { name: "Halfway down", exact: true }).click();
+        await until(
+          page,
+          "the title halfway down its sheet",
+          () => /Title halfway down/.test(document.querySelector(".designer__page")?.getAttribute("aria-label") ?? ""),
+        );
+        const half = await titleSheet();
+        if (!(half.title.top > before.title.top + 0.1)) {
+          throw new Error(`the title moved from ${before.title.top.toFixed(2)} to ${half.title.top.toFixed(2)} of the sheet`);
+        }
+
+        await page.getByRole("tablist", { name: "Contact details" }).getByRole("tab", { name: "Center" }).click();
+        await until(
+          page,
+          "the contact details centred",
+          () => /Contact details centered/.test(document.querySelector(".designer__page")?.getAttribute("aria-label") ?? ""),
+        );
+        const centred = await titleSheet();
+        if (Math.abs(centred.contact.centre) > 4) {
+          throw new Error(`the contact details sit ${centred.contact.centre.toFixed(1)}px off the centre`);
+        }
+
+        await page.getByRole("button", { name: /^Title style:/ }).click();
+        await page.getByRole("menuitemradio", { name: "Italic", exact: true }).click();
+        await until(page, "the title in italic", () => {
+          const el = [...document.querySelectorAll(".designer__page:first-child .exportpanel__line")].find(
+            (l) => l.textContent.trim() === "HAY FEVER",
+          );
+          return !!el && getComputedStyle(el.querySelector("span") ?? el).fontStyle === "italic";
+        });
+
+        // At the top of page 1: no sheet of its own, and page 1 opens with it.
+        await page.getByRole("tablist", { name: "Title page" }).getByRole("tab", { name: "Top of Page 1" }).click();
+        await until(page, "page 1 to open with the title", () => {
+          const label = document.querySelector(".designer__page")?.getAttribute("aria-label") ?? "";
+          return label.startsWith("Page 1 of") && label.includes("Opening title and script details");
+        });
+        const note = page.locator(".designer__note", { hasText: "open page 1" });
+        if (!(await note.count())) throw new Error("nothing says where the title now goes");
+      },
+    },
+    {
       // Closing with unsaved changes names them, and ⏎ on Keep Editing keeps
-      // editing; a built-in never changes — typing into one asks to duplicate.
+      // editing; a built-in never changes — a name typed into one is offered
+      // as a copy with that name once it is whole, at ⏎, and Cancel leaves
+      // the built-in as it was
+      // (docs/app/formatting/formats-and-layout.md#FMT-213).
       name: "formats · unsaved changes and built-ins",
       feature: "format",
       async run(page) {
@@ -11120,11 +15087,11 @@ export function smokeChecks({ audit, hold }) {
         }
       },
       async body(page) {
-        await openFromDocumentMenu(page, /Edit Current Format/);
+        await openFromDocumentMenu(page, /Edit Script Format/);
         await page.waitForSelector(".designer", { timeout: 10000 });
         const opened = await page.locator("#dz-name").inputValue();
         if (opened !== "Smoke House")
-          throw new Error(`Edit Current Format… opened "${opened}", not the play's format`);
+          throw new Error(`Edit Script Format… opened "${opened}", not the play's format`);
         await page.locator("#dz-margin-left").focus();
         await page.keyboard.press("Meta+a");
         await page.keyboard.type("1.25");
@@ -11153,20 +15120,91 @@ export function smokeChecks({ audit, hold }) {
         await page.locator(".menu__item", { hasText: "Preview…" }).click();
         await page.waitForSelector(".designer", { timeout: 10000 });
         await page.locator("#dz-name").focus();
-        await page.keyboard.type("x");
+        await page.keyboard.press("End");
+        await page.keyboard.type(" Festival");
+        await absent(page, ".alert", "a name half typed into a built-in asked to duplicate it");
+        await page.keyboard.press("Enter");
         await page.waitForSelector(".alert", { timeout: 5000 });
         const title = await page.locator(".alert__title").innerText();
-        if (!/is built in/.test(title)) throw new Error(`typing into a built-in asked "${title}"`);
-        if ((await page.locator("#dz-name").inputValue()) !== "Dramatists Guild — Modern") {
-          throw new Error("typing into a built-in changed it");
-        }
+        if (title !== "“Dramatists Guild — Modern” is built in")
+          throw new Error(`a name typed into a built-in asked "${title}"`);
+        const offered = await page.locator(".alert__body").innerText();
+        if (!offered.includes("Duplicate makes “Dramatists Guild — Modern Festival” with your change."))
+          throw new Error(`a name typed into a built-in offers "${offered}"`);
         await audit(page, "format designer · built-in");
         await page.keyboard.press("Escape");
         await page.waitForSelector(".alert", { state: "detached", timeout: 5000 });
+        if ((await page.locator("#dz-name").inputValue()) !== "Dramatists Guild — Modern") {
+          throw new Error("Cancel left the built-in changed");
+        }
         await page.keyboard.press("Escape");
         await page.waitForSelector(".designer", { state: "detached", timeout: 5000 });
         await page.keyboard.press("Escape");
         await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+      },
+    },
+    {
+      // Where a writer looks for the format editor
+      // (docs/app/formatting/formats-and-layout.md#FMT-206): the menu bar's
+      // File › Edit Script Format…, just above Print… where a Mac app keeps
+      // Page Setup, and the first row of the script-name menu's Script format
+      // section, under the same name. With a play open it opens the play's
+      // format; on the Plays screen, the format new plays get.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-206 · File › Edit Script Format… opens the play's format, and leads the script-name menu's Script format section",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await closeDesigner(page);
+          if (!(await page.locator(".paneroot").count())) {
+            await page.locator(".playrow__title", { hasText: /^The Weight of Water$/ }).click();
+            await page.waitForSelector(".paneroot", { timeout: 20000 });
+          }
+        }
+      },
+      async body(page) {
+        // The script-name menu leads its Script format section with it.
+        await page.locator(".doctitle").click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        const first = await page.evaluate(() => {
+          const heading = [...document.querySelectorAll(".menu .menu__section")].find(
+            (el) => el.textContent === "Script format",
+          );
+          return heading?.nextElementSibling?.querySelector(".menu__label")?.textContent ?? null;
+        });
+        if (first !== "Edit Script Format…")
+          throw new Error(`the Script format section opens on ${first}, not Edit Script Format…`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+
+        // File › Edit Script Format…: the play's own format, and closing it
+        // goes back to the script, not to Settings.
+        await page.evaluate(() => window.__prosceniumMenu("edit-format"));
+        await page.waitForSelector(".designer", { timeout: 10000 });
+        await visible(page, ".designer__page .exportpanel__line", { minWidth: 10, minHeight: 4 });
+        const opened = await page.locator("#dz-name").inputValue();
+        if (opened !== "Smoke House")
+          throw new Error(`File › Edit Script Format… opened "${opened}", not the play's format`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".designer", { state: "detached", timeout: 5000 });
+        await absent(page, ".prefs", "closing the designer opened Settings");
+
+        // On the Plays screen, with no play open: the format new plays get,
+        // which no check before this one changes from the house format.
+        await page.locator(".toolbar__left .toolbar__plays").click();
+        await page.waitForSelector(".vault-list", { timeout: 15000 });
+        await page.evaluate(() => window.__prosceniumMenu("edit-format"));
+        await page.waitForSelector(".designer", { timeout: 10000 });
+        const fresh = await page.locator("#dz-name").inputValue();
+        if (fresh !== "Dramatists Guild — Modern")
+          throw new Error(
+            `with no play open, File › Edit Script Format… opened "${fresh}", not the format new plays get`,
+          );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".designer", { state: "detached", timeout: 5000 });
+        await page.locator(".playrow__title", { hasText: /^The Weight of Water$/ }).click();
+        await page.waitForSelector(".paneroot", { timeout: 20000 });
       },
     },
     {
@@ -11201,6 +15239,1193 @@ export function smokeChecks({ audit, hold }) {
           throw new Error("Smoke House is still listed after Move to Trash");
         await page.keyboard.press("Escape");
         await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+      },
+    },
+    {
+      // A face chosen in the designer sets the preview, the page and the PDF
+      // in it, and the page holds the paginator's lines word for word
+      // (docs/app/formatting/formats-and-layout.md#FMT-196,
+      // docs/app/formatting/formats-and-layout.md#FMT-192,
+      // docs/app/formatting/formats-and-layout.md#FMT-193). The Face menu
+      // offers every face the app carries, each name drawn in its own face,
+      // and each sets the preview in its bundled files under the app's own
+      // name. Times New Roman is drawn from the bundled Liberation Serif,
+      // kerning off. A duplicate of a built-in takes it and the play uses it;
+      // the play is given long speeches of narrow and wide words, bold and
+      // italic among them, so its lines wrap many times, and every line of
+      // the export's preview is a line on the page. The play's own words come
+      // back after, and the format goes to the trash, the play back in
+      // Dramatists Guild — Modern.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-196 · every face is offered in its own face and sets the designer's preview; Times New Roman sets the page and the PDF",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await closeDesigner(page);
+        }
+      },
+      async body(page) {
+        const NAME = "Smoke Serif";
+        const SERIF = "Proscenium Serif";
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+        await page.getByRole("button", { name: "Duplicate “Dramatists Guild — Modern”" }).click();
+        await page.waitForSelector(".designer", { timeout: 10000 });
+        await visible(page, ".designer__page .exportpanel__line", { minWidth: 10, minHeight: 4 });
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.type(NAME);
+
+        // The face, chosen from those the app carries: a built-in's copy
+        // starts in Courier Prime, and the note says how each reaches a PDF
+        // and a word processor. Each face: its name, the page's own name for
+        // its bundled files (Courier Prime's is the format's family), and the
+        // face its note says it is set in.
+        const FACES = [
+          ["Courier Prime", "Courier Prime", /typewriter/],
+          ["Courier New", "Proscenium Mono", /Liberation Mono/],
+          ["Times New Roman", SERIF, /Liberation Serif/],
+          ["Arial", "Proscenium Sans", /Liberation Sans/],
+          ["Georgia", "Proscenium Georgia", /Gelasio/],
+          ["Calibri", "Proscenium Calibri", /Carlito/],
+          ["Cambria", "Proscenium Cambria", /Caladea/],
+        ];
+        const faceButton = page.getByRole("button", { name: /^Face: / });
+        const chosen = async () => (await faceButton.getAttribute("aria-label")).slice(6);
+        if ((await chosen()) !== "Courier Prime")
+          throw new Error(`a copy of a built-in starts in ${await chosen()}`);
+        await faceButton.click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        const offered = await page.evaluate(() =>
+          [...document.querySelectorAll('.menu [role="menuitemradio"]')].map((item) => [
+            item.textContent.trim(),
+            getComputedStyle(item.querySelector("span[style]") ?? item).fontFamily,
+          ]),
+        );
+        // The carried faces first; the computer's fonts follow (the next check).
+        const names = offered.slice(0, FACES.length).map(([name]) => name);
+        if (names.join("|") !== FACES.map(([name]) => name).join("|"))
+          throw new Error(`the Face menu offers ${names.join(", ")}`);
+        for (const [i, [name, family]] of FACES.entries())
+          if (!offered[i][1].includes(family))
+            throw new Error(`${name} is named in ${offered[i][1]}, not in itself`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        // Each face in turn, Times New Roman last: the preview is set in it,
+        // all four of its bundled files drawn, and the note names its face.
+        const SERIF_FACE = FACES.find(([name]) => name === "Times New Roman");
+        const others = FACES.slice(1).filter((face) => face !== SERIF_FACE);
+        for (const [name, family, note] of [...others, SERIF_FACE]) {
+          await faceButton.click();
+          await page.getByRole("menuitemradio", { name, exact: true }).click();
+          await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+          await until(
+            page,
+            `${name} chosen, and the note saying what carries it`,
+            (note) =>
+              new RegExp(note).test(document.querySelector("#dz-face-note")?.textContent ?? ""),
+            note.source,
+          );
+          if ((await chosen()) !== name)
+            throw new Error(`the face shows ${await chosen()} after ${name} was chosen`);
+          await until(
+            page,
+            `the preview set in ${name}'s bundled face`,
+            (family) =>
+              getComputedStyle(
+                document.querySelector(".designer__page .exportpanel__paper"),
+              ).fontFamily.includes(family),
+            family,
+          );
+          const drawn = await page.evaluate(async (family) => {
+            for (const style of ["", "bold ", "italic ", "italic bold "])
+              await document.fonts.load(`${style}12pt "${family}"`);
+            return [...document.fonts].filter(
+              (face) => face.family.replace(/"/g, "") === family && face.status === "loaded",
+            ).length;
+          }, family);
+          if (drawn !== 4) throw new Error(`${drawn} of ${family}'s four files loaded`);
+        }
+
+        await page.keyboard.press("Meta+s");
+        await until(page, "the format to be saved", () =>
+          /Saved as smoke-serif\.json/.test(
+            document.querySelector(".designer__status")?.textContent ?? "",
+          ),
+        );
+        await page.locator(".sheet__foot .btn", { hasText: "Use for This Play" }).click();
+        await until(page, "the play to take the format", () =>
+          document.querySelector(".sheet__foot")?.textContent?.includes("Used for This Play"),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".designer", { state: "detached", timeout: 5000 });
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        await laidOutIn(page, NAME);
+        const words = [
+          "Iced", "tea,", "William", "whatever's", "WWII", "Mmm,", "lit", "illicit", "well-known",
+          "storm—never", "minimum", "jiffy", "quay", "harbour", "lighthouse", "keeper's", "if",
+          "I'll", "mind", "it.", "Twenty-seven", "years", "of", "rain", "on", "slate;", "whose",
+          "kettle?", "MMXXVI", "fill", "ill", "wall", "mummy", "Wimbledon", "—", "a", "I",
+        ];
+        let seed = 11;
+        const pick = () => words[(seed = (seed * 1103515245 + 12345) % 2147483648) % words.length];
+        const sentence = (n) => Array.from({ length: n }, pick).join(" ");
+        const content = [];
+        for (let i = 0; i < 18; i++) {
+          content.push({
+            type: "character",
+            content: [{ type: "text", text: i % 2 ? "JONAH" : "MARA" }],
+          });
+          content.push({
+            type: "dialogue",
+            content: [
+              { type: "text", text: `${sentence(20 + ((i * 13) % 40))} ` },
+              { type: "text", text: sentence(4 + (i % 5)), marks: [{ type: i % 2 ? "em" : "strong" }] },
+              { type: "text", text: ` ${sentence(10 + ((i * 7) % 30))}` },
+            ],
+          });
+          if (i % 3 === 2)
+            content.push({
+              type: "action",
+              content: [{ type: "text", text: sentence(25 + ((i * 5) % 30)) }],
+            });
+        }
+        const original = await page.evaluate((content) => {
+          const editor = document.querySelector(".editor-surface .ProseMirror").editor;
+          const original = editor.getJSON();
+          editor.commands.setContent({ type: "doc", content });
+          return original;
+        }, content);
+        try {
+          await laidOutIn(page, NAME);
+          // The page: the bundled face, kerning off, and its lines as they stand.
+          const onPage = await page.evaluate(async (serif) => {
+            for (const style of ["", "bold ", "italic ", "italic bold "])
+              await document.fonts.load(`${style}12pt "${serif}"`);
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const sheet = getComputedStyle(document.querySelector(".play-page"));
+            const lines = [];
+            const range = document.createRange();
+            const blocks = document.querySelectorAll(
+              '.editor-surface .ProseMirror [data-pl="dialogue"], .editor-surface .ProseMirror [data-pl="action"]',
+            );
+            for (const block of blocks) {
+              const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+              let line = "";
+              let top = null;
+              for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                // The page's own chrome (a page's break, its header) is no word of the script.
+                const chrome = node.parentElement.closest('[contenteditable="false"]');
+                if (chrome && block.contains(chrome)) continue;
+                for (let i = 0; i < node.length; i++) {
+                  range.setStart(node, i);
+                  range.setEnd(node, i + 1);
+                  // The character's own box: the widest of its range's rects.
+                  // At a line's start the real app's WebKit also gives the
+                  // range an empty rect at the end of the line before, so its
+                  // bounding rect would put the character on that line.
+                  const rect = Array.from(range.getClientRects()).reduce(
+                    (box, one) => (one.width > (box?.width ?? 0) ? one : box),
+                    null,
+                  );
+                  if (rect?.height && (top === null || rect.top > top + 4)) {
+                    if (top !== null) lines.push(line);
+                    line = "";
+                    top = rect.top;
+                  }
+                  line += node.data[i];
+                }
+              }
+              if (line) lines.push(line);
+            }
+            return {
+              family: sheet.fontFamily,
+              kerning: sheet.fontKerning,
+              loaded: document.fonts.check(`12pt "${serif}"`),
+              lines: lines.map((text) => text.replace(/\s+/g, " ").trim()),
+            };
+          }, SERIF);
+          if (!onPage.family.includes(SERIF) || onPage.kerning !== "none")
+            throw new Error(`the page is set in ${onPage.family}, kerning ${onPage.kerning}`);
+          if (!onPage.loaded) throw new Error(`the page could not load ${SERIF}`);
+
+          // The paginator's lines, as the export's preview draws them, each
+          // script page brought into view to be drawn.
+          await openFromDocumentMenu(page, /Export PDF/);
+          await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+          await until(
+            page,
+            "the export's preview set in the bundled face",
+            (serif) =>
+              getComputedStyle(
+                document.querySelector(".exportpanel__pane .exportpanel__paper"),
+              ).fontFamily.includes(serif),
+            SERIF,
+          );
+          const keys = await page.evaluate(() =>
+            [...document.querySelectorAll('.exportpanel__pane [data-sheet^="page-"]')].map(
+              (sheet) => sheet.dataset.sheet,
+            ),
+          );
+          const paginated = [];
+          for (const key of keys.slice(0, 8)) {
+            const sheet = page.locator(`.exportpanel__pane [data-sheet="${key}"]`);
+            await sheet.scrollIntoViewIfNeeded();
+            await until(
+              page,
+              `${key} of the export's preview drawn`,
+              (key) =>
+                !!document
+                  .querySelector(`.exportpanel__pane [data-sheet="${key}"]`)
+                  ?.querySelector(".exportpanel__line"),
+              key,
+            );
+            paginated.push(
+              ...(await sheet.evaluate((sheet) =>
+                [...sheet.querySelectorAll(".exportpanel__line")]
+                  .map((line) => line.textContent.replace(/\s+/g, " ").trim())
+                  .filter((text) => text.length >= 24 && /[a-z]/.test(text)),
+              )),
+            );
+          }
+          if (paginated.length < 60)
+            throw new Error(`the export's preview drew ${paginated.length} lines of speech and action`);
+          const shown = new Set(onPage.lines);
+          const missing = paginated.filter((text) => !shown.has(text));
+          if (missing.length) {
+            const lead = missing[0].split(" ").slice(0, 3).join(" ");
+            throw new Error(
+              `${missing.length} of the paginator's ${paginated.length} lines are not lines on the page, the first ${JSON.stringify(missing[0])}; the page has ${JSON.stringify(onPage.lines.filter((text) => text.includes(lead)).slice(0, 2))}`,
+            );
+          }
+
+          // The PDF embeds the face, and no Courier anywhere.
+          const pdf = await exportedPdf(page);
+          const { PDFDocument, PDFDict, PDFName } = await import("pdf-lib");
+          const doc = await PDFDocument.load(pdf.bytes);
+          const embedded = [];
+          for (const [, object] of doc.context.enumerateIndirectObjects()) {
+            if (!(object instanceof PDFDict)) continue;
+            if (String(object.get(PDFName.of("Type"))) !== "/Font") continue;
+            const base = object.get(PDFName.of("BaseFont"));
+            if (base) embedded.push(String(base));
+          }
+          if (!embedded.some((name) => /LiberationSerif/.test(name)))
+            throw new Error(`${pdf.name} embeds ${embedded.join(", ") || "no font"}`);
+          if (embedded.some((name) => /Courier/i.test(name)))
+            throw new Error(`${pdf.name} still embeds ${embedded.join(", ")}`);
+        } finally {
+          if (await page.locator(".exportpanel__body").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          await page.evaluate(
+            (original) =>
+              document.querySelector(".editor-surface .ProseMirror").editor.commands.setContent(original),
+            original,
+          );
+        }
+
+        // The format to the trash: the play goes back to the format it had.
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+        await page.getByRole("button", { name: `More actions for “${NAME}”` }).click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        await page
+          .locator(".menu__item", {
+            hasText: /^Move to (Trash|the Recycle Bin|Proscenium’s Trash)$/,
+          })
+          .click();
+        await until(page, "the Trash toast", () =>
+          /moved to (the Trash|the Recycle Bin|Proscenium’s Trash)/.test(
+            document.querySelector(".toast__title")?.textContent ?? "",
+          ),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await laidOutIn(page, "Dramatists Guild — Modern");
+      },
+    },
+    {
+      // Dramatists Guild — Modern in its sample's own Times New Roman
+      // (docs/app/formatting/formats-and-layout.md#FMT-211), a built-in beside
+      // Modern (docs/app/formatting/formats-and-layout.md#FMT-212). The
+      // script-name menu lists it right after Modern; chosen there, the page is
+      // set in the bundled Liberation Serif, kerning off, with Modern's
+      // columns: cues and directions 4 inches from the paper's left edge,
+      // speech at 1.5. The export's preview is set in it, and the PDF embeds
+      // Liberation Serif and no Courier. Modern, chosen again, is Courier
+      // Prime on the same columns, and the play goes back to the format it had.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-211 · Dramatists Guild — Modern (Times New Roman) from the script-name menu sets the page and the PDF in Times New Roman",
+      feature: "format",
+      async run(page) {
+        const TIMES = "Dramatists Guild — Modern (Times New Roman)";
+        const MODERN = "Dramatists Guild — Modern";
+        const SERIF = "Proscenium Serif";
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        const had = await page.evaluate(() => {
+          const editor = document.querySelector(".editor-surface .ProseMirror")?.editor;
+          const plugin = editor?.state.plugins.find((p) => p.key.startsWith("pagination$"));
+          return plugin?.getState(editor.state)?.config?.spec?.name ?? null;
+        });
+        if (!had) throw new Error("the script is not laid out in any format");
+        /** A format by its whole name, from the menu's own three or All Formats. */
+        const choose = async (name) => {
+          await page.locator(".doctitle").click();
+          await page.waitForSelector(".menu", { timeout: 5000 });
+          const item = page.getByRole("menuitemcheckbox", { name, exact: true });
+          if (!(await item.count()))
+            await page.getByRole("menuitem", { name: "All Formats", exact: true }).click();
+          await item.first().click();
+          await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+          await laidOutIn(page, name);
+        };
+        /** The page's face, and where its first cue, speech and direction start, in inches. */
+        const onPage = () =>
+          page.evaluate(async (serif) => {
+            await document.fonts.load(`12pt "${serif}"`);
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const sheet = document.querySelector(".play-page");
+            const box = sheet.getBoundingClientRect();
+            const inches = (type) => {
+              const block = [
+                ...document.querySelectorAll(`.editor-surface .ProseMirror [data-pl="${type}"]`),
+              ].find((el) => el.textContent.trim());
+              const text = block && document.createTreeWalker(block, NodeFilter.SHOW_TEXT).nextNode();
+              if (!text) return null;
+              const range = document.createRange();
+              range.setStart(text, 0);
+              range.setEnd(text, 1);
+              return ((range.getBoundingClientRect().left - box.left) / box.width) * 8.5;
+            };
+            const style = getComputedStyle(sheet);
+            return {
+              family: style.fontFamily,
+              kerning: style.fontKerning,
+              loaded: document.fonts.check(`12pt "${serif}"`),
+              cue: inches("character"),
+              speech: inches("dialogue"),
+              direction: inches("action"),
+            };
+          }, SERIF);
+        const columns = (where, set) => {
+          for (const [what, at] of [
+            ["cue", 4],
+            ["speech", 1.5],
+            ["direction", 4],
+          ])
+            if (set[what] !== null && Math.abs(set[what] - at) > 0.06)
+              throw new Error(`in ${where} a ${what} starts ${set[what].toFixed(2)} in from the edge`);
+          if (set.cue === null || set.speech === null)
+            throw new Error(`the play shows no cue or speech in ${where}`);
+        };
+
+        // Listed right after Modern, in the menu's own three.
+        await page.locator(".doctitle").click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        const listed = await page
+          .getByRole("menuitemcheckbox")
+          .evaluateAll((items) =>
+            items.map((item) => item.querySelector(".menu__label")?.textContent.trim() ?? ""),
+          );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        if (listed.indexOf(TIMES) !== listed.indexOf(MODERN) + 1 || listed.indexOf(MODERN) < 0)
+          throw new Error(`the script-name menu lists ${listed.join(" · ")}`);
+
+        try {
+          await choose(TIMES);
+          const times = await onPage();
+          if (!times.family.includes(SERIF) || times.kerning !== "none")
+            throw new Error(`the page is set in ${times.family}, kerning ${times.kerning}`);
+          if (!times.loaded) throw new Error(`the page could not load ${SERIF}`);
+          columns(TIMES, times);
+
+          await openFromDocumentMenu(page, /Export PDF/);
+          await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+          await until(
+            page,
+            "the export's preview set in Times New Roman",
+            (serif) =>
+              getComputedStyle(
+                document.querySelector(".exportpanel__pane .exportpanel__paper"),
+              ).fontFamily.includes(serif),
+            SERIF,
+          );
+          const pdf = await exportedPdf(page);
+          const { PDFDocument, PDFDict, PDFName } = await import("pdf-lib");
+          const doc = await PDFDocument.load(pdf.bytes);
+          const embedded = [];
+          for (const [, object] of doc.context.enumerateIndirectObjects()) {
+            if (!(object instanceof PDFDict)) continue;
+            if (String(object.get(PDFName.of("Type"))) !== "/Font") continue;
+            const base = object.get(PDFName.of("BaseFont"));
+            if (base) embedded.push(String(base));
+          }
+          if (!embedded.length || !embedded.every((name) => /LiberationSerif/.test(name)))
+            throw new Error(`${pdf.name} embeds ${embedded.join(", ") || "no font"}`);
+
+          // Modern is as it was: Courier Prime, on the same columns.
+          await choose(MODERN);
+          const modern = await onPage();
+          if (modern.family.includes(SERIF) || !/Courier Prime/.test(modern.family))
+            throw new Error(`${MODERN} is set in ${modern.family}`);
+          columns(MODERN, modern);
+        } finally {
+          if (await page.locator(".exportpanel__body").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          if (await page.locator(".menu").count()) await page.keyboard.press("Escape");
+          await choose(had);
+        }
+      },
+    },
+    {
+      // A toast never covers a sheet's buttons
+      // (docs/engineering/design-system.md#UI-66). A format saved in the
+      // designer says so in a toast that covers none of the sheet's footer,
+      // and a press on Use for This Play at once, by a pointer that comes to
+      // rest on it, uses the format. The toast had stood over the button, and
+      // held itself there under the resting pointer, so the press did nothing.
+      // The format goes to the trash after, and the play back to Dramatists
+      // Guild — Modern.
+      name: "docs/engineering/design-system.md#UI-66 · a toast stands clear of a sheet's buttons: Save, then Use for This Play at once",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await closeDesigner(page);
+        }
+      },
+      async body(page) {
+        const NAME = "Smoke Toast";
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+        await page.getByRole("button", { name: "Duplicate “Dramatists Guild — Modern”" }).click();
+        await page.waitForSelector(".designer", { timeout: 10000 });
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.type(NAME);
+        await page.keyboard.press("Meta+s");
+        await until(
+          page,
+          "the Save toast",
+          (name) => document.querySelector(".toast__title")?.textContent === `Saved “${name}”`,
+          NAME,
+        );
+        // At once, with the toast up: it covers none of the footer, and a
+        // press on Use for This Play reaches the button.
+        const at = await page.evaluate(() => {
+          const toast = document.querySelector(".toast").getBoundingClientRect();
+          const foot = document.querySelector(".sheet__foot").getBoundingClientRect();
+          const use = [...document.querySelectorAll(".sheet__foot .btn")].find((b) =>
+            /Use for This Play/.test(b.textContent),
+          );
+          const box = use.getBoundingClientRect();
+          const x = box.left + box.width / 2;
+          const y = box.top + box.height / 2;
+          const hit = document.elementFromPoint(x, y);
+          return {
+            x,
+            y,
+            covers:
+              toast.left < foot.right &&
+              foot.left < toast.right &&
+              toast.top < foot.bottom &&
+              foot.top < toast.bottom,
+            reached: hit === use || use.contains(hit) ? null : `<${hit?.tagName.toLowerCase()} class="${hit?.className}">`,
+            toast: [Math.round(toast.top), Math.round(toast.bottom)],
+            height: innerHeight,
+          };
+        });
+        if (at.covers)
+          throw new Error(`the Save toast, at ${at.toast.join("–")}, stands over the sheet's footer`);
+        if (at.reached) throw new Error(`a press on Use for This Play reaches ${at.reached}`);
+        if (at.toast[0] < 0 || at.toast[1] > at.height)
+          throw new Error(`the Save toast stands at ${at.toast.join("–")}, outside the window`);
+        // A pointer that comes to rest on the button, and presses it.
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.down();
+        await page.mouse.up();
+        await until(
+          page,
+          "the play to take the format at the first press",
+          () => document.querySelector(".sheet__foot")?.textContent?.includes("Used for This Play"),
+          undefined,
+          3000,
+        );
+        if (!(await page.locator(".toast").count()))
+          throw new Error("the toast left when Use for This Play was pressed beside it");
+
+        // The format to the trash: the play goes back to the format it had.
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".designer", { state: "detached", timeout: 5000 });
+        await page.waitForSelector(".formatlist", { timeout: 5000 });
+        await page.getByRole("button", { name: `More actions for “${NAME}”` }).click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        await page
+          .locator(".menu__item", {
+            hasText: /^Move to (Trash|the Recycle Bin|Proscenium’s Trash)$/,
+          })
+          .click();
+        await until(page, "the Trash toast", () =>
+          /moved to (the Trash|the Recycle Bin|Proscenium’s Trash)/.test(
+            document.querySelector(".toast__title")?.textContent ?? "",
+          ),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await laidOutIn(page, "Dramatists Guild — Modern");
+      },
+    },
+    {
+      // A change made to a built-in format makes the copy with that change
+      // (docs/app/formatting/formats-and-layout.md#FMT-213). Edit Script
+      // Format… opens the play's Dramatists Guild — Modern, built in. A size
+      // typed into it is offered as a copy only once the field is left, named
+      // for the size, and Cancel leaves the built-in as it was. Face › Times
+      // New Roman offers Duplicate, which makes "Dramatists Guild — Modern,
+      // Times New Roman" in that face, saved, and uses it for the play in the
+      // same step: the page is set in Times New Roman. One Undo, reached by
+      // ⌃⇥ from inside the sheet, puts the play back in Dramatists Guild —
+      // Modern and in Courier Prime, the designer back on the built-in, and
+      // the copy out of the formats.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-213 · a face chosen on a built-in makes the copy in that face, used for the play, and one Undo puts it back",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await closeDesigner(page);
+          if (await page.locator(".menu").count()) await page.keyboard.press("Escape");
+        }
+      },
+      async body(page) {
+        const BUILT_IN = "Dramatists Guild — Modern";
+        const COPY = `${BUILT_IN}, Times New Roman`;
+        const PLAY = "The Weight of Water";
+        const SERIF = "Proscenium Serif";
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        await laidOutIn(page, BUILT_IN);
+        const pageFace = () =>
+          page.evaluate(() => getComputedStyle(document.querySelector(".play-page")).fontFamily);
+        await openFromDocumentMenu(page, /Edit Script Format/);
+        await page.waitForSelector(".designer", { timeout: 10000 });
+        await until(
+          page,
+          "the designer on the play's built-in",
+          (name) =>
+            document.querySelector("#dz-name")?.value === name &&
+            /Built-in format/.test(document.querySelector(".sheet__sub")?.textContent ?? ""),
+          BUILT_IN,
+        );
+
+        // A size typed in: nothing asked mid-number; leaving the field offers
+        // the copy, named for the size; Cancel puts the size back.
+        await page.locator("#dz-type-size").focus();
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.type("11");
+        await absent(page, ".alert", "a size half typed into a built-in asked to duplicate it");
+        await page.keyboard.press("Tab");
+        await page.waitForSelector(".alert", { timeout: 5000 });
+        const sized = await page.locator(".alert__body").innerText();
+        if (!sized.includes(`Duplicate makes “${BUILT_IN}, 11 pt” with your change and uses it for “${PLAY}”.`))
+          throw new Error(`a size typed into a built-in offers "${sized}"`);
+        await page.locator(".alert .btn", { hasText: /^Cancel$/ }).click();
+        await page.waitForSelector(".alert", { state: "detached", timeout: 5000 });
+        const size = await page.locator("#dz-type-size").inputValue();
+        if (size !== "12") throw new Error(`Cancel left the built-in's size at ${size}`);
+
+        // The face: Duplicate offered, named for it, for this play.
+        const faceButton = page.getByRole("button", { name: /^Face: / });
+        await faceButton.click();
+        await page.getByRole("menuitemradio", { name: "Times New Roman", exact: true }).click();
+        await page.waitForSelector(".alert", { timeout: 5000 });
+        const title = await page.locator(".alert__title").innerText();
+        if (title !== `“${BUILT_IN}” is built in`) throw new Error(`the face chosen asked "${title}"`);
+        const body = await page.locator(".alert__body").innerText();
+        if (!body.includes(`Duplicate makes “${COPY}” with your change and uses it for “${PLAY}”.`))
+          throw new Error(`the face chosen on a built-in offers "${body}"`);
+        await page.locator(".alert .btn", { hasText: /^Duplicate$/ }).click();
+        await page.waitForSelector(".alert", { state: "detached", timeout: 5000 });
+
+        // One step: the copy in the face, saved, and the play's.
+        await until(page, "the copy saved", () =>
+          /Saved as dramatists-guild-modern-times-new-roman\.json/.test(
+            document.querySelector(".designer__status")?.textContent ?? "",
+          ),
+        );
+        const named = await page.locator("#dz-name").inputValue();
+        if (named !== COPY) throw new Error(`the copy is named "${named}"`);
+        const chosen = (await faceButton.getAttribute("aria-label")).slice(6);
+        if (chosen !== "Times New Roman") throw new Error(`the copy is set in ${chosen}`);
+        await until(page, "the play to use the copy", () =>
+          document.querySelector(".sheet__foot")?.textContent?.includes("Used for This Play"),
+        );
+        await until(
+          page,
+          "the toast saying so, with Undo",
+          (said) =>
+            document.querySelector(".toast__title")?.textContent === said &&
+            !!document.querySelector(".toast [data-toast-action]"),
+          `“${PLAY}” now uses “${COPY}”`,
+        );
+        await laidOutIn(page, COPY);
+        await until(
+          page,
+          "the page set in Times New Roman",
+          (serif) =>
+            getComputedStyle(document.querySelector(".play-page")).fontFamily.includes(serif),
+          SERIF,
+        );
+
+        // One Undo, from the keyboard inside the sheet.
+        await page.keyboard.press("Control+Tab");
+        const onUndo = await page.evaluate(
+          () => document.activeElement?.hasAttribute("data-toast-action") ?? false,
+        );
+        if (!onUndo)
+          throw new Error(`⌃⇥ in the designer went to ${(await focused(page)).desc}, not the toast's Undo`);
+        await page.keyboard.press("Enter");
+        await laidOutIn(page, BUILT_IN);
+        await until(page, "the page back in Courier Prime", () =>
+          getComputedStyle(document.querySelector(".play-page")).fontFamily.includes(
+            "Courier Prime",
+          ),
+        );
+        await until(
+          page,
+          "the designer back on the built-in",
+          (name) =>
+            document.querySelector("#dz-name")?.value === name &&
+            /Built-in format/.test(document.querySelector(".sheet__sub")?.textContent ?? ""),
+          BUILT_IN,
+        );
+        if ((await faceButton.getAttribute("aria-label")) !== "Face: Courier Prime")
+          throw new Error(`after Undo the built-in shows ${await faceButton.getAttribute("aria-label")}`);
+        // Back in the designer's sheet, where ⌃⇥ came from.
+        const inSheet = await page.evaluate(
+          () => !!document.activeElement?.closest('[role="dialog"]')?.querySelector(".designer"),
+        );
+        if (!inSheet) throw new Error(`after Undo, focus was on ${(await focused(page)).desc}`);
+        if ((await pageFace()).includes(SERIF))
+          throw new Error(`after Undo the page is set in ${await pageFace()}`);
+
+        // And the copy is gone from the formats.
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".designer", { state: "detached", timeout: 5000 });
+        await page.locator(".doctitle").click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        await page.getByRole("menuitem", { name: "All Formats", exact: true }).click();
+        await until(
+          page,
+          "the copy gone from All Formats",
+          ([copy, built]) => {
+            const items = [...document.querySelectorAll(".menu .menu__item")].map(
+              (item) => item.textContent,
+            );
+            return items.some((t) => t.includes(built)) && !items.some((t) => t.includes(copy));
+          },
+          [COPY, BUILT_IN],
+        );
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+      },
+    },
+    {
+      // A bracketing format draws a stage direction's brackets, and a line
+      // that already has its own gets no second pair
+      // (docs/app/formatting/formats-and-layout.md#FMT-214). A writer types a
+      // direction with its brackets in Dramatists Guild — Traditional, under
+      // one the format brackets, and the page and the PDF show each in one
+      // pair. In Modern, which draws none, the typed pair still shows and the
+      // other direction has none; back in Traditional, one pair each again.
+      // The file holds the line as it was typed throughout. Before, the page
+      // and the PDF showed ((JANE wipes the counter.)) in Traditional, typed
+      // there or in Modern.
+      name: "formats · a direction typed with its brackets is in one pair in a bracketing format, through a change of format either way",
+      feature: "format",
+      async run(page) {
+        const TRADITIONAL = "Dramatists Guild — Traditional";
+        const MODERN = "Dramatists Guild — Modern";
+        const path = "The Weight of Water.fountain";
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        const had = await page.evaluate(() => {
+          const editor = document.querySelector(".editor-surface .ProseMirror")?.editor;
+          const plugin = editor?.state.plugins.find((p) => p.key.startsWith("pagination$"));
+          return plugin?.getState(editor.state)?.config?.spec?.name ?? null;
+        });
+        if (!had) throw new Error("the script is not laid out in any format");
+        /** A format by its whole name, from the menu's own three or All Formats. */
+        const choose = async (name) => {
+          await page.locator(".doctitle").click();
+          await page.waitForSelector(".menu", { timeout: 5000 });
+          const item = page.getByRole("menuitemcheckbox", { name, exact: true });
+          if (!(await item.count()))
+            await page.getByRole("menuitem", { name: "All Formats", exact: true }).click();
+          await item.first().click();
+          await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+          await laidOutIn(page, name);
+        };
+        const { doc, expectTail } = scriptEnd(page);
+        const before = await doc();
+        /** The last two directions as the page shows them, the format's brackets included. */
+        const onPage = () =>
+          page.evaluate(() => {
+            const quoted = (el, which) =>
+              /^"(.*)"$/.exec(getComputedStyle(el, which).content)?.[1] ?? "";
+            return [...document.querySelectorAll(".ProseMirror .pl-action")]
+              .slice(-2)
+              .map((el) => {
+                const end = el.querySelector(":scope > .pl-line-end");
+                return (
+                  quoted(el, "::before") +
+                  el.textContent +
+                  (end ? quoted(end, "::after") : quoted(el, "::after"))
+                );
+              });
+          });
+        /** The page and the PDF, each showing `want` and no doubled bracket. */
+        const expectShown = async (where, want) => {
+          const shown = await onPage();
+          if (JSON.stringify(shown) !== JSON.stringify(want))
+            throw new Error(`in ${where} the page shows ${JSON.stringify(shown)}`);
+          await openFromDocumentMenu(page, /Export PDF/);
+          await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+          const printed = (await pdfLines((await exportedPdf(page)).bytes)).map((l) =>
+            l.text.trim(),
+          );
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          const doubled = printed.find((l) => l.includes("((") || l.includes("))"));
+          if (doubled) throw new Error(`in ${where} the PDF prints ${JSON.stringify(doubled)}`);
+          for (const line of want)
+            if (!printed.includes(line))
+              throw new Error(`in ${where} the PDF has no line ${JSON.stringify(line)}`);
+        };
+        try {
+          await choose(TRADITIONAL);
+          await focusScriptAtCaret(page);
+          await toScriptEnd(page);
+          await page.keyboard.press("Enter");
+          await page.keyboard.type("A diner.");
+          await page.keyboard.press("Enter");
+          await page.keyboard.type("(JANE wipes the counter.)");
+          await expectTail("the two directions typed", [
+            "action: A diner.",
+            "action: (JANE wipes the counter.)",
+          ]);
+          const bracketed = ["(A diner.)", "(JANE wipes the counter.)"];
+          await expectShown(TRADITIONAL, bracketed);
+          await choose(MODERN);
+          await expectShown(MODERN, ["A diner.", "(JANE wipes the counter.)"]);
+          await choose(TRADITIONAL);
+          await expectShown(`${TRADITIONAL}, chosen again`, bracketed);
+          // The file holds the line as it was typed, in either format.
+          await until(
+            page,
+            "the typed direction in the saved script",
+            async (rel) =>
+              ((await window.__prosceniumPeek(rel)) ?? "").includes(
+                "\n\nA diner.\n\n(JANE wipes the counter.)\n",
+              ),
+            path,
+          );
+          await until(page, "the script to finish saving", saveSettled);
+        } finally {
+          if (await page.locator(".sheet").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          if (await page.locator(".menu").count()) await page.keyboard.press("Escape");
+          await focusScriptAtCaret(page);
+          for (let i = 0; i < 40 && (await doc()) !== before; i++) await undo(page);
+          await choose(had);
+        }
+        if ((await doc()) !== before) throw new Error("undo did not take the typed lines back out");
+        await until(page, "the script to finish saving", saveSettled);
+      },
+    },
+    {
+      // Courier breaks inside a word where its page does
+      // (docs/app/formatting/formats-and-layout.md#FMT-198): before an em dash
+      // that follows a word, never between two that touch or before the
+      // bracket or quotation mark that closes after one, and never inside a
+      // minus. Each case is slid across every column of a speech in the
+      // play's own Courier format, so each break falls at the edge somewhere,
+      // and every line the page draws is a line of the paginator's, as the
+      // export's preview draws it. The play's own words come back after.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-198 · Courier breaks at an em dash where the paginator does",
+      feature: "format",
+      async run(page) {
+        const FORMAT = "Dramatists Guild — Modern";
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        await laidOutIn(page, FORMAT);
+        const tails = [
+          "a storm—never again",
+          "the storm——never again",
+          "going to—) and so",
+          "“going to—” and so",
+          "at -40 below",
+        ];
+        const content = tails.flatMap((tail) =>
+          // Wider than the format's dialogue column (60 cells), so the case meets its edge.
+          Array.from({ length: 64 }, (_, pad) => [
+            { type: "character", content: [{ type: "text", text: "MARA" }] },
+            {
+              type: "dialogue",
+              content: [{ type: "text", text: `${"x".repeat(pad + 1)} ${tail} and on` }],
+            },
+          ]).flat(),
+        );
+        const speeches = content.length / 2;
+        const original = await page.evaluate((content) => {
+          const editor = document.querySelector(".editor-surface .ProseMirror").editor;
+          const original = editor.getJSON();
+          editor.commands.setContent({ type: "doc", content });
+          return original;
+        }, content);
+        try {
+          await laidOutIn(page, FORMAT);
+          const onPage = await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const lines = [];
+            const range = document.createRange();
+            for (const block of document.querySelectorAll(
+              '.editor-surface .ProseMirror [data-pl="dialogue"]',
+            )) {
+              const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+              let line = "";
+              let top = null;
+              for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                // The page's own chrome (a page's break, its header) is no word of the script.
+                const chrome = node.parentElement.closest('[contenteditable="false"]');
+                if (chrome && block.contains(chrome)) continue;
+                for (let i = 0; i < node.length; i++) {
+                  range.setStart(node, i);
+                  range.setEnd(node, i + 1);
+                  // The character's own box: the widest of its range's rects.
+                  // At a line's start the real app's WebKit also gives the
+                  // range an empty rect at the end of the line before, so its
+                  // bounding rect would put the character on that line.
+                  const rect = Array.from(range.getClientRects()).reduce(
+                    (box, one) => (one.width > (box?.width ?? 0) ? one : box),
+                    null,
+                  );
+                  if (rect?.height && (top === null || rect.top > top + 4)) {
+                    if (top !== null) lines.push(line);
+                    line = "";
+                    top = rect.top;
+                  }
+                  line += node.data[i];
+                }
+              }
+              if (line) lines.push(line);
+            }
+            return lines.map((text) => text.replace(/\s+/g, " ").trim()).filter(Boolean);
+          });
+          if (onPage.length < speeches)
+            throw new Error(`the page drew ${onPage.length} lines of ${speeches} speeches`);
+
+          await openFromDocumentMenu(page, /Export PDF/);
+          await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+          const keys = await page.evaluate(() =>
+            [...document.querySelectorAll('.exportpanel__pane [data-sheet^="page-"]')].map(
+              (sheet) => sheet.dataset.sheet,
+            ),
+          );
+          const paginated = new Set();
+          for (const key of keys) {
+            const sheet = page.locator(`.exportpanel__pane [data-sheet="${key}"]`);
+            await sheet.scrollIntoViewIfNeeded();
+            await until(
+              page,
+              `${key} of the export's preview drawn`,
+              (key) =>
+                !!document
+                  .querySelector(`.exportpanel__pane [data-sheet="${key}"]`)
+                  ?.querySelector(".exportpanel__line"),
+              key,
+            );
+            for (const text of await sheet.evaluate((sheet) =>
+              [...sheet.querySelectorAll(".exportpanel__line")].map((line) =>
+                line.textContent.replace(/\s+/g, " ").trim(),
+              ),
+            ))
+              paginated.add(text);
+          }
+          // The case this holds: a line the paginator starts with the dash.
+          if (![...paginated].some((text) => text.startsWith("—")))
+            throw new Error(
+              `no line of the paginator's starts with an em dash, of ${paginated.size} in ${keys.length} pages: ${JSON.stringify([...paginated].filter((t) => t.includes("storm")).slice(0, 4))}; the page: ${JSON.stringify(onPage.filter((t) => t.includes("storm")).slice(0, 4))}`,
+            );
+          const missing = onPage.filter((text) => !paginated.has(text));
+          if (missing.length)
+            throw new Error(
+              `${missing.length} of the page's ${onPage.length} lines are not the paginator's, the first ${JSON.stringify(missing[0])}`,
+            );
+        } finally {
+          if (await page.locator(".exportpanel__body").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          await page.evaluate(
+            (original) =>
+              document.querySelector(".editor-surface .ProseMirror").editor.commands.setContent(original),
+            original,
+          );
+        }
+        await laidOutIn(page, FORMAT);
+      },
+    },
+    {
+      // A font installed on the computer sets the designer's preview, the
+      // page and the PDF, measured from its own files and drawn under the
+      // app's own name; taken off the computer, the script is set in the
+      // carried face its format names to stand in for it, and the status bar
+      // and the export sheet say so
+      // (docs/app/formatting/formats-and-layout.md#FMT-199,
+      // docs/app/formatting/formats-and-layout.md#FMT-202,
+      // docs/app/formatting/formats-and-layout.md#FMT-203). The Face menu
+      // lists the computer's fonts under "On this computer", after the faces
+      // the app carries, none of those twice; a family that cannot set a
+      // script is listed, dimmed, with why. Verdana is on every Mac and PC
+      // (in a browser, the in-memory vault's computer draws it from
+      // Liberation Sans). A duplicate of a built-in takes it and the play
+      // uses it; the font goes and comes back, and the format goes to the
+      // trash, the play back in Dramatists Guild — Modern.
+      name: "docs/app/formatting/formats-and-layout.md#FMT-199 · a font installed on the computer sets the preview, the page and the PDF; gone, its stand-in sets the script and says so",
+      feature: "format",
+      async run(page) {
+        try {
+          await this.body(page);
+        } finally {
+          await page.evaluate(() => window.__prosceniumFontGone(null));
+          await closeDesigner(page);
+          if (await page.locator(".exportpanel__body").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+        }
+      },
+      async body(page) {
+        const NAME = "Smoke Installed";
+        const FONT = "Verdana";
+        const REFUSED =
+          /^(Licence forbids embedding|Bitmaps only|Variable font|No regular style|Name not supported)$/;
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+        await page.getByRole("button", { name: "Duplicate “Dramatists Guild — Modern”" }).click();
+        await page.waitForSelector(".designer", { timeout: 10000 });
+        await visible(page, ".designer__page .exportpanel__line", { minWidth: 10, minHeight: 4 });
+        await page.keyboard.press("Meta+a");
+        await page.keyboard.type(NAME);
+
+        // The menu: the carried faces, then the computer's fonts.
+        const faceButton = page.getByRole("button", { name: /^Face: / });
+        await faceButton.click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        const menu = await until(page, "the computer's fonts in the Face menu", () => {
+          const items = [
+            ...document.querySelectorAll(".menu [role='menuitemradio'], .menu .menu__section"),
+          ];
+          if (!items.some((item) => item.textContent === "On this computer")) return null;
+          return items.map((item) =>
+            item.matches(".menu__section")
+              ? { section: item.textContent }
+              : {
+                  name: item.querySelector(".menu__label")?.textContent.trim(),
+                  why: item.querySelector(".menu__trail")?.textContent.trim(),
+                  disabled: item.disabled,
+                },
+          );
+        });
+        const at = menu.findIndex((row) => row.section === "On this computer");
+        const carried = menu.slice(0, at).map((row) => row.name);
+        if (carried.length !== 7 || carried.some((name) => !name))
+          throw new Error(`the carried faces come first: ${JSON.stringify(menu.slice(0, at))}`);
+        const fonts = menu.slice(at + 1).filter((row) => row.name);
+        const font = fonts.find((row) => row.name === FONT);
+        if (!font || font.disabled || font.why)
+          throw new Error(`${FONT} is offered as ${JSON.stringify(font)}`);
+        const twice = fonts.filter((row) =>
+          carried.some((name) => name.toLowerCase() === row.name.toLowerCase()),
+        );
+        if (twice.length)
+          throw new Error(`the menu offers a carried face again: ${JSON.stringify(twice)}`);
+        const refused = fonts.filter((row) => row.disabled);
+        if (!refused.length) throw new Error("no font this computer has is refused, with why");
+        const unsaid = refused.filter((row) => !REFUSED.test(row.why ?? ""));
+        if (unsaid.length)
+          throw new Error(`fonts refused without why: ${JSON.stringify(unsaid.slice(0, 3))}`);
+        const quiet = fonts.filter((row) => !row.disabled && row.why);
+        if (quiet.length)
+          throw new Error(`fonts offered with a why: ${JSON.stringify(quiet.slice(0, 3))}`);
+
+        // Chosen: read, measured, and the preview set in it under the app's name.
+        await page.getByRole("menuitemradio", { name: FONT, exact: true }).click();
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        await until(
+          page,
+          `${FONT} read, and the note saying where it is set`,
+          (font) =>
+            (document.querySelector("#dz-face-note")?.textContent ?? "") ===
+            `On this computer only. Where ${font} isn't installed, the script is set in Times New Roman.`,
+          FONT,
+          15000,
+        );
+        const label = async (name) =>
+          (
+            await page
+              .getByRole("button", { name: new RegExp(`^${name}: `) })
+              .getAttribute("aria-label")
+          ).slice(name.length + 2);
+        if ((await label("Face")) !== FONT)
+          throw new Error(`the face shows ${await label("Face")}`);
+        if ((await label("Elsewhere, set in")) !== "Times New Roman")
+          throw new Error(`elsewhere, the script is set in ${await label("Elsewhere, set in")}`);
+        const drawnIn = await until(page, "the preview set in the font's own files", () => {
+          const family = getComputedStyle(
+            document.querySelector(".designer__page .exportpanel__paper"),
+          ).fontFamily;
+          return /"?(Proscenium Installed \d+)"?/.exec(family)?.[1] ?? null;
+        });
+        const drawn = await page.evaluate(async (family) => {
+          for (const style of ["", "bold ", "italic ", "italic bold "])
+            await document.fonts.load(`${style}12pt "${family}"`);
+          return [...document.fonts].filter(
+            (face) => face.family.replace(/"/g, "") === family && face.status === "loaded",
+          ).length;
+        }, drawnIn);
+        if (drawn !== 4) throw new Error(`${drawn} of ${FONT}'s four styles loaded`);
+
+        await page.keyboard.press("Meta+s");
+        await until(page, "the format to be saved", () =>
+          /Saved as smoke-installed\.json/.test(
+            document.querySelector(".designer__status")?.textContent ?? "",
+          ),
+        );
+        await page.locator(".sheet__foot .btn", { hasText: "Use for This Play" }).click();
+        await until(page, "the play to take the format", () =>
+          document.querySelector(".sheet__foot")?.textContent?.includes("Used for This Play"),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".designer", { state: "detached", timeout: 5000 });
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+
+        // The page and the PDF, set in the font.
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        await laidOutIn(page, NAME);
+        await until(
+          page,
+          `the page set in ${FONT}'s files`,
+          (family) =>
+            getComputedStyle(document.querySelector(".play-page")).fontFamily.includes(family),
+          drawnIn,
+        );
+        if (await page.locator(".statusbar .chip", { hasText: /^Set in / }).count())
+          throw new Error("the status bar says the font is not set, where it is");
+        await openFromDocumentMenu(page, /Export PDF/);
+        await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+        const pdf = await exportedPdf(page);
+        const { PDFDocument, PDFDict, PDFName } = await import("pdf-lib");
+        const doc = await PDFDocument.load(pdf.bytes);
+        const embedded = [];
+        for (const [, object] of doc.context.enumerateIndirectObjects()) {
+          if (!(object instanceof PDFDict)) continue;
+          if (String(object.get(PDFName.of("Type"))) !== "/Font") continue;
+          const base = object.get(PDFName.of("BaseFont"));
+          if (base) embedded.push(String(base));
+        }
+        if (!embedded.length || embedded.some((name) => /LiberationSerif|Courier/i.test(name)))
+          throw new Error(`${pdf.name} embeds ${embedded.join(", ") || "no font"}, not ${FONT}`);
+
+        // Taken off the computer: the stand-in sets the script, and says so.
+        await page.evaluate((font) => window.__prosceniumFontGone(font), FONT);
+        await until(page, "the status bar to say the script is set in its stand-in", () =>
+          [...document.querySelectorAll(".statusbar .chip")].some(
+            (chip) =>
+              chip.textContent === "Set in Times New Roman" &&
+              /^Set in Times New Roman here: Verdana isn't on this (Mac|PC)\.$/.test(chip.title),
+          ),
+        );
+        await until(page, "the page set in Times New Roman", () => {
+          const family = getComputedStyle(document.querySelector(".play-page")).fontFamily;
+          return family.includes("Proscenium Serif") && !family.includes("Proscenium Installed");
+        });
+        await laidOutIn(page, NAME);
+        await openFromDocumentMenu(page, /Export PDF/);
+        await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+        const hint = await page.locator(".exportpanel__foothint").innerText();
+        if (!/^Set in Times New Roman here: Verdana isn't on this (Mac|PC)\.$/.test(hint))
+          throw new Error(`the export sheet says "${hint}"`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+
+        // Back on the computer: set in it again, and nothing said.
+        await page.evaluate(() => window.__prosceniumFontGone(null));
+        await until(page, `the page set in ${FONT} again`, () =>
+          /Proscenium Installed/.test(
+            getComputedStyle(document.querySelector(".play-page")).fontFamily,
+          ),
+        );
+        await until(
+          page,
+          "the status bar to say nothing of it",
+          () =>
+            ![...document.querySelectorAll(".statusbar .chip")].some((chip) =>
+              /^Set in /.test(chip.textContent),
+            ),
+        );
+
+        // The format to the trash: the play goes back to the format it had.
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+        await page.getByRole("button", { name: `More actions for “${NAME}”` }).click();
+        await page.waitForSelector(".menu", { timeout: 5000 });
+        await page
+          .locator(".menu__item", {
+            hasText: /^Move to (Trash|the Recycle Bin|Proscenium’s Trash)$/,
+          })
+          .click();
+        await until(page, "the Trash toast", () =>
+          /moved to (the Trash|the Recycle Bin|Proscenium’s Trash)/.test(
+            document.querySelector(".toast__title")?.textContent ?? "",
+          ),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await laidOutIn(page, "Dramatists Guild — Modern");
       },
     },
     {
@@ -11993,7 +17218,7 @@ export function smokeChecks({ audit, hold }) {
     },
     {
       // A play's version (docs/app/formatting/formats-and-layout.md#FMT-185),
-      // set in Play Version… from the document menu, a sheet and never a
+      // set in Draft Label… from the document menu, a sheet and never a
       // control on the page. The play has none to begin with, and nothing
       // prints it. Written in the sheet, which opens on the header, on the
       // side the format leaves empty (stage-us-modern prints the page number
@@ -12007,7 +17232,7 @@ export function smokeChecks({ audit, hold }) {
       // longer offers the title page's line. Title Page Only prints it in
       // neither, and still on the title page. Esc on the sheet changes
       // nothing. It ends with the version emptied, printed nowhere.
-      name: "pages before the script · Play Version… prints the version on the title page and in the header or footer",
+      name: "pages before the script · Draft Label… prints the version on the title page and in the header or footer",
       feature: "layout",
       async run(page) {
         const VERSION = "Draft 3";
@@ -12052,7 +17277,7 @@ export function smokeChecks({ audit, hold }) {
           return now === want ? now : null;
         };
         const open = async () => {
-          await openFromDocumentMenu(page, "Play Version…");
+          await openFromDocumentMenu(page, "Draft Label…");
           await page.waitForSelector(".sheet", { timeout: 5000 });
         };
         const choose = async (control, option) => {
@@ -12064,14 +17289,14 @@ export function smokeChecks({ audit, hold }) {
           await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
         };
         const lineOffer = () =>
-          page.getByRole("checkbox", { name: "Add a Version line to the title page" });
+          page.getByRole("checkbox", { name: "Add a Draft Label line to the title page" });
 
         await printsAt("a play with no version", "nowhere");
         try {
           await open();
-          await audit(page, "Play Version");
+          await audit(page, "Draft Label");
           const shown = {
-            version: await page.getByRole("textbox", { name: "Version" }).inputValue(),
+            version: await page.getByRole("textbox", { name: "Draft label" }).inputValue(),
             where: await page.getByRole("button", { name: /^Also in:/ }).getAttribute("aria-label"),
             side: await page.getByRole("button", { name: /^Side:/ }).getAttribute("aria-label"),
             line: await lineOffer().getAttribute("aria-checked"),
@@ -12082,8 +17307,8 @@ export function smokeChecks({ audit, hold }) {
             !/Left/.test(shown.side ?? "") ||
             shown.line !== "true"
           )
-            throw new Error(`Play Version… opened as ${JSON.stringify(shown)}`);
-          await page.getByRole("textbox", { name: "Version" }).fill(VERSION);
+            throw new Error(`Draft Label… opened as ${JSON.stringify(shown)}`);
+          await page.getByRole("textbox", { name: "Draft label" }).fill(VERSION);
           await save();
           await until(page, "the script's title page to keep the version", titleKeysOnDisk, `Version: ${VERSION}`);
           await until(
@@ -12110,7 +17335,7 @@ export function smokeChecks({ audit, hold }) {
           // The footer's right: the footers print it, the headers do not.
           await open();
           if (await lineOffer().count())
-            throw new Error("the sheet offers a Version line to a title page that has one");
+            throw new Error("the sheet offers a Draft Label line to a title page that has one");
           await choose("Also in", "Footer");
           await choose("Side", "Right");
           await save();
@@ -12122,7 +17347,7 @@ export function smokeChecks({ audit, hold }) {
 
           // Esc changes nothing.
           await open();
-          await page.getByRole("textbox", { name: "Version" }).fill("Draft 4");
+          await page.getByRole("textbox", { name: "Draft label" }).fill("Draft 4");
           await page.keyboard.press("Escape");
           await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
           await printsAt("Esc on the sheet", "footer-right");
@@ -12156,7 +17381,7 @@ export function smokeChecks({ audit, hold }) {
             await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
           }
           await open();
-          await page.getByRole("textbox", { name: "Version" }).fill("");
+          await page.getByRole("textbox", { name: "Draft label" }).fill("");
           await save();
           await until(page, "the script's title page to keep no version", titleKeysOnDisk, {
             lacks: "Version:",
@@ -12731,15 +17956,15 @@ export function smokeChecks({ audit, hold }) {
           await page.locator(".frontedit-bar .popupbtn", { hasText: "Insert Field" }).click();
           await page.waitForSelector(".menu", { timeout: 5000 });
           // Every detail, the subtitle after the title in capitals
-          // (docs/app/formatting/formats-and-layout.md#FMT-181) and the version
-          // after the draft date (docs/app/formatting/formats-and-layout.md#FMT-185),
+          // (docs/app/formatting/formats-and-layout.md#FMT-181) and the draft
+          // label after the draft date (docs/app/formatting/formats-and-layout.md#FMT-185),
           // then what follows
           // the script: the contents and the cast
           // (docs/app/formatting/formats-and-layout.md#FMT-183).
           const offered = (await page.locator(".menu .menu__item").allInnerTexts()).map((o) => o.trim());
           if (
             offered.join("|") !==
-            "Title|Title in Capitals|Subtitle|Credit|Author|Contact|Draft Date|Version|Source|Contents|Cast"
+            "Title|Title in Capitals|Subtitle|Credit|Author|Contact|Draft Date|Draft Label|Source|Contents|Cast"
           )
             throw new Error(`Insert Field offers ${JSON.stringify(offered)}`);
           await page.locator(".menu .menu__item", { hasText: /^Source$/ }).click();
@@ -13309,11 +18534,12 @@ export function smokeChecks({ audit, hold }) {
         )
           throw new Error(`the pages after the script are kept as ${JSON.stringify(folder)}`);
         const about = folder.pages[0];
-        // Open where it prints, under the script's last sheet, and in view.
-        await until(page, "About the Author open where it prints", pageEdited, {
+        // Open where it prints, under the script's last sheet, and in view,
+        // on a line of its own under its heading
+        // (docs/app/formatting/formats-and-layout.md#FMT-177).
+        await until(page, "About the Author open where it prints, on a line under its heading", ownLine, {
           name: "About the Author",
-          keyboard: true,
-          line: "ABOUT THE AUTHOR",
+          after: "ABOUT THE AUTHOR",
         });
         const seen = await page.evaluate(() => {
           const host = document.querySelector(".pgchrome--editing .frontsheet--editing");
@@ -13330,12 +18556,6 @@ export function smokeChecks({ audit, hold }) {
             : "the page is not under the script's last line";
         });
         if (seen) throw new Error(`About the Author opened ${seen}`);
-        await page.keyboard.press("Meta+ArrowRight");
-        await until(page, "the caret at the end of the heading", pageEdited, {
-          keyboard: true,
-          end: true,
-        });
-        await page.keyboard.press("Enter");
         const words = "She writes plays about water.";
         await page.keyboard.type(words);
         await until(
@@ -13624,8 +18844,402 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
-      // A play begun blank starts with its title page and its Characters page
-      // as pages of their own
+      // A page's underline and alignment, from its bar and its keys
+      // (docs/app/formatting/formats-and-layout.md#FMT-215). The dedication
+      // written earlier in the act, centered as a dedication is, opens with
+      // Center pressed. A word chosen and the bar's Underline pressed, the
+      // file holds it as `<u>`; ⌘R, ⌘L and the bar's Center set the line,
+      // each pressed in its turn, and the file says each. Done, the sheet
+      // prints the word underlined, and the .docx underlines it. Before the
+      // act's last check, which leaves the sample play: what it changes stays
+      // on the dedication.
+      name: "pages before the script · a word underlined and a line aligned from the page's bar print, save and export so",
+      feature: "layout",
+      async run(page) {
+        const words = "For everyone who stayed.";
+        const folder = await until(page, "the play's folder of pages", frontFolderOnDisk, {
+          named: true,
+        });
+        const dedication = folder.pages.find((p) => p.path.endsWith("/Dedication.md"));
+        if (!dedication)
+          throw new Error(
+            `no Dedication among the play's pages: ${JSON.stringify(folder.pages.map((p) => p.path))}`,
+          );
+        const fileSays = async (what, test) => {
+          const held = await eventually(
+            page,
+            async ([rel, source]) => {
+              const text = await window.__prosceniumPeek(rel);
+              // Nothing, read in the instant the app replaces the file: read again.
+              return typeof text === "string" && new RegExp(source).test(text);
+            },
+            [dedication.path, test.source],
+          );
+          if (!held)
+            throw new Error(
+              `${what}: the dedication's file reads ${JSON.stringify(await readOnDisk(page, dedication.path))}`,
+            );
+        };
+        const underlined = "For everyone who <u>stayed</u>\\.";
+
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        const line = page
+          .locator(`[data-front-source="${dedication.id}"] .frontsheet__line`, { hasText: words })
+          .first();
+        await line.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await line.click();
+        await until(page, "the Dedication open where it prints, the keyboard in it", pageEdited, {
+          name: "Dedication",
+          keyboard: true,
+        });
+        await until(page, "Center pressed on the centered dedication", pressedAlignment, "Center");
+
+        // "stayed", chosen and underlined from the bar.
+        await page.keyboard.press(said("Meta+ArrowRight", "End"));
+        await page.keyboard.press("ArrowLeft");
+        await page.keyboard.press(said("Alt+Shift+ArrowLeft", "Control+Shift+ArrowLeft"));
+        await until(page, "the word chosen, on the page and in the editor", chosen, "stayed");
+        const underline = page.locator('.frontedit-bar .fmt__btn[aria-label="Underline"]');
+        if ((await underline.getAttribute("aria-pressed")) !== "false")
+          throw new Error("the bar's Underline is pressed before any underline");
+        await underline.click();
+        await fileSays("the underline in the file", new RegExp(underlined));
+        await until(
+          page,
+          "the bar's Underline pressed on the underlined word",
+          () =>
+            document
+              .querySelector('.frontedit-bar .fmt__btn[aria-label="Underline"]')
+              ?.getAttribute("aria-pressed") === "true",
+        );
+
+        // The line's alignment by its keys and the bar, the file saying each.
+        await page.keyboard.press("Meta+r");
+        await fileSays(
+          "⌘R's alignment in the file",
+          new RegExp(`<!-- proscenium:align=right -->\\n\\n${underlined}`),
+        );
+        await until(page, "Align Right pressed", pressedAlignment, "Align Right");
+        await page.keyboard.press("Meta+l");
+        await fileSays(
+          "⌘L's alignment, a page's own, as no alignment in the file",
+          new RegExp(`(^|\\n\\n)${underlined}`),
+        );
+        await fileSays(
+          "and no alignment said for it",
+          new RegExp(`^(?![\\s\\S]*proscenium:align=[a-z]+ -->\\n\\n${underlined})`),
+        );
+        await until(page, "Align Left pressed", pressedAlignment, "Align Left");
+        await page.locator('.frontedit-bar .fmt__btn[aria-label="Center"]').click();
+        await fileSays(
+          "the bar's Center in the file",
+          new RegExp(`<!-- proscenium:align=center -->\\n\\n${underlined}`),
+        );
+        await until(page, "Center pressed again", pressedAlignment, "Center");
+
+        // Printed: the word underlined on the sheet.
+        await page.locator(".frontedit-bar .btn", { hasText: /^Done$/ }).click();
+        await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
+        await until(
+          page,
+          "the dedication printed with its word underlined",
+          ([id, words]) => {
+            const line = [
+              ...document.querySelectorAll(`[data-front-source="${id}"] .frontsheet__line`),
+            ].find((l) => l.textContent === words);
+            return [...(line?.querySelectorAll("*") ?? [])].some(
+              (el) =>
+                el.textContent === "stayed" &&
+                getComputedStyle(el).textDecorationLine.includes("underline"),
+            );
+          },
+          [dedication.id, words],
+        );
+
+        // Exported: the .docx underlines it.
+        const exported = (await page.evaluate(() => window.__prosceniumExported())).length;
+        await openFromDocumentMenu(page, /Export \.docx/);
+        await page.waitForSelector(".exportpanel__body");
+        await page.getByRole("button", { name: "Export .docx…", exact: true }).click();
+        const file = await until(
+          page,
+          "the .docx file",
+          async (n) => (await window.__prosceniumExported())[n] ?? null,
+          exported,
+          30000,
+        );
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 10000 });
+        const { unzipSync, strFromU8 } = await import("fflate");
+        const body = strFromU8(
+          unzipSync(Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0)))[
+            "word/document.xml"
+          ],
+        );
+        const run = /<w:r>(?:(?!<\/w:r>).)*<w:t[^>]*>stayed<\/w:t><\/w:r>/.exec(body)?.[0];
+        if (!run?.includes('<w:u w:val="single"/>'))
+          throw new Error(`the .docx sets the word as ${JSON.stringify(run ?? "nothing")}`);
+      },
+    },
+    {
+      // A text box on a page (docs/app/formatting/formats-and-layout.md#FMT-216).
+      // In the Dedication, Text Box in the page's bar puts an empty box under
+      // the caret's line, half the page wide, with the caret in it; typed in,
+      // the file holds its words between its two marks. A cell wider and back
+      // by the keys, Wider and Border from its settings, and a drag of its
+      // right side each write its width, and say it in inches; one Undo takes
+      // the drag back whole. The keys move it a cell right as they move any
+      // block. Esc selects it and Return opens its settings. Done, the sheet
+      // prints its words inside its border, and the .docx and the PDF each
+      // draw the border. Before the act's last check, which leaves the
+      // sample play: the box stays on the dedication.
+      name: "pages before the script · a text box from the page's bar is sized, bordered and moved, and prints, saves and exports so",
+      feature: "layout",
+      async run(page) {
+        const words = "Rights: Example Agency";
+        const folder = await until(page, "the play's folder of pages", frontFolderOnDisk, {
+          named: true,
+        });
+        const dedication = folder.pages.find((p) => p.path.endsWith("/Dedication.md"));
+        if (!dedication)
+          throw new Error(
+            `no Dedication among the play's pages: ${JSON.stringify(folder.pages.map((p) => p.path))}`,
+          );
+        const fileSays = async (what, test) => {
+          const held = await eventually(
+            page,
+            async ([rel, source]) => {
+              const text = await window.__prosceniumPeek(rel);
+              return typeof text === "string" && new RegExp(source).test(text);
+            },
+            [dedication.path, test.source],
+          );
+          if (!held)
+            throw new Error(
+              `${what}: the dedication's file reads ${JSON.stringify(await readOnDisk(page, dedication.path))}`,
+            );
+        };
+        const boxMark = (settings) =>
+          new RegExp(
+            `<!-- proscenium:box ${settings} -->\\n\\n${words}\\n\\n<!-- proscenium:box-end -->`,
+          );
+        const settingsMenu = async () => {
+          await page.locator('.frontpage-editor button[aria-label="Text box settings"]').click();
+          await page.waitForSelector('.menu[aria-label="Text box settings"]', { timeout: 5000 });
+        };
+        const pick = async (item) => {
+          await page.locator('.menu[aria-label="Text box settings"] .menu__item', { hasText: item }).click();
+          await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        };
+        const inches = async (what) => {
+          await announced(page, " inches");
+          const heard = await page.evaluate(() => window.__announced.at(-1));
+          if (!/Width \d+\.\d inches/.test(heard)) throw new Error(`${what}: said ${JSON.stringify(heard)}`);
+        };
+
+        await page
+          .locator(".seg__btn", { hasText: /^Script$/ })
+          .first()
+          .click();
+        const line = page
+          .locator(`[data-front-source="${dedication.id}"] .frontsheet__line`, {
+            hasText: "For everyone who stayed.",
+          })
+          .first();
+        await line.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await line.click();
+        await until(page, "the Dedication open where it prints, the keyboard in it", pageEdited, {
+          name: "Dedication",
+          keyboard: true,
+        });
+
+        // Text Box: an empty box under the line, the caret in it.
+        await page.keyboard.press(said("Meta+ArrowRight", "End"));
+        await recordAnnouncements(page);
+        // Pressed by what a tour points at (What's New's Show Me), which must
+        // be the bar's Text Box itself.
+        await page
+          .locator('.frontedit-bar [data-tutorial="text-box"][aria-label="Insert text box"]')
+          .click();
+        await announced(page, "Text box inserted");
+        await page.keyboard.type(words);
+        const written = await until(
+          page,
+          "the box in the dedication's file",
+          async ([rel, words]) => {
+            const text = (await window.__prosceniumPeek(rel)) ?? "";
+            const found = new RegExp(
+              `<!-- proscenium:box width=(\\d+) -->\\n\\n${words}\\n\\n<!-- proscenium:box-end -->`,
+            ).exec(text);
+            return found ? Number(found[1]) : null;
+          },
+          [dedication.path, words],
+        );
+        const cells = await page.evaluate(() => {
+          const box = document.querySelector(".frontpage-editor [data-text-box]");
+          const ch = document.createElement("span");
+          ch.textContent = "0000000000";
+          ch.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+          box.parentElement.appendChild(ch);
+          const cell = ch.getBoundingClientRect().width / 10;
+          ch.remove();
+          return Math.round(box.parentElement.clientWidth / cell);
+        });
+        if (Math.abs(written - cells / 2) > 1)
+          throw new Error(`a new box is ${written} cells wide on a page ${cells} cells across`);
+        const group = page.getByRole("group", { name: "Text box" });
+        if ((await group.count()) !== 1 || !(await group.innerText()).includes(words))
+          throw new Error("the box is not one group named Text box holding its words");
+
+        // A cell wider and back by the keys, the width said each time.
+        await recordAnnouncements(page);
+        await page.keyboard.press(said("Control+Meta+]", "Alt+Shift+]"));
+        await fileSays("a cell wider by the keys", boxMark(`width=${written + 1}`));
+        await inches("Wider's width");
+        await recordAnnouncements(page);
+        await page.keyboard.press(said("Control+Meta+[", "Alt+Shift+["));
+        await fileSays("a cell narrower by the keys", boxMark(`width=${written}`));
+        await inches("Narrower's width");
+
+        // Its settings: its width shown, Wider, and Border.
+        await settingsMenu();
+        const offered = (await page.locator('.menu[aria-label="Text box settings"]').innerText())
+          .replace(/\s+/g, " ")
+          .trim();
+        for (const want of [
+          /^Width \d+\.\d in /,
+          / Border /,
+          / Fit to Words /,
+          new RegExp(` Narrower ${said("⌃⌘\\[", "Alt\\+Shift\\+\\[")} `),
+          new RegExp(` Wider ${said("⌃⌘\\]", "Alt\\+Shift\\+\\]")} `),
+          / Remove Box, Keep Words /,
+          / Delete Box$/,
+        ])
+          if (!want.test(offered)) throw new Error(`the box's settings offer ${JSON.stringify(offered)}`);
+        await audit(page, "a text box of a page, its settings open");
+        await pick("Wider");
+        await fileSays("a cell wider from its settings", boxMark(`width=${written + 1}`));
+        await settingsMenu();
+        await pick("Border");
+        await fileSays("its border in the file", boxMark(`width=${written + 1} border`));
+
+        // Its right side dragged three cells in; one Undo takes it back whole.
+        const side = await page.locator(".pagebox-side--right").boundingBox();
+        const across = await page
+          .locator(".frontpage-editor [data-text-box]")
+          .evaluate((el, n) => el.getBoundingClientRect().width / n, written + 1);
+        if (!side || !across) throw new Error("the box's right side has no handle to drag");
+        const x = side.x + side.width / 2;
+        const y = side.y + side.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x - across * 1.6, y, { steps: 4 });
+        await page.mouse.move(x - across * 3.2, y, { steps: 4 });
+        await page.mouse.up();
+        await fileSays("three cells narrower by its side", boxMark(`width=${written - 2} border`));
+        await page.keyboard.press(said("Meta+z", "Control+z"));
+        await fileSays("the drag undone whole", boxMark(`width=${written + 1} border`));
+
+        // Moved a cell right by the keys, as any block of a page.
+        await recordAnnouncements(page);
+        await page.keyboard.press(said("Control+Meta+ArrowRight", "PC:Alt+Shift+ArrowRight"));
+        await fileSays("the box a cell right", boxMark(`(?:rows=\\d+ )?cell=1 width=${written + 1} border`));
+        await announced(page, "cell 2.");
+
+        // Esc selects it, and Return opens its settings.
+        await recordAnnouncements(page);
+        await page.keyboard.press("Escape");
+        await announced(page, "Text box selected.");
+        await until(
+          page,
+          "the box selected, the page still open",
+          () =>
+            !!document.querySelector(".pgchrome--editing") &&
+            document.querySelector(".frontpage-editor .ProseMirror").editor.state.selection.node
+              ?.type.name === "textBox",
+        );
+        await page.keyboard.press("Enter");
+        await page.waitForSelector('.menu[aria-label="Text box settings"]', { timeout: 5000 });
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+
+        // Printed: its words inside its border, on the dedication's sheet.
+        await page.locator(".frontedit-bar .btn", { hasText: /^Done$/ }).click();
+        await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
+        await until(
+          page,
+          "the box's words printed inside its border",
+          ([id, words]) => {
+            const sheet = document.querySelector(`[data-front-source="${id}"]`);
+            const border = sheet?.querySelector(".frontsheet__box")?.getBoundingClientRect();
+            const line = [...(sheet?.querySelectorAll(".frontsheet__line") ?? [])].find(
+              (l) => l.textContent === words,
+            );
+            if (!border?.width || !line) return false;
+            const range = document.createRange();
+            range.selectNodeContents(line);
+            const at = range.getBoundingClientRect();
+            return (
+              at.width > 0 &&
+              at.left > border.left &&
+              at.right < border.right &&
+              at.top > border.top &&
+              at.bottom < border.bottom
+            );
+          },
+          [dedication.id, words],
+        );
+
+        // Exported: the .docx draws the border round the box's paragraph.
+        const exported = (await page.evaluate(() => window.__prosceniumExported())).length;
+        await openFromDocumentMenu(page, /Export \.docx/);
+        await page.waitForSelector(".exportpanel__body");
+        await page.getByRole("button", { name: "Export .docx…", exact: true }).click();
+        const file = await until(
+          page,
+          "the .docx file",
+          async (n) => (await window.__prosceniumExported())[n] ?? null,
+          exported,
+          30000,
+        );
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 10000 });
+        const { unzipSync, strFromU8 } = await import("fflate");
+        const body = strFromU8(
+          unzipSync(Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0)))[
+            "word/document.xml"
+          ],
+        );
+        const paragraph = [...body.matchAll(/<w:p>(?:(?!<\/w:p>).)*<\/w:p>/g)]
+          .map((m) => m[0])
+          .find((p) => p.includes(`>${words}</w:t>`));
+        if (!paragraph?.includes("<w:pBdr>") || !/<w:ind w:left="\d+" w:right="\d+"\/>/.test(paragraph))
+          throw new Error(`the .docx sets the box's paragraph as ${JSON.stringify(paragraph ?? "nothing")}`);
+
+        // And the PDF strokes it, as a drawing no reader reads.
+        await openFromDocumentMenu(page, /Export PDF/);
+        await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+        const pdf = await exportedPdf(page);
+        const { PDFDocument, PDFArray, PDFRawStream, decodePDFRawStream } = await import("pdf-lib");
+        const doc = await PDFDocument.load(pdf.bytes);
+        const drawn = doc.getPages().some((sheet) => {
+          const contents = sheet.node.Contents();
+          const parts = contents instanceof PDFArray ? contents.asArray() : contents ? [contents] : [];
+          const text = parts
+            .map((ref) => doc.context.lookup(ref))
+            .map((s) =>
+              s instanceof PDFRawStream ? new TextDecoder().decode(decodePDFRawStream(s).decode()) : "",
+            )
+            .join("\n");
+          return /\/Artifact BMC\n(?:(?!EMC)[\s\S])*\n0 0 m\n(?:[\d.]+ [\d.]+ l\n){3}h\nS\n/.test(text);
+        });
+        if (!drawn) throw new Error(`${pdf.name} draws no box's border`);
+      },
+    },
+    {
+      // A play begun blank starts with its title page and its Characters &
+      // Setting page as pages of their own
       // (docs/app/keeping-work/storage-and-file-format.md#STOR-195): the
       // binder lists Front Matter from its first minute, each page is a
       // file before a word is written on it, and the title page's sheet asks for the
@@ -13649,7 +19263,7 @@ export function smokeChecks({ audit, hold }) {
         if (
           top[0] !== "1:Front Matter" ||
           top[1] !== "2:Title Page" ||
-          top[2] !== "2:Characters" ||
+          top[2] !== "2:Characters & Setting" ||
           top[3] !== `1:${title}`
         )
           throw new Error(`a new play's binder begins ${JSON.stringify(top.slice(0, 5))}`);
@@ -14516,10 +20130,14 @@ export function smokeChecks({ audit, hold }) {
           await until(page, "the caret in the author's field after the menu", fieldEdited, {
             field: "author",
           });
-          await page.locator('.frontedit-bar .popupbtn[aria-label^="Text alignment"]').click();
-          await page.waitForSelector(".menu", { timeout: 5000 });
-          await page.locator(".menu .menu__item", { hasText: /^Center$/ }).click();
+          // At a cell the line is placed, not aligned: none of the three is
+          // pressed, and Center takes it back to the sheet's columns
+          // (docs/app/formatting/formats-and-layout.md#FMT-215).
+          const atCell = await page.evaluate(pressedAlignment);
+          if (atCell !== "none") throw new Error(`a line at a cell shows ${atCell} pressed`);
+          await page.locator('.frontedit-bar .fmt__btn[aria-label="Center"]').click();
           await fileSays("the author centered again", TITLE_PAGE, `\\{credit\\}\\n\\n${AUTHOR}`);
+          await until(page, "Center pressed", pressedAlignment, "Center");
 
           // Left a row down, it prints there, and nothing else has moved.
           await page.keyboard.press(key("ArrowDown"));
@@ -14839,19 +20457,19 @@ export function smokeChecks({ audit, hold }) {
     {
       // Any page of a play can be taken out of it, where it is written
       // (docs/app/formatting/formats-and-layout.md#FMT-183). A play begun
-      // blank has a title page and a Characters page. The Characters page has
+      // blank has a title page and a Characters & Setting page. That page has
       // nothing written on it yet, so it prints nothing and stands as a sheet
       // with its name to click. Open, its bar has Move to Trash: the page's
       // file goes, its row and its sheet with it, and the toast's Undo puts
       // them back. The title page goes the same way, and comes back. Last in
       // its act: it leaves the sample play for one of its own.
-      name: "pages removed · a new play's Characters page and its title page go to the Trash from the page, and Undo puts each back",
+      name: "pages removed · a new play's Characters & Setting page and its title page go to the Trash from the page, and Undo puts each back",
       feature: "workspace",
       async run(page) {
         const title = "A Winter Crossing";
         await newPlayNamed(page, title);
         const TITLE_PAGE = "Front Matter/Title Page.md";
-        const CHARACTERS = "Front Matter/Characters.md";
+        const CHARACTERS = "Front Matter/Characters & Setting.md";
         const pagesListed = (what, want) =>
           until(
             page,
@@ -14860,7 +20478,7 @@ export function smokeChecks({ audit, hold }) {
               const rows = [...document.querySelectorAll('.binder [role="treeitem"]')]
                 .filter((row) => row.getAttribute("aria-level") === "2")
                 .map((row) => row.querySelector(".binder__label")?.textContent ?? "");
-              const pages = rows.filter((label) => ["Title Page", "Characters"].includes(label));
+              const pages = rows.filter((label) => ["Title Page", "Characters & Setting"].includes(label));
               return JSON.stringify(pages) === JSON.stringify(want) ? pages : null;
             },
             want,
@@ -14879,44 +20497,48 @@ export function smokeChecks({ audit, hold }) {
           await page.locator(".toast [data-toast-action]").click();
           await dismissToasts(page);
         };
-        await pagesListed("the new play's two pages in the binder", ["Title Page", "Characters"]);
+        await pagesListed("the new play's two pages in the binder", ["Title Page", "Characters & Setting"]);
         const characters = await readOnDisk(page, CHARACTERS);
         const titlePage = await readOnDisk(page, TITLE_PAGE);
 
-        // Nothing is written on the Characters page: no sheet prints, and a
+        // Nothing is written on the Characters & Setting page: no sheet prints, and a
         // sheet with its name stands where it will.
         const blank = '.play-page .frontsheet--placeholder[data-front-placeholder]';
         await page.waitForSelector(blank, { timeout: 10000 });
         const said1 = await page.locator(blank).first().innerText();
-        if (!/^Characters\s+Click to write on this page\.$/.test(said1.trim()))
-          throw new Error(`the Characters page not yet written reads ${JSON.stringify(said1)}`);
-        if (await page.locator('.play-page .frontsheet__line', { hasText: "CHARACTERS" }).count())
-          throw new Error("a Characters page with nothing written on it prints its heading");
+        if (!/^Characters & Setting\s+Click to write on this page\.$/.test(said1.trim()))
+          throw new Error(`the Characters & Setting page not yet written reads ${JSON.stringify(said1)}`);
+        for (const heading of ["CHARACTERS", "SETTING"])
+          if (await page.locator(".play-page .frontsheet__line", { hasText: heading }).count())
+            throw new Error(`a page with nothing written on it prints its heading ${heading}`);
 
         // Open, and to the Trash from its own bar.
         await page.locator(blank).first().click();
-        await until(page, "the Characters page open where it prints", pageEdited, {
-          name: "Characters",
+        await until(page, "the Characters & Setting page open where it prints", pageEdited, {
+          name: "Characters & Setting",
           keyboard: true,
         });
         await audit(page, "a page open, its bar offering the Trash");
         await trash.click();
         await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
-        await onDisk("the Characters page's file gone", CHARACTERS, false);
-        await pagesListed("the binder without the Characters page", ["Title Page"]);
+        await onDisk("the Characters & Setting page's file gone", CHARACTERS, false);
+        await pagesListed("the binder without the Characters & Setting page", ["Title Page"]);
         const gone = await until(page, "the toast for the page moved", () => {
           const toast = document.querySelector(".toast");
           return toast?.querySelector("[data-toast-action]") ? toast.textContent : null;
         });
-        if (!gone.includes("“Characters” moved to"))
+        if (!gone.includes("“Characters & Setting” moved to"))
           throw new Error(`the toast for a page moved to the Trash says ${JSON.stringify(gone)}`);
         if (await page.locator(blank).count())
           throw new Error("the sheet of a page moved to the Trash still stands");
         await undo();
-        await onDisk("the Characters page's file back", CHARACTERS, true);
-        await pagesListed("the binder with the Characters page back", ["Title Page", "Characters"]);
+        await onDisk("the Characters & Setting page's file back", CHARACTERS, true);
+        await pagesListed("the binder with the Characters & Setting page back", [
+          "Title Page",
+          "Characters & Setting",
+        ]);
         if ((await readOnDisk(page, CHARACTERS)) !== characters)
-          throw new Error("Undo put back a Characters page that is not the one that went");
+          throw new Error("Undo put back a Characters & Setting page that is not the one that went");
 
         // The title page goes the same way, and the play prints without one.
         const sheet = '.play-page .titlesheet[data-front-kind="title"]';
@@ -14929,7 +20551,7 @@ export function smokeChecks({ audit, hold }) {
         await trash.click();
         await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
         await onDisk("the title page's file gone", TITLE_PAGE, false);
-        await pagesListed("the binder without the title page", ["Characters"]);
+        await pagesListed("the binder without the title page", ["Characters & Setting"]);
         await page.waitForSelector(sheet, { state: "detached", timeout: 5000 });
         // The script is the writer's still, its title among its details.
         const script = await readOnDisk(page, `${title}.fountain`);
@@ -14939,7 +20561,7 @@ export function smokeChecks({ audit, hold }) {
         await onDisk("the title page's file back", TITLE_PAGE, true);
         await pagesListed("both pages in the binder again, in their order", [
           "Title Page",
-          "Characters",
+          "Characters & Setting",
         ]);
         await page.waitForSelector(sheet, { timeout: 10000 });
         if ((await readOnDisk(page, TITLE_PAGE)) !== titlePage)
@@ -15187,20 +20809,24 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
-      // A play begun blank has a Characters page that fills itself
+      // A play begun blank has a Characters & Setting page that fills itself
       // (docs/app/formatting/formats-and-layout.md#FMT-183). It holds its
-      // heading and the cast; no one speaks yet, so it prints nothing. With
-      // the first speech in the script it prints CHARACTERS and the
-      // speaker's name, and Cast says the page names them and offers nothing
-      // to add. Last in its act: it leaves the sample play for one of its own.
-      name: "components · a new play's Characters page fills itself as its characters speak",
+      // headings and the cast; no one speaks yet, so it prints nothing. With
+      // the first speech in the script it prints CHARACTERS, the speaker's
+      // name and SETTING for the writer to say where and when, and Cast says
+      // the page names them and offers nothing to add. Last in its act: it leaves the sample play for one of its own.
+      name: "components · a new play's Characters & Setting page fills itself as its characters speak",
       feature: "workspace",
       async run(page) {
         const title = "The Glass Harbour";
         await newPlayNamed(page, title);
-        const file = await readOnDisk(page, "Front Matter/Characters.md");
-        if (file !== "<!-- proscenium:align=center -->\n\n## CHARACTERS\n\n**{cast}**\n")
-          throw new Error(`a new play's Characters page reads ${JSON.stringify(file)}`);
+        const PAGE = "Front Matter/Characters & Setting.md";
+        const file = await readOnDisk(page, PAGE);
+        if (
+          file !==
+          "<!-- proscenium:align=center -->\n\n## CHARACTERS\n\n**{cast}**\n\n<!-- proscenium:align=center -->\n\n## SETTING\n"
+        )
+          throw new Error(`a new play's Characters & Setting page reads ${JSON.stringify(file)}`);
         const blank = ".play-page .frontsheet--placeholder[data-front-placeholder]";
         await page.waitForSelector(blank, { timeout: 10000 });
         // The first speech.
@@ -15212,7 +20838,7 @@ export function smokeChecks({ audit, hold }) {
         await page.keyboard.press("Enter");
         await page.keyboard.type("Is the tide in?");
         await until(page, "the script to finish saving", saveSettled);
-        const printed = await until(page, "the Characters page printed with who speaks", () => {
+        const printed = await until(page, "the Characters & Setting page printed with who speaks", () => {
           const sheet = [...document.querySelectorAll(".play-page [data-front-source]")].find(
             (each) =>
               [...each.querySelectorAll(".frontsheet__line")].some(
@@ -15225,14 +20851,14 @@ export function smokeChecks({ audit, hold }) {
           }));
           return lines.length >= 2 ? lines : null;
         });
-        if (JSON.stringify(printed.map((line) => line.text)) !== JSON.stringify(["CHARACTERS", "MARA"]))
-          throw new Error(`a new play's Characters page prints ${JSON.stringify(printed)}`);
+        if (JSON.stringify(printed.map((line) => line.text)) !== JSON.stringify(["CHARACTERS", "MARA", "SETTING"]))
+          throw new Error(`a new play's Characters & Setting page prints ${JSON.stringify(printed)}`);
         if (!printed[1].bold) throw new Error("the cast's names are not set in bold");
         if (await page.locator(blank).count())
-          throw new Error("the sheet to click still stands beside the printed Characters page");
+          throw new Error("the sheet to click still stands beside the printed Characters & Setting page");
         // The file is as it was: the page follows the script.
-        if ((await readOnDisk(page, "Front Matter/Characters.md")) !== file)
-          throw new Error("a speech in the script rewrote the Characters page's file");
+        if ((await readOnDisk(page, PAGE)) !== file)
+          throw new Error("a speech in the script rewrote the Characters & Setting page's file");
         // Cast: the page names her, and there is nothing to add.
         await page.locator(".seg__btn", { hasText: /^Cast$/ }).first().click();
         const row = await until(page, "MARA's row in Cast", () => {
@@ -15241,11 +20867,531 @@ export function smokeChecks({ audit, hold }) {
           );
           return row ? row.textContent : null;
         });
-        if (!row.includes("On the Characters page"))
+        if (!row.includes("On the Characters & Setting page"))
           throw new Error(`Cast says of MARA ${JSON.stringify(row)}`);
         if (await page.getByRole("button", { name: "Add to Characters Page" }).count())
-          throw new Error("Cast offers to add a name the Characters page already lists");
+          throw new Error("Cast offers to add a name the page already lists");
         await page.locator(".seg__btn", { hasText: /^Script$/ }).first().click();
+      },
+    },
+    {
+      // A page is written on a line of the writer's own, after what it holds
+      // (docs/app/formatting/formats-and-layout.md#FMT-177). A new play's
+      // Characters & Setting page is its CHARACTERS heading and the cast,
+      // with no one speaking yet, and its SETTING heading. Opened from "Click
+      // to write on this page.", the caret stands on a new line after them
+      // all, under SETTING; left there, nothing is written and the page
+      // still prints nothing. Opened again, the first words typed are a line
+      // of their own and the heading above stays SETTING: words once joined
+      // it. A press under the last line, in the page's editor and on its
+      // printed sheet, is another new line, and a page added from Add a Page
+      // opens the same way under its heading. Last in its act: it leaves
+      // the sample play for one of its own.
+      name: "a page's first line · each way into a new play's pages puts the first word on a line of its own, after the heading and the cast",
+      feature: "layout",
+      async run(page) {
+        const title = "The Late Shift";
+        await newPlayNamed(page, title);
+        const cast = await until(page, "the new play's page that lists the cast", pageFileOnDisk, {
+          play: title,
+          holding: "{cast}",
+        });
+        const fileIs = (what, rel, words) =>
+          until(
+            page,
+            what,
+            async ([rel, words]) => (await window.__prosceniumPeek(rel)) === words,
+            [rel, words],
+          );
+        const invitation = page.locator(".play-page .frontsheet--placeholder[data-front-placeholder]", {
+          hasText: /^Characters/,
+        });
+        await invitation.first().waitFor({ timeout: 10000 });
+
+        // Opened from its invitation, and left: nothing is written.
+        await invitation.first().click();
+        const opened = await until(page, "the caret on a line of its own after the cast", ownLine, {
+          name: "Characters & Setting",
+          after: "SETTING",
+        });
+        if (opened.first !== "CHARACTERS")
+          throw new Error(`the page opened with its first block reading ${JSON.stringify(opened.first)}`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
+        await elapse(page, 900, "a line nobody typed on would be saved within the page's 400 ms pause");
+        if ((await readOnDisk(page, cast.path)) !== cast.words)
+          throw new Error("a page opened and left wrote a line nobody typed on to its file");
+        await invitation.first().waitFor({ timeout: 5000 });
+        if (await page.locator(".play-page .frontsheet__line", { hasText: "CHARACTERS" }).count())
+          throw new Error("a Characters & Setting page opened and left with nothing typed prints its heading");
+
+        // Opened again, and the first name typed.
+        await invitation.first().click();
+        await until(page, "the caret on a line of its own again", ownLine, {
+          name: "Characters & Setting",
+          after: "SETTING",
+        });
+        const diner = "A diner, after closing.";
+        await page.keyboard.type(diner);
+        await fileIs("the first words a line of their own", cast.path, `${cast.words}\n${diner}\n`);
+        const heading = await until(page, "the page's first block", ownLine, { any: true });
+        if (heading.first !== "CHARACTERS")
+          throw new Error(`the first heading reads ${JSON.stringify(heading.first)} after the first words`);
+
+        // A press under the last line, in the page's editor.
+        const under = await pressUnderEditedPage(page);
+        if (!under) throw new Error("no room on the page's sheet under its last line");
+        await until(page, "the caret on a new line under the first words", ownLine, {
+          name: "Characters & Setting",
+          after: diner,
+        });
+        const rain = "Rain on the windows.";
+        await page.keyboard.type(rain);
+        await fileIs("the second line a line of its own", cast.path, `${cast.words}\n${diner}\n\n${rain}\n`);
+        await page.locator(".frontedit-bar .btn", { hasText: /^Done$/ }).click();
+        await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
+
+        // A press under the last line of its printed sheet.
+        const printed = await until(page, "the page printed with both lines", sheetPrinting, {
+          first: "CHARACTERS",
+          lines: ["CHARACTERS", "SETTING", diner, rain],
+        });
+        await page.evaluate((id) => {
+          const lines = document.querySelectorAll(`.play-page [data-front-source="${id}"] .frontsheet__line`);
+          lines[lines.length - 1]?.scrollIntoView({ block: "center" });
+        }, printed.id);
+        await drawn(page);
+        const low = await page.evaluate((id) => {
+          const sheet = document.querySelector(`.play-page [data-front-source="${id}"]`);
+          const lines = [...sheet.querySelectorAll(".frontsheet__line")];
+          const box = sheet.getBoundingClientRect();
+          const bottom = Math.max(...lines.map((line) => line.getBoundingClientRect().bottom));
+          const pane = sheet.closest(".pane__body")?.getBoundingClientRect();
+          const floor = Math.min(box.bottom, pane?.bottom ?? innerHeight, innerHeight) - 12;
+          const y = Math.min(bottom + 48, floor);
+          return y > bottom + 6 ? { x: box.left + box.width / 2, y } : null;
+        }, printed.id);
+        if (!low) throw new Error("no room on the printed sheet under its last line");
+        await page.mouse.click(low.x, low.y);
+        await until(page, "the page open on a new line under the last line", ownLine, {
+          name: "Characters & Setting",
+          after: rain,
+        });
+        const jukebox = "The jukebox, unplugged.";
+        await page.keyboard.type(jukebox);
+        await fileIs(
+          "the third line a line of its own",
+          cast.path,
+          `${cast.words}\n${diner}\n\n${rain}\n\n${jukebox}\n`,
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
+
+        // A page added from Add a Page opens under its heading.
+        await openFromDocumentMenu(page, "Add Page…");
+        await page.waitForSelector(".sheet .addpage", { timeout: 5000 });
+        await page.getByRole("radio", { name: "A Note on the Text", exact: true }).click();
+        await page.keyboard.press("Enter");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await until(page, "the page just added open on a line under its heading", ownLine, {
+          name: "A Note on the Text",
+          first: "A NOTE ON THE TEXT",
+        });
+        const note = await until(page, "the page just added, on disk", pageFileOnDisk, {
+          play: title,
+          holding: "A NOTE ON THE TEXT",
+        });
+        const slash = "A slash marks where the next speech begins.";
+        await page.keyboard.type(slash);
+        await fileIs("the note under its heading", note.path, `${note.words.replace(/\n+$/, "")}\n\n${slash}\n`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
+        await until(page, "the pages to finish saving", saveSettled);
+      },
+    },
+    {
+      // The cast says how a few words go beside each name
+      // (docs/app/formatting/formats-and-layout.md#FMT-183,
+      // docs/app/formatting/formats-and-layout.md#FMT-184). With no one
+      // speaking yet, its prompt on a new play's Characters & Setting page
+      // says so.
+      // Selected, Turn into Text stands beside it as a button, with a line
+      // under it saying what it does. Once two characters speak it lists
+      // them, and the button makes each name a line of the page, in bold,
+      // the caret in the first, the file holding them as words, and it is
+      // said. Last in its act: it leaves the sample play for one of its own.
+      name: "a page's first line · the cast says how to write beside each name, and Turn into Text is a button on it",
+      feature: "layout",
+      async run(page) {
+        const title = "The Night Ferry";
+        await newPlayNamed(page, title);
+        const cast = await until(page, "the new play's page that lists the cast", pageFileOnDisk, {
+          play: title,
+          holding: "{cast}",
+        });
+        const invitation = page.locator(".play-page .frontsheet--placeholder[data-front-placeholder]", {
+          hasText: /^Characters/,
+        });
+        await invitation.first().waitFor({ timeout: 10000 });
+        await invitation.first().click();
+        await until(page, "the Characters & Setting page open", ownLine, {
+          name: "Characters & Setting",
+        });
+        const field = '.pgchrome--editing .pagefield[data-page-field="cast"]';
+        const prompt = (await page.locator(field).innerText()).replace(/\s+/g, " ").trim();
+        if (
+          prompt !==
+          "Everyone who speaks, once someone does. To write a few words beside each name, select this, then Turn into Text."
+        )
+          throw new Error(`the cast's prompt reads ${JSON.stringify(prompt)}`);
+        // Selected: the button and the line under it, in sight.
+        await page.locator(field).click();
+        const empty = await until(page, "Turn into Text under the cast, and what it does under that", castTools);
+        if (empty.note !== "Turn into Text to write the names yourself, with a few words beside each.")
+          throw new Error(`under the cast with no one speaking: ${JSON.stringify(empty)}`);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
+        if ((await readOnDisk(page, cast.path)) !== cast.words)
+          throw new Error("selecting the cast wrote the page's file");
+
+        // Two characters speak.
+        await page.locator(".editor-surface .ProseMirror").first().focus();
+        await toScriptEnd(page);
+        for (const [name, words] of [
+          ["MARA", "Is the ferry late?"],
+          ["JONAH", "It is never late."],
+        ]) {
+          await page.keyboard.press("Enter");
+          await page.keyboard.press("Meta+Alt+KeyC");
+          await page.keyboard.type(name);
+          await page.keyboard.press("Enter");
+          await page.keyboard.type(words);
+        }
+        await until(page, "the script to finish saving", saveSettled);
+        const printed = await until(page, "the Characters & Setting page printed with who speaks", sheetPrinting, {
+          first: "CHARACTERS",
+          lines: ["CHARACTERS", "MARA", "JONAH", "SETTING"],
+        });
+        const mara = page.locator(`.play-page [data-front-source="${printed.id}"] .frontsheet__line`, {
+          hasText: "MARA",
+        });
+        await mara.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await drawn(page);
+        await mara.click();
+        await until(page, "the Characters & Setting page open where it prints", pageEdited, {
+          name: "Characters & Setting",
+          keyboard: true,
+        });
+        await page.locator(field).click();
+        const tools = await until(page, "Turn into Text under the cast, and what it does under that", castTools);
+        if (tools.note !== "Turn into Text to write a few words beside each name. The list then stops following the script.")
+          throw new Error(`under the cast: ${JSON.stringify(tools)}`);
+        await recordAnnouncements(page);
+        await page.locator(".pgchrome--editing .pagecomponent-text").click();
+        await until(
+          page,
+          "the names as words of the page, in bold",
+          async ([rel, words]) => (await window.__prosceniumPeek(rel)) === words,
+          [cast.path, cast.words.replace("**{cast}**", "**MARA**\n\n**JONAH**")],
+        );
+        await announced(page, "The cast is words of the page now: 2 names.");
+        if (await page.locator(field).count())
+          throw new Error("the cast is still a component after Turn into Text");
+        if (await page.locator(".pagecomponent-text").count())
+          throw new Error("Turn into Text still stands after the cast became words");
+        await until(page, "the caret in the first name, to be written on", pageEdited, {
+          keyboard: true,
+          line: "MARA",
+        });
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".pgchrome--editing", { state: "detached", timeout: 5000 });
+        await until(page, "the page to finish saving", saveSettled);
+      },
+    },
+    {
+      // A play begun blank in acts and scenes is written as the editor saves
+      // it (docs/app/organizing/workspace-model.md#WORK-109): its scene's
+      // title in capitals, as auto-caps sets it. The file said `## Scene 1`
+      // and the first word typed saved `## SCENE 1`, so the writer's first
+      // sitting in Changes marked a word they never touched. Now the first
+      // save writes only what was typed, and the sitting marks only that.
+      name: "a new play · in acts and scenes, its first save writes only what was typed, and Changes marks only that",
+      feature: "workspace",
+      async run(page) {
+        const title = "Rain at Dusk";
+        const SCRIPT = `${title}.fountain`;
+        const begun = `Title: ${title}\nCredit: a play by\n\n# ACT ONE\n\n## SCENE 1\n\nA bare stage.\n`;
+        await newPlayNamed(page, title);
+        const file = await readOnDisk(page, SCRIPT);
+        if (file !== begun)
+          throw new Error(`a new play in acts and scenes begins ${JSON.stringify(file)}`);
+        await scriptHolds(page, "the new play open", [
+          ["act", "ACT ONE"],
+          ["scene", "SCENE 1"],
+          ["action", "A bare stage."],
+        ]);
+        await page.locator(".editor-surface .ProseMirror").first().focus();
+        await toScriptEnd(page);
+        await page.keyboard.type(" Rain.");
+        await saveOfEdit(page);
+        const saved = await readOnDisk(page, SCRIPT);
+        if (saved !== begun.replace("A bare stage.\n", "A bare stage. Rain.\n"))
+          throw new Error(`the first save wrote ${JSON.stringify(saved)}`);
+        const marked = await sittingMarks(page);
+        if (marked.struck.length || marked.added.join(" ") !== "Rain.")
+          throw new Error(`the new play's first sitting marks ${JSON.stringify(marked)}`);
+        await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+      },
+    },
+    {
+      // Blank Play asks one thing as the play is named: acts and scenes, or
+      // one continuous play (docs/app/organizing/workspace-model.md#WORK-109).
+      // The choices stand beside the title, Acts and Scenes chosen; a press on
+      // the other keeps the keyboard in the title, so the writer goes on
+      // typing, and Return makes the play. One continuous play is its title
+      // page alone and opens on one empty stage direction: the words typed
+      // there are its first, the file holds them after its title page, and
+      // the first sitting in Changes marks only them.
+      name: "a new play · as one continuous play, it opens on one empty stage direction and writes only what was typed",
+      feature: "workspace",
+      async run(page) {
+        const title = "Closing Time";
+        const SCRIPT = `${title}.fountain`;
+        await namingNewPlay(page);
+        await visible(page, ".playrow--naming .playrow__shape", { minWidth: 150, minHeight: 16 });
+        const chosen = () =>
+          page.evaluate(() =>
+            [...document.querySelectorAll('.playrow--naming input[type="radio"]')]
+              .filter((choice) => choice.checked)
+              .map((choice) => choice.closest("label")?.textContent ?? ""),
+          );
+        if (JSON.stringify(await chosen()) !== JSON.stringify(["Acts and Scenes"]))
+          throw new Error(`the row naming a new play opens with ${JSON.stringify(await chosen())} chosen`);
+        await page.keyboard.type("Closing");
+        await page
+          .locator(".playrow--naming .playrow__shapechoice", { hasText: "One Continuous Play" })
+          .click();
+        const held = await page.evaluate(
+          () => document.activeElement?.getAttribute("aria-label") ?? null,
+        );
+        if (held !== "Title of the new play")
+          throw new Error(`a press on One Continuous Play left the keyboard on ${held ?? "nothing"}`);
+        if (JSON.stringify(await chosen()) !== JSON.stringify(["One Continuous Play"]))
+          throw new Error(`a press on One Continuous Play chose ${JSON.stringify(await chosen())}`);
+        await audit(page, "a new play named, its shape chosen");
+        await page.keyboard.type(" Time");
+        await page.keyboard.press("Enter");
+        await newPlayOpen(page);
+        const file = await readOnDisk(page, SCRIPT);
+        if (file !== `Title: ${title}\nCredit: a play by\n`)
+          throw new Error(`a new continuous play begins ${JSON.stringify(file)}`);
+        await scriptHolds(page, "the new continuous play open", [["action", ""]]);
+        await page.locator(".editor-surface .ProseMirror").first().focus();
+        await toScriptEnd(page);
+        await page.keyboard.type("Lights up on a diner.");
+        await saveOfEdit(page);
+        const saved = await readOnDisk(page, SCRIPT);
+        if (saved !== `Title: ${title}\nCredit: a play by\n\nLights up on a diner.\n`)
+          throw new Error(`the first save wrote ${JSON.stringify(saved)}`);
+        const marked = await sittingMarks(page);
+        if (marked.struck.length || marked.added.join(" ") !== "Lights up on a diner.")
+          throw new Error(`the new play's first sitting marks ${JSON.stringify(marked)}`);
+        await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+      },
+    },
+    {
+      // A writer taking the headings off a play begun in acts and scenes (a
+      // ten-minute play) empties ACT ONE, presses Backspace, and the line is a
+      // stage direction; then SCENE 1, the same
+      // (docs/app/writing/editor-ux.md#EDIT-225). The scene's second press
+      // joined it to the empty line above, which went, and left an empty
+      // scene line on top: nothing on the page, `## ` in the file. Now each
+      // is a stage direction, the empty one above goes, and the caret stays
+      // on the line, where what is typed is the play's first line.
+      name: "a new play · its act and scene lines, emptied with Backspace, leave one stage direction",
+      feature: "editor",
+      async run(page) {
+        const title = "Ten Minutes";
+        await newPlayNamed(page, title);
+        await scriptHolds(page, "the new play open", [
+          ["act", "ACT ONE"],
+          ["scene", "SCENE 1"],
+          ["action", "A bare stage."],
+        ]);
+        const line = (words) =>
+          page.locator('.ProseMirror[aria-label="Script"] [data-pl]', { hasText: words }).first();
+        await line("ACT ONE").click({ clickCount: 3 });
+        await page.keyboard.press("Backspace");
+        await scriptHolds(page, "ACT ONE emptied", [
+          ["act", ""],
+          ["scene", "SCENE 1"],
+          ["action", "A bare stage."],
+        ]);
+        await page.keyboard.press("Backspace");
+        await scriptHolds(page, "the empty act line a stage direction", [
+          ["action", ""],
+          ["scene", "SCENE 1"],
+          ["action", "A bare stage."],
+        ]);
+        await line("SCENE 1").click({ clickCount: 3 });
+        await page.keyboard.press("Backspace");
+        await scriptHolds(page, "SCENE 1 emptied", [
+          ["action", ""],
+          ["scene", ""],
+          ["action", "A bare stage."],
+        ]);
+        await page.keyboard.press("Backspace");
+        await scriptHolds(page, "the empty scene line a stage direction, the empty line above gone", [
+          ["action", ""],
+          ["action", "A bare stage."],
+        ]);
+        await page.keyboard.type("Lights up.");
+        await scriptHolds(page, "the words typed on the line", [
+          ["action", "Lights up."],
+          ["action", "A bare stage."],
+        ]);
+        await saveOfEdit(page);
+        const saved = await readOnDisk(page, `${title}.fountain`);
+        if (saved !== `Title: ${title}\nCredit: a play by\n\nLights up.\n\nA bare stage.\n`)
+          throw new Error(`the script without its headings saved ${JSON.stringify(saved)}`);
+      },
+    },
+    {
+      // A new play's folder of character sheets is Character Notes
+      // (docs/app/organizing/workspace-model.md#WORK-60): its binder showed
+      // the Characters page, which prints, and a Characters folder for
+      // sheets, which never do, and a writer who pressed the folder looking
+      // for the page found it empty. Add Notes in Cast files a sheet in the
+      // play's folder of sheets, whichever it has
+      // (docs/app/keeping-work/storage-and-file-format.md#STOR-213), its row
+      // under that folder's, and Cast keeps the character's notes there.
+      name: "a new play · its folder of sheets is Character Notes, and Add Notes files a sheet there",
+      feature: "workspace",
+      async run(page) {
+        const title = "Low Tide";
+        await newPlayNamed(page, title);
+        const top = await until(
+          page,
+          "the new play's binder",
+          (title) => {
+            const top = [...document.querySelectorAll('.binder [role="treeitem"][aria-level="1"]')].map(
+              (row) => row.querySelector(".binder__label")?.textContent ?? "",
+            );
+            return top.includes(title) ? top : null;
+          },
+          title,
+        );
+        if (JSON.stringify(top) !== JSON.stringify(["Front Matter", title, "Character Notes", "Notes"]))
+          throw new Error(`a new play's binder holds ${JSON.stringify(top)}`);
+        // The first speech, and Add Notes for its speaker.
+        await page.locator(".editor-surface .ProseMirror").first().focus();
+        await toScriptEnd(page);
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Meta+Alt+KeyC");
+        await page.keyboard.type("MARA");
+        await page.keyboard.press("Enter");
+        await page.keyboard.type("Is the tide in?");
+        await until(page, "the script to finish saving", saveSettled);
+        await page.locator(".seg__btn", { hasText: /^Cast$/ }).first().click();
+        const card = page.locator(".castcard", { hasText: "MARA" }).first();
+        await card.waitFor({ timeout: 10000 });
+        await card.getByRole("button", { name: "Add Notes", exact: true }).click();
+        await until(
+          page,
+          "MARA's sheet in Character Notes",
+          async () => !!(await window.__prosceniumPeek("Character Notes/MARA.md")),
+        );
+        if (await page.evaluate(() => window.__prosceniumPeek("Characters/MARA.md")))
+          throw new Error("Add Notes filed MARA's sheet in a Characters folder");
+        const rows = await until(page, "MARA's row under Character Notes", () => {
+          const rows = [...document.querySelectorAll('.binder [role="treeitem"]')].map(
+            (row) => `${row.getAttribute("aria-level")}:${row.querySelector(".binder__label")?.textContent ?? ""}`,
+          );
+          const at = rows.indexOf("1:Character Notes");
+          return at >= 0 && rows[at + 1] === "2:MARA" ? rows : null;
+        });
+        if (rows.includes("1:Characters"))
+          throw new Error(`Add Notes made a Characters folder: ${JSON.stringify(rows)}`);
+        // Cast keeps her notes there: Open notes, and no Add Notes.
+        await page.locator(".seg__btn", { hasText: /^Cast$/ }).first().click();
+        await until(page, "Cast to keep MARA's notes", () => {
+          const card = [...document.querySelectorAll(".castcard")].find((each) =>
+            each.textContent.includes("MARA"),
+          );
+          return !!card && card.textContent.includes("Open notes") && !card.textContent.includes("Add Notes");
+        });
+        await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+      },
+    },
+    {
+      // The scene navigation strip lights the scene on screen, read at a
+      // point a third of the way down the pane
+      // (docs/app/preferences-and-help/settings.md#SET-45). The editor
+      // outlives a play switch, and between two plays it holds an empty
+      // script, with no scene to light; a play opened next whose first reads
+      // came before its pages were laid out kept that nothing, and its strip
+      // lit no scene until the writer scrolled (a new play's tree, held 58
+      // times in 60 under load). Here every read finds nothing while the
+      // next play opens, its hit-test answering nothing as a page not yet
+      // laid out does, and the strip still lights the scene the caret is in.
+      name: "a new play · its scene navigation strip lights its scene, though its first reads found nothing",
+      feature: "editor",
+      async run(page) {
+        const strip = () => document.querySelector(".rts")?.getAttribute("aria-label") ?? null;
+        // The sample play read at its third scene first, a scene the next
+        // play will not have: what the strip held there is no answer for it.
+        await page.keyboard.press("Meta+Shift+KeyO");
+        await page.waitForSelector(".vault-list", { timeout: 15000 });
+        await page.locator(".playrow--play button", { hasText: "The Weight of Water" }).first().click();
+        await until(page, "the sample play's strip", () =>
+          /^Scene navigation: 2 pages\./.test(
+            document.querySelector(".rts")?.getAttribute("aria-label") ?? "",
+          ),
+        );
+        await page.evaluate(() => {
+          const body = document
+            .querySelector('.ProseMirror[aria-label="Script"]')
+            .closest(".pane__body");
+          body.scrollTop = body.scrollHeight;
+        });
+        await until(page, "the strip to light the sample play's third scene", () =>
+          (document.querySelector(".rts")?.getAttribute("aria-label") ?? "").endsWith(
+            ", scene 3 of 3.",
+          ),
+        );
+        // Then every read finds nothing, from this play to the next: the
+        // Plays screen takes the script out of the page, and the next play
+        // is put in the same editor.
+        await page.evaluate(() => {
+          const view = document.querySelector('.ProseMirror[aria-label="Script"]').editor.view;
+          window.__smokeReads = view.posAtCoords;
+          window.__smokeView = view;
+          view.posAtCoords = () => null;
+        });
+        try {
+          await namingNewPlay(page);
+          await page.keyboard.type("Nothing Read Yet");
+          await page.keyboard.press("Enter");
+          await newPlayOpen(page);
+          await scriptHolds(page, "the new play's script", [
+            ["act", "ACT ONE"],
+            ["scene", "SCENE 1"],
+            ["action", "A bare stage."],
+          ]);
+          const lit = "Scene navigation: 1 page. On screen: SCENE 1, scene 1 of 1.";
+          await until(page, "the strip to light the new play's scene", (want) => {
+            const label = document.querySelector(".rts")?.getAttribute("aria-label");
+            return label === want;
+          }, lit).catch(async (e) => {
+            throw new Error(`${e.message}: the strip reads ${JSON.stringify(await page.evaluate(strip))}`);
+          });
+        } finally {
+          await page.evaluate(() => {
+            if (window.__smokeView) window.__smokeView.posAtCoords = window.__smokeReads;
+            delete window.__smokeReads;
+            delete window.__smokeView;
+          });
+        }
       },
     },
     {
@@ -16004,6 +22150,597 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // A parenthetical typed with its own brackets, as a word processor
+      // wants (docs/app/writing/editor-ux.md#EDIT-223). The format draws a
+      // parenthetical's brackets; a `)` typed at the end of its words stands
+      // for the drawn one, words typed after it on the same line are a
+      // Dialogue line of their own, and a `(` opening a line outside a speech
+      // is a character of the stage direction. Each of the three lines a
+      // newcomer types is read where it shows, in the file, and in the PDF and
+      // the .docx a festival reads: they were `(beat))`, a parenthetical
+      // ending in `.)`, and `()JANE wipes the counter.)`.
+      name: "parentheticals · typed with its brackets it is one parenthetical, words after it are speech, and a direction keeps its (",
+      feature: "editor",
+      async run(page) {
+        const path = "The Weight of Water.fountain";
+        const { doc, expectTail } = scriptEnd(page);
+        const before = await doc();
+        const lines = [
+          "action: A diner.",
+          "action: (JANE wipes the counter.)",
+          "character: JANE",
+          "parenthetical: beat",
+          "dialogue: We're closed.",
+          "character: BOB",
+          "parenthetical: checking his watch",
+          "dialogue: It's eleven fifty-eight.",
+        ];
+        try {
+          await focusScriptAtCaret(page);
+          await toScriptEnd(page);
+          const keys = page.keyboard;
+          // After the play's last speech, Enter gives a stage direction; a
+          // second, the direction after it.
+          await keys.press("Enter");
+          await keys.type("A diner.");
+          await keys.press("Enter");
+          await keys.type("(JANE wipes the counter.)");
+          await keys.press("Enter");
+          await keys.type("JANE");
+          await keys.press("Enter");
+          await keys.type("(beat)");
+          await keys.press("Enter");
+          await keys.type("We're closed.");
+          await keys.press("Enter");
+          await keys.type("BOB");
+          await keys.press("Enter");
+          await keys.type("(checking his watch) It's eleven fifty-eight.");
+          await expectTail("the three lines typed", lines);
+
+          // The page: each parenthetical shows its words between the brackets
+          // the format draws, once each.
+          const shown = await page.evaluate(() => {
+            const quoted = (el, which) =>
+              /^"(.*)"$/.exec(getComputedStyle(el, which).content)?.[1] ?? "";
+            return [...document.querySelectorAll(".ProseMirror .pl-parenthetical")]
+              .slice(-2)
+              .map((el) => {
+                const end = el.querySelector(":scope > .pl-line-end");
+                return (
+                  quoted(el, "::before") +
+                  el.textContent +
+                  (end ? quoted(end, "::after") : quoted(el, "::after"))
+                );
+              });
+          });
+          if (JSON.stringify(shown) !== JSON.stringify(["(beat)", "(checking his watch)"]))
+            throw new Error(`the page shows the parentheticals as ${JSON.stringify(shown)}`);
+
+          // The file.
+          const saved = await until(
+            page,
+            "the typed lines in the saved script",
+            async (rel) => {
+              const text = (await window.__prosceniumPeek(rel)) ?? "";
+              return text.includes("It's eleven fifty-eight.") ? text : null;
+            },
+            path,
+          );
+          for (const want of [
+            "\n\nA diner.\n\n(JANE wipes the counter.)\n\n",
+            "\nJANE\n(beat)\nWe're closed.\n",
+            "\nBOB\n(checking his watch)\nIt's eleven fifty-eight.",
+          ]) {
+            if (!saved.includes(want))
+              throw new Error(`the saved script does not hold ${JSON.stringify(want)}`);
+          }
+          if (/\(beat\)\)|\(\)|fifty-eight\.\)/.test(saved))
+            throw new Error("the saved script holds a typed bracket beside a drawn one");
+          await until(page, "the script to finish saving", saveSettled);
+
+          // The PDF.
+          await openFromDocumentMenu(page, /Export PDF/);
+          await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+          const printed = await pdfLines((await exportedPdf(page)).bytes);
+          const at = (text) => {
+            const line = printed.find((l) => l.text.trim() === text);
+            if (!line) throw new Error(`the PDF has no line ${JSON.stringify(text)}`);
+            return line;
+          };
+          const bad = printed.find((l) => /\)\)|\(\)|fifty-eight\.\)/.test(l.text));
+          if (bad) throw new Error(`the PDF prints ${JSON.stringify(bad.text)}`);
+          at("(beat)");
+          const watch = printed.indexOf(at("(checking his watch)"));
+          if (printed[watch + 1]?.text.trim() !== "It's eleven fifty-eight.")
+            throw new Error(
+              `the PDF prints ${JSON.stringify(printed[watch + 1]?.text)} under (checking his watch)`,
+            );
+          if (Math.abs(at("It's eleven fifty-eight.").x - at("We're closed.").x) > 0.5)
+            throw new Error("the PDF sets the words after the parenthetical apart from a speech");
+          if (Math.abs(at("(JANE wipes the counter.)").x - at("A diner.").x) > 0.5)
+            throw new Error("the PDF sets the bracketed direction apart from the direction above it");
+
+          // The .docx.
+          const exported = (await page.evaluate(() => window.__prosceniumExported())).length;
+          await openFromDocumentMenu(page, /Export \.docx/);
+          await page.waitForSelector(".exportpanel__body");
+          await page.getByRole("button", { name: "Export .docx…", exact: true }).click();
+          const file = await until(
+            page,
+            "the .docx file",
+            async (n) => (await window.__prosceniumExported())[n] ?? null,
+            exported,
+            30000,
+          );
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 10000 });
+          const { unzipSync, strFromU8 } = await import("fflate");
+          const body = strFromU8(
+            unzipSync(Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0)))[
+              "word/document.xml"
+            ],
+          );
+          const paragraphs = body.split("</w:p>").map((p) =>
+            [...p.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)]
+              .map((m) => m[1])
+              .join("")
+              .replace(/&apos;/g, "'")
+              .replace(/&quot;/g, '"')
+              .replace(/&lt;/g, "<")
+              .replace(/&gt;/g, ">")
+              .replace(/&amp;/g, "&"),
+          );
+          for (const want of [
+            "(JANE wipes the counter.)",
+            "(beat)",
+            "(checking his watch)",
+            "It's eleven fifty-eight.",
+          ]) {
+            if (!paragraphs.includes(want))
+              throw new Error(`the .docx has no paragraph ${JSON.stringify(want)}`);
+          }
+          const wrong = paragraphs.find((p) => /\)\)|\(\)|fifty-eight\.\)/.test(p));
+          if (wrong) throw new Error(`the .docx holds ${JSON.stringify(wrong)}`);
+        } finally {
+          if (await page.locator(".sheet").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          await focusScriptAtCaret(page);
+          for (let i = 0; i < 60 && (await doc()) !== before; i++) await undo(page);
+        }
+        if ((await doc()) !== before) throw new Error("undo did not take the typed lines back out");
+        await until(page, "the script to finish saving", saveSettled);
+      },
+    },
+    {
+      // A parenthetical in the middle of a speech
+      // (docs/app/writing/editor-ux.md#EDIT-226). With the caret in a
+      // speech's words, Enter starts a new paragraph of it
+      // (docs/app/writing/editor-ux.md#EDIT-218), and `(` there put the
+      // rest of the speech in the parenthetical; now it is an empty one before
+      // the rest, which stays the speech, and words typed after its `)` go
+      // to the start of the rest. Enter twice only made empty lines: now the
+      // second opens the element menu on Parenthetical, with Action among its
+      // rows, Esc keeps the empty line, and either choice parts the speech
+      // around that line. A speech typed in lines with Shift+Enter has its
+      // middle line made the parenthetical from the bar, which made the whole
+      // speech one, and typed straight, Shift+Enter after the parenthetical
+      // goes on to the speech, where it did nothing. Each is read on the page,
+      // in the saved script and in the PDF.
+      name: "parentheticals · Enter in a speech then ( puts one between, Enter twice opens the menu on Parenthetical, and the bar makes one line of several the parenthetical",
+      feature: "editor",
+      async run(page) {
+        const path = "The Weight of Water.fountain";
+        const { doc, expectTail, caret } = scriptEnd(page);
+        const before = await doc();
+        const keys = page.keyboard;
+        /** Where the editor's caret stands and what has the keyboard, for a failure. */
+        const where = () =>
+          page.evaluate(() => {
+            const { $from } = document.querySelector(".ProseMirror").editor.state.selection;
+            const a = document.activeElement;
+            return `the caret at ${$from.pos}, ${$from.parentOffset} into a ${$from.parent.type.name} line, the keyboard in <${a?.tagName.toLowerCase()} class="${a?.className}">`;
+          });
+        /**
+         * The caret `n` places to the left, by the key. The editor reads the
+         * page's caret a moment after the key in Chromium, so the next key
+         * waits for it. A caret that falls short says where it stands and
+         * what has the keyboard.
+         */
+        const left = async (n) => {
+          const from = await page.evaluate(
+            () => document.querySelector(".ProseMirror").editor.state.selection.from,
+          );
+          for (let i = 0; i < n; i++) await keys.press("ArrowLeft");
+          try {
+            await until(
+              page,
+              `the caret ${n} to the left`,
+              (want) => document.querySelector(".ProseMirror").editor.state.selection.from === want,
+              from - n,
+            );
+          } catch (error) {
+            throw new Error(`${error.message}: ${await where()}, where it should be at ${from - n}`);
+          }
+        };
+        /** A speech of three lines, the caret left at the start of the middle one. */
+        const speech = async (name, [first, middle, last]) => {
+          await toScriptEnd(page);
+          await keys.press("Enter");
+          await keys.type(name);
+          await keys.press("Enter");
+          await keys.type(first);
+          await keys.press("Shift+Enter");
+          await keys.type(middle);
+          await keys.press("Shift+Enter");
+          await keys.type(last);
+          await expectTail(`${name}'s speech typed in three lines`, [
+            `character: ${name}`,
+            `dialogue: ${first}${middle}${last}`,
+          ]);
+          await left(last.length + 1 + middle.length);
+        };
+        try {
+          await focusScriptAtCaret(page);
+
+          // Enter in a speech's words, then `(`: an empty parenthetical before
+          // the rest of the speech, and no empty line left beside it.
+          await toScriptEnd(page);
+          await keys.press("Enter");
+          await keys.type("JANE");
+          await keys.press("Enter");
+          await keys.type("Hello there. How are you?");
+          await expectTail("the speech typed", [
+            "character: JANE",
+            "dialogue: Hello there. How are you?",
+          ]);
+          await left("How are you?".length);
+          await keys.press("Enter");
+          await expectTail("Enter in the speech's words", [
+            "character: JANE",
+            "dialogue: Hello there.How are you?",
+          ]);
+          await keys.type("(");
+          await expectTail("Enter in the speech, then (", [
+            "character: JANE",
+            "dialogue: Hello there.",
+            "parenthetical: ",
+            "dialogue: How are you?",
+          ]);
+          const standsIn = await page.evaluate(() => {
+            const { $from } = document.querySelector(".ProseMirror").editor.state.selection;
+            return `${$from.parent.type.name} ${$from.parentOffset}`;
+          });
+          if (standsIn !== "parenthetical 0")
+            throw new Error(`after the ( the caret stands in ${standsIn}`);
+          // Its words and `)`; the words typed after it start the rest.
+          await keys.type("beat) Oh. ");
+          await expectTail("its words, the ) and the words after it", [
+            "character: JANE",
+            "dialogue: Hello there.",
+            "parenthetical: beat",
+            "dialogue: Oh. How are you?",
+          ]);
+
+          /** The line breaks in the script's last line: two are an empty line. */
+          const breaks = () =>
+            page.evaluate(() => {
+              const { doc } = document.querySelector(".ProseMirror").editor.state;
+              let n = 0;
+              doc.lastChild.forEach((child) => {
+                if (child.type.name === "lineBreak") n++;
+              });
+              return n;
+            });
+          const menuRow = '.pl-elementmenu [role="menuitem"]';
+          /** The second Enter of a pair in a speech's words: the element menu. */
+          const enterTwice = async (name, [first, rest]) => {
+            await toScriptEnd(page);
+            await keys.press("Enter");
+            await keys.type(name);
+            await keys.press("Enter");
+            await keys.type(`${first} ${rest}`);
+            await expectTail(`${name}'s speech typed`, [
+              `character: ${name}`,
+              `dialogue: ${first} ${rest}`,
+            ]);
+            await left(rest.length);
+            await keys.press("Enter");
+            await keys.press("Enter");
+            await page.waitForSelector(menuRow, { timeout: 5000 });
+            const on = (await focused(page)).text;
+            if (!on.endsWith("Parenthetical"))
+              throw new Error(`the second Enter opened the menu on "${on}", not Parenthetical`);
+            const rows = await page.locator(menuRow).allInnerTexts();
+            if (!rows.some((row) => /Action$/.test(row.replace(/\s+/g, " ").trim())))
+              throw new Error(`the menu offers no Action: ${JSON.stringify(rows)}`);
+          };
+
+          // Enter twice: the menu on Parenthetical. Esc keeps the empty line,
+          // and Enter there opens it again, where Enter takes Parenthetical.
+          await enterTwice("SAM", ["Wait for me.", "Don't go."]);
+          await keys.press("Escape");
+          await page.waitForSelector(menuRow, { state: "detached", timeout: 5000 });
+          await until(page, "the keyboard back in the script", () =>
+            document.activeElement?.matches(".ProseMirror"),
+          );
+          await expectTail("Esc on the menu", [
+            "character: SAM",
+            "dialogue: Wait for me.Don't go.",
+          ]);
+          if ((await breaks()) !== 2) throw new Error("Esc on the menu did not keep the empty line");
+          await keys.press("Enter");
+          await page.waitForSelector(menuRow, { timeout: 5000 });
+          await keys.press("Enter");
+          await expectTail("Parenthetical taken from the menu", [
+            "character: SAM",
+            "dialogue: Wait for me.",
+            "parenthetical: ",
+            "dialogue: Don't go.",
+          ]);
+          await keys.type("quietly)");
+          await expectTail("the parenthetical's words", [
+            "character: SAM",
+            "dialogue: Wait for me.",
+            "parenthetical: quietly",
+            "dialogue: Don't go.",
+          ]);
+
+          // Enter twice, then Action from the menu: a stage direction between,
+          // and the rest of the speech under its cue again.
+          await enterTwice("JANE", ["Stay.", "Please."]);
+          await keys.press("a");
+          await expectTail("Action taken from the menu", [
+            "character: JANE",
+            "dialogue: Stay.",
+            "action: ",
+            "character: JANE",
+            "dialogue: Please.",
+          ]);
+          await keys.type("She sits.");
+          await expectTail("the direction's words", [
+            "character: JANE",
+            "dialogue: Stay.",
+            "action: She sits.",
+            "character: JANE",
+            "dialogue: Please.",
+          ]);
+
+          // Parenthetical from the bar, the caret on the middle line.
+          await speech("BOB", ["Wait.", "quietly", "Don't go."]);
+          await page.locator(".elementbar__what").first().click();
+          await page.waitForSelector(".menu", { timeout: 5000 });
+          await page.getByRole("menuitemradio", { name: /^Parenthetical/ }).first().click();
+          await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+          await expectTail("Parenthetical chosen from the bar on the middle line", [
+            "character: BOB",
+            "dialogue: Wait.",
+            "parenthetical: quietly",
+            "dialogue: Don't go.",
+          ]);
+          // The keyboard is back in the script. Shift+Enter at the
+          // parenthetical's end goes on to a line of the speech under it. The
+          // caret is put there, not walked there by the key: the editor takes
+          // the keyboard back from the bar a frame after the choice, and in
+          // the real Windows app's contrast pass seven presses right after it
+          // once left the caret short of the end.
+          try {
+            await until(page, "the keyboard back in the script after the bar's choice", () =>
+              document.activeElement?.matches(".ProseMirror"),
+            );
+          } catch (error) {
+            throw new Error(`${error.message}: ${await where()}`);
+          }
+          await caret(2, "end");
+          await keys.press("Shift+Enter");
+          await keys.type("Please.");
+          await expectTail("Shift+Enter at the end of the parenthetical", [
+            "character: BOB",
+            "dialogue: Wait.",
+            "parenthetical: quietly",
+            "dialogue: Please.",
+            "dialogue: Don't go.",
+          ]);
+
+          // A speech typed straight in lines, the middle one in brackets:
+          // Shift+Enter after the parenthetical goes on to the speech.
+          await toScriptEnd(page);
+          await keys.press("Enter");
+          await keys.type("BOB");
+          await keys.press("Enter");
+          await keys.type("Hello.");
+          await keys.press("Shift+Enter");
+          await keys.type("(beat)");
+          await keys.press("Shift+Enter");
+          await keys.type("Goodbye.");
+          await expectTail("a speech typed in lines, (beat) the middle one", [
+            "character: BOB",
+            "dialogue: Hello.",
+            "parenthetical: beat",
+            "dialogue: Goodbye.",
+          ]);
+
+          // The page: each parenthetical in the brackets the format draws.
+          const shown = await page.evaluate(() => {
+            const quoted = (el, which) =>
+              /^"(.*)"$/.exec(getComputedStyle(el, which).content)?.[1] ?? "";
+            return [...document.querySelectorAll(".ProseMirror .pl-parenthetical")]
+              .slice(-4)
+              .map((el) => {
+                const end = el.querySelector(":scope > .pl-line-end");
+                return (
+                  quoted(el, "::before") +
+                  el.textContent +
+                  (end ? quoted(end, "::after") : quoted(el, "::after"))
+                );
+              });
+          });
+          if (JSON.stringify(shown) !== JSON.stringify(["(beat)", "(quietly)", "(quietly)", "(beat)"]))
+            throw new Error(`the page shows the parentheticals as ${JSON.stringify(shown)}`);
+
+          // The file: cue, the speech's first line, the parenthetical, the rest.
+          const saved = await until(
+            page,
+            "the typed speeches in the saved script",
+            async (rel) => {
+              const text = (await window.__prosceniumPeek(rel)) ?? "";
+              return text.includes("\nBOB\nHello.\n") ? text : null;
+            },
+            path,
+          );
+          for (const want of [
+            "\nJANE\nHello there.\n(beat)\nOh. How are you?\n",
+            "\nSAM\nWait for me.\n(quietly)\nDon't go.\n",
+            "\nJANE\nStay.\n\nShe sits.\n\nJANE\nPlease.\n",
+            "\nBOB\nWait.\n(quietly)\nPlease.\nDon't go.\n",
+            "\nBOB\nHello.\n(beat)\nGoodbye.",
+          ]) {
+            if (!saved.includes(want))
+              throw new Error(`the saved script does not hold ${JSON.stringify(want)}`);
+          }
+          await until(page, "the script to finish saving", saveSettled);
+
+          // The PDF: the parenthetical between the two lines of the speech.
+          await openFromDocumentMenu(page, /Export PDF/);
+          await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+          const printed = (await pdfLines((await exportedPdf(page)).bytes)).map((l) =>
+            l.text.trim(),
+          );
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          for (const [above, line, below] of [
+            ["Hello there.", "(beat)", "Oh. How are you?"],
+            ["Wait for me.", "(quietly)", "Don't go."],
+            ["Stay.", "She sits.", "JANE"],
+            ["Wait.", "(quietly)", "Please."],
+            ["Hello.", "(beat)", "Goodbye."],
+          ]) {
+            const between = printed.some(
+              (l, i) => l === line && printed[i - 1] === above && printed[i + 1] === below,
+            );
+            if (!between)
+              throw new Error(`the PDF prints no ${line} between ${above} and ${below}`);
+          }
+        } finally {
+          if (await page.locator(".sheet").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          if (await page.locator(".menu").count()) await page.keyboard.press("Escape");
+          await focusScriptAtCaret(page);
+          for (let i = 0; i < 160 && (await doc()) !== before; i++) await undo(page);
+        }
+        if ((await doc()) !== before) throw new Error("undo did not take the typed lines back out");
+        await until(page, "the script to finish saving", saveSettled);
+      },
+    },
+    {
+      // END OF PLAY, centred as it is typed (docs/app/writing/editor-ux.md#EDIT-224).
+      // A stage direction that reads END OF PLAY, END OF ACT TWO or the like,
+      // and nothing else, is Centered Text once the line is finished: the
+      // caret leaving it after it was typed in, or Enter on it. One ⌘Z keeps
+      // it a direction, with the caret where Enter left it, and ⌘⇧Z centres
+      // it again. The page sets it in the middle of the text column, as it
+      // does an act's heading, the file holds it as centred text, and so does
+      // the PDF. Before, it stayed at the direction's indent, or Enter made it
+      // a transition at the right margin.
+      name: "end lines · END OF PLAY typed on a direction is centred once the line is finished, and one ⌘Z keeps it a direction",
+      feature: "editor",
+      async run(page) {
+        const path = "The Weight of Water.fountain";
+        const { doc, expectTail } = scriptEnd(page);
+        const before = await doc();
+        try {
+          await focusScriptAtCaret(page);
+          await toScriptEnd(page);
+          const keys = page.keyboard;
+          // Typed and left: centred as the caret goes up out of it.
+          await keys.press("Enter");
+          await keys.type("END OF ACT TWO");
+          await expectTail("END OF ACT TWO typed", ["action: END OF ACT TWO"]);
+          await keys.press("ArrowUp");
+          await expectTail("the caret gone up out of it", ["centered: END OF ACT TWO"]);
+          // Enter finishes the line: centred, and the next line a direction.
+          await toScriptEnd(page);
+          await keys.press("Enter");
+          await keys.type("END OF PLAY");
+          await keys.press("Enter");
+          const centred = ["centered: END OF ACT TWO", "centered: END OF PLAY", "action: "];
+          await expectTail("END OF PLAY and Enter", centred);
+          // One ⌘Z keeps it a direction, and the caret on the line Enter made.
+          await undo(page);
+          await expectTail("⌘Z", ["centered: END OF ACT TWO", "action: END OF PLAY", "action: "]);
+          const onLast = await page.evaluate(() => {
+            const { state } = document.querySelector(".ProseMirror").editor;
+            return state.selection.$from.index(0) === state.doc.childCount - 1;
+          });
+          if (!onLast) throw new Error("⌘Z took the caret off the line Enter made");
+          await keys.press("Meta+Shift+KeyZ");
+          await expectTail("⌘⇧Z", centred);
+
+          // The page: set in the middle of the column, as ACT TWO is.
+          const middles = await page.evaluate(() => {
+            const middle = (selector, text) => {
+              const el = [...document.querySelectorAll(selector)].find(
+                (e) => e.textContent.trim() === text,
+              );
+              if (!el) return null;
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              const r = range.getBoundingClientRect();
+              return r.width > 0 ? r.left + r.width / 2 : null;
+            };
+            return {
+              act: middle(".ProseMirror .pl-act", "ACT TWO"),
+              end: middle(".ProseMirror .pl-centered", "END OF PLAY"),
+            };
+          });
+          if (middles.act === null || middles.end === null)
+            throw new Error(`the page draws ${JSON.stringify(middles)}`);
+          if (Math.abs(middles.act - middles.end) > 3)
+            throw new Error(
+              `END OF PLAY's middle is ${middles.end - middles.act}px from ACT TWO's on the page`,
+            );
+
+          // The file.
+          await until(
+            page,
+            "the centred lines in the saved script",
+            async (rel) =>
+              /\n> END OF ACT TWO <\n\n> END OF PLAY <\n*$/.test(
+                (await window.__prosceniumPeek(rel)) ?? "",
+              ),
+            path,
+          );
+          await until(page, "the script to finish saving", saveSettled);
+
+          // The PDF: the same middle as the act's heading.
+          await openFromDocumentMenu(page, /Export PDF/);
+          await page.waitForSelector(".exportpanel__body", { timeout: 10000 });
+          const printed = await pdfLines((await exportedPdf(page)).bytes);
+          const middle = (text) => {
+            const line = printed.findLast((l) => l.text.trim() === text);
+            if (!line) throw new Error(`the PDF has no line ${JSON.stringify(text)}`);
+            // The script's face is set in cells of six-tenths of its size.
+            return line.x + (line.text.length * line.size * 0.6) / 2;
+          };
+          const off = middle("END OF PLAY") - middle("ACT TWO");
+          if (Math.abs(off) > 2) throw new Error(`the PDF sets END OF PLAY ${off}pt off the middle`);
+          if (Math.abs(middle("END OF ACT TWO") - middle("ACT TWO")) > 2)
+            throw new Error("the PDF sets END OF ACT TWO off the middle");
+        } finally {
+          if (await page.locator(".sheet").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          await focusScriptAtCaret(page);
+          for (let i = 0; i < 40 && (await doc()) !== before; i++) await undo(page);
+        }
+        if ((await doc()) !== before) throw new Error("undo did not take the typed lines back out");
+        await until(page, "the script to finish saving", saveSettled);
+      },
+    },
+    {
       // A double Enter opens the element menu (docs/app/writing/editor-ux.md#EDIT-58), Shift+Enter
       // keeps making line breaks, which a writer must not lose, and a parenthetical chosen
       // there puts the caret inside its parens. The caret itself cannot be read
@@ -16448,6 +23185,298 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // The page map at the pane's foot (docs/engineering/design-system.md#UI-31,
+      // docs/app/writing/editor-ux.md#EDIT-171). By day a play of unmarked
+      // scenes drew it empty: a cream scene was the strip's own colour, and
+      // only the lit scene's 1px ring showed, which read as a scroll bar's
+      // thumb that would not move. Axe holds text to its ground, never a
+      // control's colours, and every check of the strip asked only that it was
+      // there. So: each scene, each hue a scene can take, the tick between
+      // acts and the place mark, held to 3:1 against the strip, light and
+      // dark, and the scene on screen taller than the rest; the strip a
+      // picture with its sentence and no Tab stop (docs/app/preferences-and-help/accessibility.md#A11Y-6);
+      // inside the pane when the page is wider than it, as the element bar
+      // is; and a press anywhere up a scene's height, not only on its 6px
+      // bar, goes to that scene. Ends as it began.
+      name: "page map · each scene, tick and mark stands 3:1 off the strip by day and at night, it keeps to the pane, and a press up a scene goes there",
+      feature: "editor",
+      async run(page) {
+        await page.waitForSelector(".rts .rts__seg", { timeout: 10000 });
+        await visible(page, ".rts", { minWidth: 200, minHeight: 10 });
+        const problems = [];
+        for (const scheme of ["light", "dark"])
+          problems.push(...(await page.evaluate(pageMapColours, scheme)).problems);
+
+        const told = await page.evaluate(() => {
+          const strip = document.querySelector(".rts");
+          return {
+            role: strip.getAttribute("role"),
+            label: strip.getAttribute("aria-label") ?? "",
+            stops: [strip, ...strip.querySelectorAll("*")].filter(
+              (el) => el.tabIndex >= 0 || el.matches("button, a[href], input"),
+            ).length,
+          };
+        });
+        const sentence = /^Scene navigation: \d+ pages?\. On screen: .+\.$/;
+        if (told.role !== "img" || !sentence.test(told.label))
+          problems.push(`the strip is told as ${told.role} "${told.label}"`);
+        if (told.stops) problems.push(`the strip holds ${told.stops} Tab stops, where it is none`);
+
+        // A press 2px under the strip's top edge, over a scene not lit: above
+        // the scene's bar, inside its height, as the pane opens and again with
+        // the page wider than its pane, when the pane scrolls sideways and the
+        // Mac draws its scroll bar over the pane's foot. That bar once lay over
+        // the strip and took the press. The press does what the scene's own
+        // click does, which puts the caret on the scene's first line and
+        // scrolls there (ws.openScene). The caret says where a press went, not
+        // the scene lit: that is the one a third of the way down the pane
+        // (docs/app/preferences-and-help/settings.md#SET-45), which the last
+        // scene of a short play never reaches.
+        const was = await page.evaluate(() => {
+          const pane = document.querySelector(".rts").closest(".pane__body");
+          const { from, to } = document.querySelector(".ProseMirror").editor.state.selection;
+          return { top: pane.scrollTop, from, to };
+        });
+        /** Where the caret goes from the script's end on `press`. */
+        const caretAfter = async (what, press) => {
+          const from = await page.evaluate(() => {
+            const { editor } = document.querySelector(".ProseMirror");
+            editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+            return editor.state.selection.from;
+          });
+          await press();
+          await until(
+            page,
+            `the caret to leave the script's end after ${what}`,
+            (f) => document.querySelector(".ProseMirror").editor.state.selection.from !== f,
+            from,
+          );
+          return page.evaluate(
+            () => document.querySelector(".ProseMirror").editor.state.selection.from,
+          );
+        };
+        const pressUp = async (when) => {
+          await drawn(page);
+          const aim = await page.evaluate(() => {
+            const strip = document.querySelector(".rts");
+            const segs = [...strip.querySelectorAll(".rts__seg")];
+            const lit = segs.findIndex((s) => s.classList.contains("is-here"));
+            const to = lit === segs.length - 1 ? 0 : segs.length - 1;
+            const box = strip.getBoundingClientRect();
+            const seg = segs[to].getBoundingClientRect();
+            const x = seg.left + seg.width / 2;
+            const y = box.top + 2;
+            const hit = document.elementFromPoint(x, y);
+            return {
+              count: segs.length,
+              to,
+              x,
+              y,
+              hit: !!hit && segs[to].contains(hit),
+              on: hit ? `.${[...hit.classList].join(".")}` : "nothing",
+            };
+          });
+          const scene = `scene ${aim.to + 1}`;
+          if (aim.count < 2) problems.push(`the page map draws ${aim.count} scene`);
+          else if (!aim.hit)
+            problems.push(
+              `${when}, a press 2px under the strip's top edge, over ${scene}, lands on ${aim.on}, not the scene`,
+            );
+          else {
+            const pressed = await caretAfter(`a press up ${scene} ${when}`, () =>
+              page.mouse.click(aim.x, aim.y),
+            );
+            const own = await caretAfter(`${scene}'s own click ${when}`, () =>
+              page.evaluate((to) => document.querySelectorAll(".rts__seg")[to].click(), aim.to),
+            );
+            if (pressed !== own)
+              problems.push(
+                `${when}, a press up ${scene} put the caret at ${pressed}, where the scene's own click puts it at ${own}`,
+              );
+          }
+          // The pointer off the strip, which it would hold in its hover.
+          await page.mouse.move(1, 1);
+        };
+
+        // Wider than its pane: zoomed in until it is, if the window has room.
+        const zoom = () =>
+          page.evaluate(() =>
+            document.querySelector(".zoomctl__label")?.getAttribute("aria-label"),
+          );
+        /** One press of the status bar's Zoom in or Zoom out, taken. */
+        const step = async (name) => {
+          const from = await zoom();
+          await page.getByRole("button", { name, exact: true }).click();
+          await until(
+            page,
+            `${name} to take`,
+            (f) => document.querySelector(".zoomctl__label")?.getAttribute("aria-label") !== f,
+            from,
+          );
+        };
+        const level = await zoom();
+        let steps = 0;
+        try {
+          await pressUp("as the pane opens");
+          while (!(await page.evaluate(pageMapInPane)).wider && steps < 6) {
+            await step("Zoom in");
+            steps += 1;
+          }
+          if (!(await page.evaluate(pageMapInPane)).wider)
+            throw new Error(`at ${await zoom()} the page is still no wider than its pane`);
+          for (const edge of ["left", "right"]) {
+            await page.evaluate((edge) => {
+              const pane = document.querySelector(".rts").closest(".pane__body");
+              pane.scrollLeft = edge === "left" ? 0 : pane.scrollWidth - pane.clientWidth;
+            }, edge);
+            await drawn(page);
+            const at = await page.evaluate(pageMapInPane);
+            if (!at.inside)
+              problems.push(
+                `with the page wider than its pane and scrolled to its ${edge}, the strip spans ${at.strip} in a pane at ${at.pane}`,
+              );
+          }
+          await pressUp("with the page wider than its pane");
+        } finally {
+          await page.mouse.move(1, 1);
+          await page.evaluate(() => {
+            document.querySelector(".rts").closest(".pane__body").scrollLeft = 0;
+          });
+          for (; steps > 0; steps -= 1) await step("Zoom out");
+          await page.evaluate((w) => {
+            const { editor } = document.querySelector(".ProseMirror");
+            editor.commands.setTextSelection({ from: w.from, to: w.to });
+            document.querySelector(".rts").closest(".pane__body").scrollTop = w.top;
+          }, was);
+          await drawn(page);
+        }
+        const back = await zoom();
+        if (back !== level) throw new Error(`the zoom came back at ${back}, not ${level}`);
+        if (problems.length) throw new Error([...new Set(problems)].join("; "));
+      },
+    },
+    {
+      // The gap between two sheets is the desk, and so is the desk beside
+      // them (docs/engineering/design-system.md#UI-46). By day the page
+      // column's shadow ran on down both sides of every gap: the desk beside
+      // the sheets was shaded and the gap was not, so each gap read as a paler
+      // strip edged with a line. Every colour the stylesheet gives was right;
+      // only the painted page was wrong, so this reads the page's own pixels:
+      // a screenshot across the pane through a gap, light and dark. Ends in
+      // the scheme it began in.
+      name: "page view · the gap between two sheets is the desk beside them, by day and at night",
+      feature: "editor",
+      async run(page) {
+        await page.waitForSelector(".play-page.is-paginated .pgchrome__band", { timeout: 20000 });
+        const theme = (want) =>
+          until(
+            page,
+            `the page in the ${want} scheme`,
+            (w) => document.documentElement.dataset.theme === w,
+            want,
+          );
+        const began = await page.evaluate(() =>
+          matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+        );
+        const found = [];
+        try {
+          for (const scheme of ["light", "dark"]) {
+            await page.emulateMedia({ colorScheme: scheme });
+            await theme(scheme);
+            const read = await readGap(page);
+            for (const p of read.problems) found.push(`${scheme}: ${p}`);
+          }
+        } finally {
+          await page.emulateMedia({ colorScheme: began });
+          await theme(began);
+        }
+        if (found.length)
+          throw new Error(
+            `the gap between two sheets does not read as the desk: ${found.join("; ")}`,
+          );
+      },
+    },
+    {
+      // docs/engineering/design-system.md#UI-D113 holds every backdrop's
+      // surfaces at Muslin's luminance, so the page map's 3:1 and the gap's
+      // match (docs/engineering/design-system.md#UI-31 and
+      // docs/engineering/design-system.md#UI-46) should hold
+      // under each without a value of their own. This is the proof, not the
+      // argument: the two checks above, under each of the six backdrops on a
+      // cream page and on a white one, by day and at night, each chosen in
+      // Settings as a writer chooses it. The gap must also be that backdrop's
+      // desk, not Muslin's. Ends on Muslin and Cream, in the scheme it began in.
+      name: "page view · under every backdrop and page colour, the page map stands 3:1 off its strip and the gap between sheets is the desk, by day and at night",
+      feature: "editor",
+      async run(page) {
+        await page.waitForSelector(".play-page.is-paginated .pgchrome__band", { timeout: 20000 });
+        await page.waitForSelector(".rts .rts__seg", { timeout: 10000 });
+        const choose = async (what, name) => {
+          await page.keyboard.press("Meta+Comma");
+          await page.waitForSelector(".prefs", { timeout: 5000 });
+          await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+          if (what === "backdrop") {
+            await page.locator(`.settings__backdrops [role="radio"][aria-label="${name}"]`).click();
+          } else {
+            await page.getByRole("button", { name: /^Page color:/ }).click();
+            await page.getByRole("menuitemradio", { name, exact: true }).click();
+          }
+          const [attribute, value] =
+            what === "backdrop" ? ["backdrop", name.toLowerCase()] : ["pageColor", name.toLowerCase()];
+          await until(
+            page,
+            `the ${what} ${name}`,
+            ([a, v]) => document.documentElement.dataset[a] === v,
+            [attribute, value],
+          );
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        };
+        const theme = (want) =>
+          until(
+            page,
+            `the page in the ${want} scheme`,
+            (w) => document.documentElement.dataset.theme === w,
+            want,
+          );
+        const began = await page.evaluate(() =>
+          matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+        );
+        const found = [];
+        try {
+          for (const paper of ["Cream", "White"]) {
+            await choose("page", paper);
+            for (const backdrop of ["Muslin", "Linen", "Bronze", "Graphite", "Baize", "Slate"]) {
+              await choose("backdrop", backdrop);
+              for (const scheme of ["light", "dark"]) {
+                const where = `${backdrop} on ${paper.toLowerCase()}, ${scheme}`;
+                await page.emulateMedia({ colorScheme: scheme });
+                await theme(scheme);
+                for (const p of (await page.evaluate(pageMapColours, scheme)).problems)
+                  found.push(`${where}: ${p}`);
+                const read = await readGap(page);
+                for (const p of read.problems) found.push(`${where}: ${p}`);
+                const desk = await page.evaluate(() => {
+                  const h = getComputedStyle(document.documentElement).getPropertyValue("--desk").trim();
+                  return [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+                });
+                const gap = read.gap.match(/\d+/g).map(Number);
+                if (gap.some((v, i) => Math.abs(v - desk[i]) > 2))
+                  found.push(`${where}: the gap is ${read.gap}, not the desk rgb(${desk.join(", ")})`);
+              }
+            }
+          }
+        } finally {
+          await page.emulateMedia({ colorScheme: began });
+          await theme(began);
+          await choose("backdrop", "Muslin");
+          await choose("page", "Cream");
+        }
+        if (found.length)
+          throw new Error(`under a backdrop or page colour: ${found.join("; ")}`);
+      },
+    },
+    {
       name: "seeded Find and export results use premounted status regions",
       feature: "app",
       async run(page) {
@@ -16505,8 +23534,8 @@ export function smokeChecks({ audit, hold }) {
         });
         await audit(page, "export range feedback");
         await page.keyboard.press("Escape");
-        // Versions… is Changes on the writer's own versions: what it found is said.
-        await openFromDocumentMenu(page, /Versions/);
+        // Version History… is Changes on the writer's own versions: what it found is said.
+        await openFromDocumentMenu(page, /Version History/);
         await until(page, "versions completion to be spoken", () =>
           /^(Your versions|No versions of your own)/.test(
             document.querySelector('[data-announcer="polite"]')?.textContent ?? "",
@@ -16533,7 +23562,7 @@ export function smokeChecks({ audit, hold }) {
         );
         try {
           // Everything said, in order: Changes opens on the sitting and reads
-          // it at once, and says what Versions… found as well.
+          // it at once, and says what Version History… found as well.
           await page.evaluate(() => {
             const said = [];
             window.__prosceniumSaid = said;
@@ -16542,8 +23571,8 @@ export function smokeChecks({ audit, hold }) {
               if (text) said.push(text);
             }).observe(document.body, { childList: true, subtree: true, characterData: true });
           });
-          // Versions… is Changes, on the writer's own versions of the script.
-          await openFromDocumentMenu(page, /Versions/);
+          // Version History… is Changes, on the writer's own versions of the script.
+          await openFromDocumentMenu(page, /Version History/);
           await page.waitForSelector(".changes .changerow--sitting", { timeout: 5000 });
           await page.locator(".changes .changerow--sitting").first().click();
           await until(page, "the version read failure to be spoken", () =>
@@ -16788,10 +23817,13 @@ export function smokeChecks({ audit, hold }) {
       async run(page) {
         const path = "The Weight of Water.fountain";
         const cut = "She turns off the tap. It keeps dripping.";
-        const toggle = page.getByRole("switch", { name: /^Changes in text/ });
         await until(page, "the script to finish saving", saveSettled);
         const original = await page.evaluate((rel) => window.__prosceniumPeek(rel), path);
         let text = original;
+        // The count of changes stands beside the switch on the wide bar alone,
+        // and the real Mac app's window is too narrow for the wide bar once
+        // the switch is in it (docs/engineering/design-system.md#UI-65).
+        let putBack = async () => {};
         try {
           // One element cut, then words added to another: two saves, one burst.
           for (const [from, to, shown] of [
@@ -16813,7 +23845,8 @@ export function smokeChecks({ audit, hold }) {
               { shown, cut },
             );
           }
-          await toggle.click();
+          putBack = await roomForTheWideBar(page, "the changes switch", ".trackedswitch");
+          await pressOnTheBar(page, "Changes in text");
           await until(
             page,
             "the burst drawn on the script, each change once",
@@ -16845,7 +23878,7 @@ export function smokeChecks({ audit, hold }) {
             () => document.querySelector(".trackedswitch__count")?.textContent === "1 of 2",
           );
           await audit(page, "changes in text");
-          await page.getByRole("button", { name: "Next change" }).click();
+          await pressOnTheBar(page, "Next change");
           await until(
             page,
             "the second of two changes",
@@ -16856,7 +23889,7 @@ export function smokeChecks({ audit, hold }) {
           const saved = await page.evaluate((rel) => window.__prosceniumPeek(rel), path);
           if (saved !== text) throw new Error("drawing the change wrote to the script");
           // Seen: turned off, the toolbar stops offering it.
-          await toggle.click();
+          await pressOnTheBar(page, "Changes in text");
           await until(
             page,
             "the redline taken off, and the switch with it",
@@ -16865,19 +23898,23 @@ export function smokeChecks({ audit, hold }) {
               !document.querySelector(".trackedswitch"),
           );
         } finally {
-          await page.evaluate(({ rel, text }) => window.__prosceniumExternalChange(rel, text), {
-            rel: path,
-            text: original,
-          });
-          await until(
-            page,
-            "the script to be put back",
-            (cut) => document.querySelector(".ProseMirror")?.textContent.includes(cut),
-            cut,
-          );
-          await page.locator(".seg__btn", { hasText: "Changes" }).first().click();
-          await changesListed(page, 3);
-          await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+          try {
+            await page.evaluate(({ rel, text }) => window.__prosceniumExternalChange(rel, text), {
+              rel: path,
+              text: original,
+            });
+            await until(
+              page,
+              "the script to be put back",
+              (cut) => document.querySelector(".ProseMirror")?.textContent.includes(cut),
+              cut,
+            );
+            await page.locator(".seg__btn", { hasText: "Changes" }).first().click();
+            await changesListed(page, 3);
+            await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+          } finally {
+            await putBack();
+          }
         }
       },
     },
@@ -17074,7 +24111,7 @@ export function smokeChecks({ audit, hold }) {
       async run(page) {
         // Changes is one timeline: the writer's own sittings with what came
         // from outside (docs/app/keeping-work/storage-and-file-format.md#STOR-119).
-        // Versions… opens it on their own versions of what is in front, a
+        // Version History… opens it on their own versions of what is in front, a
         // sitting chosen shows what changed in it, and ↓ ↑ step from one entry
         // to the next, choosing each. Opening a play keeps no version, so a
         // word is typed and its save keeps one.
@@ -17082,13 +24119,14 @@ export function smokeChecks({ audit, hold }) {
         await toScriptEnd(page);
         await page.keyboard.type(" Still.");
         await saveOfEdit(page);
-        await openFromDocumentMenu(page, /Versions/);
+        await openFromDocumentMenu(page, /Version History/);
         await page.waitForSelector(".changes .changerow--sitting", { timeout: 5000 });
         const pressed = await page
           .locator('.changes__bar [role="tab"][aria-selected="true"]')
           .first()
           .innerText();
-        if (pressed.trim() !== "Mine") throw new Error(`Versions… opened Changes on "${pressed}"`);
+        if (pressed.trim() !== said("On This Mac", "On This PC"))
+          throw new Error(`Version History… opened Changes on "${pressed}"`);
         const summaries = page.locator(".changes .changerow--sitting");
         await summaries.first().click();
         await until(page, "the sitting's changes to be read", () => {
@@ -17179,7 +24217,9 @@ export function smokeChecks({ audit, hold }) {
     },
     {
       // A page is not a minute. Length reads as pages wherever it
-      // shows, and the strip under the page calls itself a page map. Nothing
+      // shows, and the strip under the page calls itself a page map. The
+      // running time is its own count, from the words, said only in the Scene
+      // tab, the status bar and Export (docs/app/organizing/workspace-model.md#WORK-110). Nothing
       // asserted the minute strings when they went in, so nothing would have
       // noticed one coming back.
       name: "lengths are pages, never minutes",
@@ -17241,12 +24281,13 @@ export function smokeChecks({ audit, hold }) {
 
         await page.keyboard.press("Meta+Comma");
         await page.waitForSelector(".sheet .prefs", { timeout: 5000 });
-        await page.locator('.prefs__nav [role="tab"]', { hasText: "Writing" }).click();
-        const pageMap = page.getByRole("switch", { name: "Show scene navigation strip" });
+        // The strip's choice is in Appearance (docs/app/preferences-and-help/settings.md#SET-49).
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+        const pageMap = page.getByRole("radiogroup", { name: "Scene navigation strip" });
         if ((await pageMap.count()) !== 1)
-          throw new Error("Settings › Writing has no Page map switch");
+          throw new Error("Settings › Appearance has no choice for the scene navigation strip");
         const note = await page.locator(".prefs__panel").innerText();
-        if (minutes.test(note)) throw new Error("Settings › Writing still talks about minutes");
+        if (minutes.test(note)) throw new Error("Settings › Appearance talks about minutes");
         await page.keyboard.press("Escape");
         await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
         await page.locator(".seg__btn", { hasText: "Cast" }).first().click();
@@ -17355,8 +24396,13 @@ export function smokeChecks({ audit, hold }) {
 
         await page.keyboard.press("Meta+Comma");
         await page.waitForSelector(".sheet .prefs", { timeout: 5000 });
-        await page.locator('.prefs__nav [role="tab"]', { hasText: "Writing" }).click();
-        const strip = page.getByRole("switch", { name: "Show scene navigation strip" });
+        // Beside the strip's choice, in Appearance (docs/app/preferences-and-help/settings.md#SET-49).
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+        const strips = page.getByRole("radiogroup", { name: "Scene navigation strip" });
+        const strip = {
+          off: strips.getByRole("radio", { name: "Off", exact: true }),
+          on: strips.getByRole("radio", { name: "Progress", exact: true }),
+        };
         const mark = page.getByRole("switch", { name: "Show your place in the scene" });
         if ((await mark.getAttribute("aria-checked")) !== "true")
           throw new Error("Show your place in the scene is not on by default");
@@ -17368,18 +24414,18 @@ export function smokeChecks({ audit, hold }) {
         );
 
         // With the strip off the mark has nothing to sit on: its switch waits, and says why.
-        await strip.click();
+        await strip.off.click();
         await until(page, "the strip to go", () => !document.querySelector(".rts"));
         if (!(await mark.isDisabled()))
           throw new Error("the place switch can still be pressed with the strip off");
         const why = await page
           .locator(`[id="${await mark.getAttribute("aria-describedby")}"]`)
           .innerText();
-        if (!/Turn on the scene navigation strip/.test(why))
+        if (!/Choose a strip other than Off/.test(why))
           throw new Error(`the dimmed place switch's note says "${why}"`);
 
         // The strip back, and the mark still off: they are two settings.
-        await strip.click();
+        await strip.on.click();
         await until(page, "the strip to come back", () => !!document.querySelector(".rts"));
         await drawn(page);
         if (await page.locator(".rts__place").count())
@@ -17398,6 +24444,240 @@ export function smokeChecks({ audit, hold }) {
         await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
         await page.locator(".seg__btn", { hasText: "Cast" }).first().click();
         await page.waitForSelector(".castview", { timeout: 10000 });
+      },
+    },
+    {
+      // docs/app/preferences-and-help/settings.md#SET-49. The strip drew a
+      // scene with no colour of its own in a fixed warm grey, which by day the
+      // writer did not like and asked for in the accent. It is a choice now,
+      // in Appearance, with Off (the strip's old switch) among the choices.
+      // Every choice from the keyboard as a radio group moves (an arrow moves
+      // and chooses, Home and End, and the ends wrap); for each style, a scene
+      // with no colour before the one on screen, after it and as it, painted
+      // as the style says and 3:1 on the strip, light and dark; a scene the
+      // writer coloured (the play has two) in its colour in Scene colors and
+      // as one with none in every other style, which the writer asked for
+      // after the first four; the real strip's scenes marked before the lit
+      // one; and the chosen preview drawn in the strip's own colours.
+      // Off takes the strip away and dims the place switch. Ends on Progress,
+      // the default, where it began. Under forced colours (the real Windows
+      // app's contrast pass) the theme paints the strip in every style, the
+      // preview with it, and stripStyleColours holds that instead.
+      name: "scene navigation strip · each style in Settings › Appearance draws its scenes as it says, only Scene colors in the colours the writer gave them, 3:1 by day and at night, the keyboard picks them, and Off takes the strip away",
+      feature: "layout",
+      async run(page) {
+        await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+        await page.waitForSelector(".rts .rts__seg", { timeout: 10000 });
+        const styleNow = () => page.evaluate(() => document.querySelector(".rts")?.dataset.stripStyle ?? "off");
+        if ((await styleNow()) !== "progress")
+          throw new Error(`the strip starts in the ${await styleNow()} style, not Progress`);
+        await page.keyboard.press("Meta+Comma");
+        await page.waitForSelector(".sheet .prefs", { timeout: 5000 });
+        await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+        const group = page.getByRole("radiogroup", { name: "Scene navigation strip" });
+        await group.scrollIntoViewIfNeeded();
+        const names = await group.getByRole("radio").evaluateAll((rs) =>
+          rs.map((r) => `${r.getAttribute("aria-label")}${r.getAttribute("aria-checked") === "true" ? " (chosen)" : ""}${r.tabIndex === 0 ? " (stop)" : ""}`),
+        );
+        const want = ["Off", "Accent", "Soft accent", "Progress (chosen) (stop)", "Quiet", "Scene colors"];
+        if (names.join(" | ") !== want.join(" | "))
+          throw new Error(`the strip's choices read ${names.join(" | ")}`);
+        const chosen = await page.locator(".settings__stripname").innerText();
+        if (!/^Progress\s*Default$/.test(chosen.trim()))
+          throw new Error(`under the choices: "${chosen}", where Progress is the default`);
+        const mark = page.getByRole("switch", { name: "Show your place in the scene" });
+
+        const problems = [];
+        /** The key, then the choice it should land on, focused and chosen, and the strip in it. */
+        const press = async (key, name, style) => {
+          await page.keyboard.press(key);
+          await until(
+            page,
+            `${key} to choose ${name}`,
+            ([name, style]) => {
+              const at = document.activeElement;
+              return (
+                at?.getAttribute("role") === "radio" &&
+                at.getAttribute("aria-label") === name &&
+                at.getAttribute("aria-checked") === "true" &&
+                (document.querySelector(".rts")?.dataset.stripStyle ?? "off") === style
+              );
+            },
+            [name, style],
+          );
+          if (style === "off") {
+            if (!(await mark.isDisabled()))
+              throw new Error("with the strip Off, the place switch can still be pressed");
+            return;
+          }
+          if (await mark.isDisabled())
+            throw new Error(`with the strip in ${name}, the place switch is dimmed`);
+          for (const scheme of ["light", "dark"])
+            problems.push(...(await page.evaluate(stripStyleColours, [scheme, style])));
+        };
+        await group.getByRole("radio", { name: "Progress", exact: true }).focus();
+        await press("Home", "Off", "off");
+        await press("ArrowRight", "Accent", "accent");
+        await press("ArrowDown", "Soft accent", "softer");
+        await press("ArrowRight", "Progress", "progress");
+        await press("End", "Scene colors", "colors");
+        await press("ArrowRight", "Off", "off");
+        await press("ArrowLeft", "Scene colors", "colors");
+        await press("ArrowUp", "Quiet", "quiet");
+        await group.getByRole("radio", { name: "Progress", exact: true }).click();
+        await until(page, "Progress back", () => document.querySelector(".rts")?.dataset.stripStyle === "progress");
+        if (problems.length) throw new Error(problems.join("\n"));
+
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+        await page.locator(".seg__btn", { hasText: "Cast" }).first().click();
+        await page.waitForSelector(".castview", { timeout: 10000 });
+      },
+    },
+    {
+      // docs/app/preferences-and-help/settings.md#SET-49. A writer whose
+      // scenes all had colours chose each style in turn and the strip never
+      // changed: the styles drew only scenes with no colour, so in a play
+      // where every scene had one, Accent, Soft accent, Progress and Quiet
+      // were one picture. Then, with every scene drawn by the style, the scene
+      // on screen was the accent in all of them, so with the first scene on
+      // screen Progress was Quiet, and a play with no colours drew Scene
+      // colors as Quiet. So: colour every scene on the board, as a writer
+      // does, and choose each of the six with the first scene on screen and
+      // with a later one, then take every colour away and choose them again.
+      // No two choices may draw the strip alike, fills and outlines counted.
+      // Under forced colours the theme paints every style alike
+      // (docs/engineering/design-system.md#UI-31), and only Off may differ.
+      // It ends as it began: the colours put back, Progress, the script where
+      // it was, and the cast list on screen.
+      name: "scene navigation strip · each choice in Settings › Appearance draws the strip as no other does, with every scene coloured or none, the first scene on screen or a later one",
+      feature: "layout",
+      async run(page) {
+        const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
+        const ids = { Off: "off", Accent: "accent", "Soft accent": "softer", Progress: "progress", Quiet: "quiet", "Scene colors": "colors" };
+        const cards = page.locator(".card[role=group] .popupbtn");
+        /** Each card on the board to its colour in `names`, chosen from its own menu. */
+        const paint = async (names) => {
+          await page.locator(".seg__btn", { hasText: "Board" }).first().click();
+          await page.waitForSelector(".card[role=group]", { timeout: 10000 });
+          const now = await cards.evaluateAll((bs) => bs.map((b) => (b.getAttribute("aria-label") ?? "").split(": ").pop()));
+          for (const [i, name] of names.entries()) {
+            if (now[i] === name) continue;
+            await cards.nth(i).click();
+            await page.getByRole("menuitemradio", { name, exact: true }).click();
+            await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+            await until(
+              page,
+              `card ${i + 1} to be ${name}`,
+              ([i, name]) =>
+                (document.querySelectorAll(".card[role=group] .popupbtn")[i]?.getAttribute("aria-label") ?? "").endsWith(`: ${name}`),
+              [i, name],
+            );
+          }
+        };
+        /** What the strip paints, scene by scene: fill, outline, and how far a fill in it runs. */
+        const look = () =>
+          page.evaluate(() => {
+            const strip = document.querySelector(".rts");
+            if (!strip) return "no strip";
+            return [...strip.querySelectorAll(".rts__seg")]
+              .map((seg) => {
+                const own = getComputedStyle(seg);
+                const fill = seg.querySelector(".rts__fill");
+                const share = fill && getComputedStyle(fill).display !== "none"
+                  ? Math.round((fill.getBoundingClientRect().width / seg.getBoundingClientRect().width) * 20)
+                  : 0;
+                return `${own.backgroundColor} ${own.boxShadow}${share ? ` filled ${getComputedStyle(fill).backgroundColor} ${share}/20` : ""}`;
+              })
+              .join(" | ");
+          });
+        const problems = [];
+        /** Every choice in turn, from Settings, with the strip read after each. */
+        const walk = async (where) => {
+          await page.keyboard.press("Meta+Comma");
+          await page.waitForSelector(".sheet .prefs", { timeout: 5000 });
+          await page.locator('.prefs__nav [role="tab"]', { hasText: "Appearance" }).click();
+          const group = page.getByRole("radiogroup", { name: "Scene navigation strip" });
+          await group.scrollIntoViewIfNeeded();
+          const names = await group.getByRole("radio").evaluateAll((rs) => rs.map((r) => r.getAttribute("aria-label")));
+          if (names.join(" | ") !== Object.keys(ids).join(" | "))
+            problems.push(`the strip's choices read ${names.join(" | ")}`);
+          const seen = new Map();
+          for (const name of names) {
+            await group.getByRole("radio", { name, exact: true }).click();
+            await until(
+              page,
+              `the strip in ${name}`,
+              (id) => (document.querySelector(".rts")?.dataset.stripStyle ?? "off") === id,
+              ids[name] ?? name,
+            );
+            await drawn(page);
+            const drew = await look();
+            seen.set(drew, [...(seen.get(drew) ?? []), name]);
+          }
+          await group.getByRole("radio", { name: "Progress", exact: true }).click();
+          await until(page, "Progress back", () => document.querySelector(".rts")?.dataset.stripStyle === "progress");
+          await page.keyboard.press("Escape");
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          for (const [drew, alike] of seen) {
+            if (forced) {
+              if (alike.includes("Off") && alike.length > 1) problems.push(`${where}: ${alike.join(" and ")} draw the same, under forced colours`);
+              if (!alike.includes("Off") && drew === "no strip") problems.push(`${where}: ${alike.join(" and ")} draw no strip`);
+            } else if (alike.length > 1) problems.push(`${where}: ${alike.join(" and ")} draw the strip alike (${drew})`);
+          }
+        };
+        /** The script, with scene `at` on screen: the first from the top of the play, a later one by a press on the strip. */
+        const sceneOnScreen = async (at) => {
+          await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+          await page.waitForSelector(".rts .rts__seg", { timeout: 10000 });
+          if (at === "first")
+            await page.evaluate(() => {
+              document.querySelector(".ProseMirror").closest(".pane__body").scrollTop = 0;
+            });
+          else await page.locator(".rts .rts__seg").last().click();
+          await eventually(
+            page,
+            (at) => {
+              const lit = [...document.querySelectorAll(".rts .rts__seg")].findIndex((s) => s.classList.contains("is-here"));
+              return at === "first" ? lit === 0 : lit > 0;
+            },
+            at,
+          );
+          await drawn(page);
+          return page.evaluate(() => [...document.querySelectorAll(".rts .rts__seg")].findIndex((s) => s.classList.contains("is-here")) + 1);
+        };
+
+        await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+        await page.waitForSelector(".rts .rts__seg", { timeout: 10000 });
+        const scrolled = await page.evaluate(() => document.querySelector(".ProseMirror").closest(".pane__body").scrollTop);
+        await page.locator(".seg__btn", { hasText: "Board" }).first().click();
+        await page.waitForSelector(".card[role=group]", { timeout: 10000 });
+        const was = await cards.evaluateAll((bs) => bs.map((b) => (b.getAttribute("aria-label") ?? "").split(": ").pop()));
+        if (was.length < 3) throw new Error(`the board shows ${was.length} scenes, where the play has three`);
+        const hues = ["Setup", "Turns", "Interior", "Subplot", "Revise", "Parked"];
+        try {
+          await paint(was.map((_, i) => hues[i % hues.length]));
+          await walk(`every scene coloured, scene ${await sceneOnScreen("first")} on screen`);
+          await walk(`every scene coloured, scene ${await sceneOnScreen("later")} on screen`);
+          await paint(was.map(() => "No Color"));
+          await walk(`no scene coloured, scene ${await sceneOnScreen("first")} on screen`);
+          await walk(`no scene coloured, scene ${await sceneOnScreen("later")} on screen`);
+        } finally {
+          if (await page.locator(".sheet").count()) {
+            await page.keyboard.press("Escape");
+            await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          }
+          await paint(was);
+          await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+          await page.waitForSelector(".rts .rts__seg", { timeout: 10000 });
+          await page.evaluate((top) => {
+            document.querySelector(".ProseMirror").closest(".pane__body").scrollTop = top;
+          }, scrolled);
+          await drawn(page);
+          await page.locator(".seg__btn", { hasText: "Cast" }).first().click();
+          await page.waitForSelector(".castview", { timeout: 10000 });
+        }
+        if (problems.length) throw new Error(problems.join("\n"));
       },
     },
     {
@@ -18287,12 +25567,14 @@ export function smokeChecks({ audit, hold }) {
           (d) => document.querySelector(".material__title")?.value === d,
           doc,
         );
-        const view = () => page.locator(".material__mode--on").innerText();
+        const view = async () =>
+          (await page.locator(".material__source").getAttribute("aria-pressed")) === "true"
+            ? "Source"
+            : "Page";
         const found = await view();
         const problems = [];
         for (const mode of found === "Source" ? ["Source", "Page"] : ["Page", "Source"]) {
-          if ((await view()) !== mode)
-            await page.locator(".material__mode", { hasText: mode }).first().click();
+          if ((await view()) !== mode) await page.locator(".material__source").click();
           const selector = mode === "Page" ? ".material__page" : ".material__body";
           await page.waitForSelector(selector, { timeout: 5000 });
           // Measured once the new view's sheet has taken its size and place.
@@ -18311,8 +25593,7 @@ export function smokeChecks({ audit, hold }) {
             problems.push(`${size}: less than a page tall`);
           else if (sheet.left < 0) problems.push(`${size}: cut off at the pane's left edge`);
         }
-        if ((await view()) !== found)
-          await page.locator(".material__mode", { hasText: found }).first().click();
+        if ((await view()) !== found) await page.locator(".material__source").click();
         // Both drivers scroll a control into view to press it (the native one
         // centres it), which in a pane narrower than the page scrolls the pane
         // sideways: back to its left edge, where the document opened.
@@ -18362,7 +25643,10 @@ export function smokeChecks({ audit, hold }) {
       async run(page) {
         const doc = "1953 North Sea Flood";
         const label = () => page.locator(".zoomctl__label").innerText();
-        const view = () => page.locator(".material__mode--on").innerText();
+        const view = async () =>
+          (await page.locator(".material__source").getAttribute("aria-pressed")) === "true"
+            ? "Source"
+            : "Page";
         const choose = async (item) => {
           await page.locator(".zoomctl__label").click();
           await page.waitForSelector(".menu", { timeout: 5000 });
@@ -18383,8 +25667,7 @@ export function smokeChecks({ audit, hold }) {
           );
         };
         const showView = async (mode) => {
-          if ((await view()) !== mode)
-            await page.locator(".material__mode", { hasText: mode }).first().click();
+          if ((await view()) !== mode) await page.locator(".material__source").click();
           await page.waitForSelector(mode === "Page" ? ".material__page" : ".material__body", {
             timeout: 5000,
           });
@@ -18625,8 +25908,9 @@ export function smokeChecks({ audit, hold }) {
       // `formatUnderline`, with no key
       // (docs/engineering/cross-platform.md#PLAT-76). Each editor cancels it
       // and runs its own: the script's emphasis where a line can hold it and
-      // nothing where it cannot, a document's bold and italic, and a
-      // document's underline, which its file cannot hold, not at all. Only an
+      // nothing where it cannot, and a document's bold, italic and underline,
+      // which its file keeps as `<u>`
+      // (docs/app/organizing/workspace-model.md#WORK-102). Only an
       // iPad's text system makes these inputs, so the check hands each editor
       // the input as WebKit does, on the editor's own element. One press that
       // reaches the script by that way and as the menu's Bold runs once; and
@@ -18832,10 +26116,10 @@ export function smokeChecks({ audit, hold }) {
         await toggles("the document", words, [
           ["formatBold", "bold"],
           ["formatItalic", "italic"],
+          ["formatUnderline", "underline"],
         ]);
-        await refused("the document", words, "formatUnderline");
-        // The menu's Bold and Italic format the document's words, where the
-        // keyboard is, never the script behind it; its Underline, nothing.
+        // The menu's Bold, Italic and Underline format the document's words,
+        // where the keyboard is, never the script behind it.
         /** Whether the document with the keyboard has the mark over the letters, as `on` says. */
         const marked = ({ at, mark, on }) => {
           const ed = document.activeElement?.closest(".material .ProseMirror")?.editor;
@@ -18844,6 +26128,7 @@ export function smokeChecks({ audit, hold }) {
         for (const [id, mark] of [
           ["mark-strong", "bold"],
           ["mark-em", "italic"],
+          ["mark-underline", "underline"],
         ]) {
           await page.evaluate((id) => window.__prosceniumMenu(id), id);
           await until(page, `the menu's ${id} on the document's words`, marked, {
@@ -18858,11 +26143,6 @@ export function smokeChecks({ audit, hold }) {
             on: false,
           });
         }
-        const plain = (await read(words)).doc;
-        await page.evaluate(() => window.__prosceniumMenu("mark-underline"));
-        await page.waitForTimeout(300);
-        if ((await read(words)).doc !== plain)
-          throw new Error("the menu's Underline formatted the document, which holds none");
         if (
           !(await page.evaluate(() => !!document.activeElement?.closest(".material .ProseMirror")))
         )
@@ -19104,9 +26384,9 @@ export function smokeChecks({ audit, hold }) {
         });
 
         // Read back from the file, the page is the same page.
-        await page.locator(".material__mode", { hasText: "Source" }).first().click();
+        await page.locator(".material__source").click();
         await page.waitForSelector(".material__body", { timeout: 5000 });
-        await page.locator(".material__mode", { hasText: "Page" }).first().click();
+        await page.locator(".material__source").click();
         await page.waitForSelector(".material .ProseMirror", { timeout: 5000 });
         await shows(
           "the page read back from the file",
@@ -19586,6 +26866,317 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // A document's checklist (docs/app/organizing/workspace-model.md#WORK-101):
+      // the bar's Checklist boxes a line, ⌘⏎ ticks the item at the caret, a
+      // click ticks a box and a second takes the tick away, and the file says
+      // each as every Markdown reader writes it, `- [ ]` and `- [x]`. ⌘U
+      // underlines a document's words, as `<u>`. A screen reader hears each
+      // box by its item's words, once. Source is one quiet toggle, pressed
+      // while the Markdown shows, by ⌘E and by a click.
+      name: "documents · a checklist from the bar, ticked by ⌘⏎ and by a click, is - [ ] and - [x] in its file",
+      feature: "markdown",
+      async run(page) {
+        const name = await newDocument(page);
+        const fileSays = (what, text) => documentSays(page, what, name, text);
+        await page.keyboard.type("Props");
+        await page.keyboard.press("Enter");
+        await page.locator('.fmt .fmt__btn[aria-label="Checklist"]').click();
+        await until(
+          page,
+          "the bar's Checklist pressed, the line boxed",
+          () =>
+            document
+              .querySelector('.fmt .fmt__btn[aria-label="Checklist"]')
+              ?.getAttribute("aria-pressed") === "true" &&
+            !!document.activeElement?.closest(".material .ProseMirror"),
+        );
+        await page.keyboard.type("Find a ");
+        await page.keyboard.press("Meta+u");
+        await page.keyboard.type("kettle");
+        await page.keyboard.press("Meta+u");
+        await page.keyboard.press("Enter");
+        await page.keyboard.type("Borrow the chair");
+        await fileSays(
+          "the checklist in the file",
+          "Props\n\n- [ ] Find a <u>kettle</u>\n- [ ] Borrow the chair\n",
+        );
+
+        await recordAnnouncements(page);
+        await page.keyboard.press("Meta+Enter");
+        await fileSays(
+          "⌘⏎'s tick in the file",
+          "- [ ] Find a <u>kettle</u>\n- [x] Borrow the chair\n",
+        );
+        await announced(page, "Checked");
+        const box = page.getByRole("checkbox", { name: "Find a kettle", exact: true });
+        await box.click();
+        await fileSays(
+          "a click's tick in the file",
+          "- [x] Find a <u>kettle</u>\n- [x] Borrow the chair\n",
+        );
+        await box.click();
+        await fileSays(
+          "a second click's, which takes the tick away",
+          "- [ ] Find a <u>kettle</u>\n- [x] Borrow the chair\n",
+        );
+        await until(
+          page,
+          "the keyboard on the page after the clicks",
+          () => !!document.activeElement?.closest(".material .ProseMirror"),
+        );
+        // An iPad's menu hears ⌘⏎ before the page, as its Page Break: the
+        // document is given it as its own key, and ticks the item at the
+        // caret, with no page break in the script behind it
+        // (docs/engineering/cross-platform.md#PLAT-76). The browser sends the
+        // item as a menu bar sends it; the Mac's and the PC's page hear the
+        // chord first, as the press above did.
+        if (await page.evaluate(() => typeof window.__prosceniumMenu === "function")) {
+          await page.evaluate(() => window.__prosceniumMenu("page-break"));
+          await fileSays(
+            "the menu's Page Break, as the document's ⌘⏎",
+            "- [ ] Find a <u>kettle</u>\n- [ ] Borrow the chair\n",
+          );
+          await page.evaluate(() => window.__prosceniumMenu("page-break"));
+          await fileSays(
+            "the menu's Page Break again",
+            "- [ ] Find a <u>kettle</u>\n- [x] Borrow the chair\n",
+          );
+          await until(
+            page,
+            "the keyboard still in the document after the menu's Page Break",
+            () => !!document.activeElement?.closest(".material .ProseMirror"),
+          );
+        }
+        // The box's words are its name, and no second time beside it.
+        const heard = await page.evaluate(() =>
+          [...document.querySelectorAll('.material li[data-type="taskItem"] > label')].map(
+            (label) => label.innerText.trim(),
+          ),
+        );
+        if (heard.some(Boolean))
+          throw new Error(`a box's label shows words of its own: ${JSON.stringify(heard)}`);
+        await audit(page, "a document's checklist");
+
+        // Source: one toggle, by its key and by a click.
+        const toggle = page.locator(".material__source");
+        const pressed = () => toggle.getAttribute("aria-pressed");
+        if ((await toggle.count()) !== 1 || (await toggle.innerText()).trim() !== "Source")
+          throw new Error("the document's header has no one Source toggle");
+        if ((await pressed()) !== "false") throw new Error("Source is pressed over the page");
+        await page.keyboard.press("Meta+e");
+        await page.waitForSelector(".material__body", { timeout: 5000 });
+        if ((await pressed()) !== "true")
+          throw new Error("Source is not pressed while the Markdown shows");
+        const source = await page.locator(".material__body").inputValue();
+        if (!source.endsWith("- [ ] Find a <u>kettle</u>\n- [x] Borrow the chair\n"))
+          throw new Error(`the Markdown shown ends ${JSON.stringify(source.slice(-80))}`);
+        await toggle.click();
+        await page.waitForSelector(".material .ProseMirror", { timeout: 5000 });
+        if ((await pressed()) !== "false") throw new Error("Source stays pressed over the page");
+        await closeTab(page, name);
+      },
+    },
+    {
+      // Link, from the bar and ⌘K (docs/app/organizing/workspace-model.md#WORK-101):
+      // a sheet of the app's, never the web view's own prompt. Words chosen,
+      // it asks only the address, which may come without its https:// or its
+      // mailto:. On a link it opens holding the address, all of it chosen, to
+      // change it or Remove Link. With nothing chosen it asks the words to
+      // show too. An address that is neither a web page nor an email address
+      // is refused, and said why. However it closes, the caret is back on
+      // the page, and the file says the link as Markdown does.
+      name: "documents · Link… from the bar and ⌘K adds a link, changes it and takes it away",
+      feature: "markdown",
+      async run(page) {
+        const name = await newDocument(page);
+        const fileSays = (what, text) => documentSays(page, what, name, text);
+        const sheet = (title) =>
+          until(
+            page,
+            `the ${title} sheet`,
+            (t) => document.querySelector(".sheet .sheet__title")?.textContent === t,
+            title,
+          );
+        const closed = async (what) => {
+          await page.waitForSelector(".sheet", { state: "detached", timeout: 5000 });
+          await until(
+            page,
+            `${what}: the keyboard back on the page`,
+            () => !!document.activeElement?.closest(".material .ProseMirror"),
+          );
+        };
+        await page.keyboard.type("Read the review in the paper");
+        const word = said("Alt+Shift+ArrowLeft", "Control+Shift+ArrowLeft");
+        await page.keyboard.press(word);
+        await page.keyboard.press(word);
+        await until(page, "the last two words chosen, on the page and in the editor", chosen, "the paper");
+
+        await recordAnnouncements(page);
+        await page.keyboard.press("Meta+k");
+        await sheet("Add Link");
+        if (await page.locator(".sheet .playname__label", { hasText: "Words to show" }).count())
+          throw new Error("with words chosen, Add Link asks for words to show");
+        await audit(page, "add link");
+        await page.keyboard.type("example.com/review");
+        await page.keyboard.press("Enter");
+        await closed("Add Link");
+        await announced(page, "Link added");
+        await fileSays(
+          "the link in the file",
+          "Read the review in [the paper](https://example.com/review)\n",
+        );
+
+        // On the link: the bar's Link is pressed, and changes it.
+        const link = page.locator('.fmt .fmt__btn[aria-label="Link"]');
+        if ((await link.getAttribute("aria-pressed")) !== "true")
+          throw new Error("the bar's Link is not pressed on a link");
+        await link.click();
+        await sheet("Edit Link");
+        const field = page.locator(".sheet .playname__field").first();
+        const held = await field.evaluate((el) => ({
+          value: el.value,
+          chosen: el.value.slice(el.selectionStart, el.selectionEnd),
+        }));
+        if (held.value !== "https://example.com/review" || held.chosen !== held.value)
+          throw new Error(`Edit Link opened holding ${JSON.stringify(held)}`);
+        await page.keyboard.type("mara@example.com");
+        await page.keyboard.press("Enter");
+        await closed("Edit Link");
+        await fileSays(
+          "the changed link in the file",
+          "Read the review in [the paper](mailto:mara@example.com)\n",
+        );
+
+        await recordAnnouncements(page);
+        await page.keyboard.press("Meta+k");
+        await sheet("Edit Link");
+        await page.getByRole("button", { name: "Remove Link", exact: true }).click();
+        await closed("Remove Link");
+        await announced(page, "Link removed");
+        await fileSays("the words with no link", "Read the review in the paper\n");
+
+        // Nothing chosen: the words to show are asked too.
+        await page.keyboard.press(said("Meta+ArrowRight", "End"));
+        await page.keyboard.type(" and on ");
+        await page.keyboard.press("Meta+k");
+        await sheet("Add Link");
+        await page.keyboard.type("example.com");
+        await page.keyboard.press("Tab");
+        await until(
+          page,
+          "the keyboard in Words to show",
+          () => document.activeElement?.getAttribute("placeholder") === "The address",
+        );
+        await page.keyboard.type("the site");
+        await page.keyboard.press("Enter");
+        await closed("Add Link with its words");
+        await fileSays(
+          "the link with its words in the file",
+          "Read the review in the paper and on [the site](https://example.com)\n",
+        );
+
+        // Refused, and said why; Esc leaves the page as it was.
+        await page.keyboard.press("Meta+k");
+        await sheet("Add Link");
+        await page.keyboard.type("javascript:alert(1)");
+        await page.keyboard.press("Enter");
+        await until(
+          page,
+          "the address refused, and why",
+          () =>
+            document.querySelector(".sheet .playname__said.is-error")?.textContent ===
+            "A link goes to a web page or an email address.",
+        );
+        await page.keyboard.press("Escape");
+        await closed("Esc on a refused address");
+        await fileSays(
+          "the file as it was",
+          "Read the review in the paper and on [the site](https://example.com)\n",
+        );
+        await closeTab(page, name);
+      },
+    },
+    {
+      // A paste keeps its structure (docs/app/organizing/workspace-model.md#WORK-101).
+      // A word processor writes a list as paragraphs, each opening with its
+      // bullet or number and a run of spaces, its level in a style of its own:
+      // pasted, they are a list again, nested and counted as they were, and
+      // so with the style taken away and only the margins left, as a Mac's
+      // web view hands it over. A web page's checklist comes in ticked as it
+      // was. A line's alignment and an empty paragraph, which a document's
+      // file cannot hold, are left out; the words are all kept.
+      name: "documents · a word processor's list and a web page's checklist keep their shape when pasted",
+      feature: "markdown",
+      async run(page) {
+        const name = await newDocument(page);
+        const fileSays = (what, text) => documentSays(page, what, name, text);
+        const paste = (html) =>
+          page.evaluate((html) => {
+            const target = document.activeElement?.closest(".material .ProseMirror");
+            const data = new DataTransfer();
+            data.setData("text/html", html);
+            data.setData("text/plain", "pasted");
+            target.dispatchEvent(
+              new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+            );
+          }, html);
+        const gap = (n) => "&nbsp;".repeat(n);
+        const item = (style, marker, words) =>
+          `<p class=MsoListParagraph style='${style}'><![if !supportLists]><span style='font-family:Symbol'>${marker}<span style='font:7.0pt "Times New Roman"'>${gap(6)} </span></span><![endif]>${words}<o:p></o:p></p>`;
+        await paste(
+          [
+            '<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><style>p.MsoListParagraph{margin-left:.5in}</style></head><body lang=EN-US><!--StartFragment-->',
+            "<h1>Props</h1>",
+            item("text-indent:-.25in;mso-list:l0 level1 lfo1", "·", "A kettle"),
+            item(
+              "margin-left:1.0in;text-indent:-.25in;mso-list:l0 level2 lfo1",
+              "o",
+              "Copper, <b>not</b> steel",
+            ),
+            item("text-indent:-.25in;mso-list:l0 level1 lfo1", "·", "Two chairs"),
+            "<p class=MsoNormal><o:p>&nbsp;</o:p></p>",
+            "<p class=MsoNormal align=center style='text-align:center'>Scene notes</p>",
+            item("text-indent:-.25in;mso-list:l1 level1 lfo2", "3.", "The stair"),
+            item("text-indent:-.25in;mso-list:l1 level1 lfo2", "4.", "The door"),
+            "<!--EndFragment--></body></html>",
+          ].join("\n"),
+        );
+        await fileSays(
+          "a word processor's lists in the file, as lists",
+          "# Props\n\n- A kettle\n  - Copper, **not** steel\n- Two chairs\n\nScene notes\n\n3. The stair\n4. The door\n",
+        );
+
+        // The same list with the word processor's own style taken away.
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Enter");
+        await paste(
+          [
+            `<p style="margin-left: 48px; text-indent: -24px;"><span style="font-family: Symbol;">·</span><span style="font-size: 7pt;">${gap(6)} </span>Rope</p>`,
+            `<p style="margin-left: 96px; text-indent: -24px;"><span style="font-family: 'Courier New';">o</span><span style="font-size: 7pt;">${gap(3)} </span>Ten feet</p>`,
+            `<p style="margin-left: 48px; text-indent: -24px;"><span style="font-family: Symbol;">·</span><span style="font-size: 7pt;">${gap(6)} </span>Lantern</p>`,
+          ].join(""),
+        );
+        await fileSays(
+          "the list with only its margins, as a list",
+          "4. The door\n\n- Rope\n  - Ten feet\n- Lantern\n",
+        );
+
+        // A web page's checklist, as a document's.
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Enter");
+        await page.keyboard.type("Before the night");
+        await page.keyboard.press("Enter");
+        await paste(
+          '<ul class="contains-task-list"><li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled> Book the hall</li><li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" checked disabled> Print the scripts</li></ul>',
+        );
+        await fileSays(
+          "a web page's checklist, ticked as it was",
+          "- Lantern\n\nBefore the night\n\n- [ ] Book the hall\n- [x] Print the scripts\n",
+        );
+        await closeTab(page, name);
+      },
+    },
+    {
       // A character is named first — the Cast finds a sheet by its name — and
       // then ⏎ in the name carries the cursor onto its page, under its first
       // heading rather than into it (docs/app/preferences-and-help/accessibility.md#A11Y-4).
@@ -19699,6 +27290,88 @@ export function smokeChecks({ audit, hold }) {
         await visible(page, ".vault-list", { minHeight: 40 });
         await page.locator(".playrow__title", { hasText: /^The Weight of Water$/ }).click();
         await page.waitForSelector(".paneroot", { timeout: 20000 });
+      },
+    },
+    {
+      // The menu bar's words, where a writer coming from a word processor
+      // looks (docs/engineering/cross-platform.md#PLAT-76): File › Open Plays
+      // Folder…, at ⌘O, Ctrl+O on a PC, and no item that says "vault"; Find…
+      // and Find and Replace… in Edit after Select All, in a Find submenu on a
+      // Mac and in Edit itself on a PC, with their chords there, and still in
+      // Play; and Help starting with the Proscenium Guide, which opens
+      // docs.proscenium.ink in the browser
+      // (docs/app/preferences-and-help/tutorials.md#TUT-D102). The menu bar is
+      // the real apps' alone (`__prosceniumMenuBar`, the one the app built):
+      // the browsers have none, and there the check chooses the Guide's item
+      // as the menu bar sends it and finds the page handed to the browser.
+      name: "the menu bar · Open Plays Folder…, Find in Edit, and the Proscenium Guide first in Help",
+      feature: "app",
+      async run(page) {
+        const bar = await page.evaluate(() =>
+          typeof window.__prosceniumMenuBar === "function" ? window.__prosceniumMenuBar() : null,
+        );
+        if (bar) {
+          /** An item's words, without a PC's chord after the tab or a mnemonic's &. */
+          const words = (item) => (item?.text ?? "").split("\t")[0].replace(/&(?!&)/g, "");
+          const chord = (item) => (item?.text ?? "").split("\t")[1] ?? null;
+          const menu = (title) => {
+            const found = bar.find((m) => m && words(m) === title);
+            if (!found?.items) throw new Error(`the menu bar has no ${title} menu: ${JSON.stringify(bar.map(words))}`);
+            return found.items;
+          };
+          const all = (items) => items.flatMap((i) => (i?.items ? [i, ...all(i.items)] : [i]));
+          const vault = all(bar).filter((i) => /vault/i.test(i?.text ?? ""));
+          if (vault.length)
+            throw new Error(`the menu bar says "vault": ${vault.map((i) => JSON.stringify(i.text)).join(", ")}`);
+
+          const open = menu("File").find((i) => i?.id === "open-vault");
+          if (words(open) !== "Open Plays Folder…")
+            throw new Error(`File's ⌘O item says ${JSON.stringify(open?.text)}, not Open Plays Folder…`);
+          if (onPC() && chord(open) !== "Ctrl+O")
+            throw new Error(`a PC's Open Plays Folder… shows ${JSON.stringify(chord(open))}, not Ctrl+O`);
+
+          const edit = menu("Edit");
+          const selectAll = edit.findIndex((i) => i?.predefined && /select all/i.test(words(i)));
+          if (selectAll < 0) throw new Error(`Edit has no Select All: ${JSON.stringify(edit)}`);
+          // The items of the app's own after it: a separator is a predefined item.
+          const after = edit.slice(selectAll + 1).filter((i) => i && !i.predefined);
+          const find = onPC() ? after : after.find((i) => words(i) === "Find" && i.items)?.items;
+          const ids = (find ?? []).filter(Boolean).map((i) => [i.id, words(i)]);
+          if (
+            JSON.stringify(ids) !==
+            JSON.stringify([
+              ["find", "Find…"],
+              ["find-replace", "Find and Replace…"],
+            ])
+          )
+            throw new Error(
+              `Edit after Select All holds ${JSON.stringify(after)}, not ${said("a Find submenu of Find… and Find and Replace…", "Find… and Find and Replace…")}`,
+            );
+          if (onPC() && (chord(after[0]) !== "Ctrl+F" || chord(after[1]) !== "Ctrl+H"))
+            throw new Error(`a PC's Edit shows Find at ${chord(after[0])} and ${chord(after[1])}`);
+          const play = menu("Play").map((i) => i?.id);
+          if (!play.includes("find") || !play.includes("find-replace"))
+            throw new Error(`Play no longer holds Find: ${JSON.stringify(play)}`);
+
+          const help = menu("Help").filter(Boolean);
+          if (help[0]?.id !== "guide" || words(help[0]) !== "Proscenium Guide")
+            throw new Error(`Help starts with ${JSON.stringify(help[0])}, not the Proscenium Guide`);
+        }
+
+        // Help › Proscenium Guide hands the Guide's address to the browser.
+        const before = (await page.evaluate(() => window.__prosceniumPagesOpened())).length;
+        await page.evaluate(() => window.__prosceniumMenu("guide"));
+        const opened = await until(
+          page,
+          "Help › Proscenium Guide to open the Guide",
+          async (n) => {
+            const pages = await window.__prosceniumPagesOpened();
+            return pages.length > n ? pages.slice(n) : null;
+          },
+          before,
+        );
+        if (JSON.stringify(opened) !== JSON.stringify(["guide"]))
+          throw new Error(`Help › Proscenium Guide opened ${JSON.stringify(opened)}, not the Guide`);
       },
     },
     {
@@ -19869,7 +27542,7 @@ export function smokeChecks({ audit, hold }) {
       name: "feedback · keyboard draft and character limit",
       feature: "feedback",
       async run(page) {
-        await page.getByRole("button", { name: "Feedback", exact: true }).click();
+        await pressOnTheBar(page, "Feedback");
         await page.waitForSelector("#feedback-message:not(:disabled)");
         await until(
           page,
@@ -19881,7 +27554,7 @@ export function smokeChecks({ audit, hold }) {
         await page.keyboard.type("And this paragraph");
         await page.keyboard.press("Escape");
         await page.waitForSelector("#feedback-message", { state: "detached" });
-        await page.getByRole("button", { name: "Feedback", exact: true }).click();
+        await pressOnTheBar(page, "Feedback");
         await page.waitForSelector("#feedback-message:not(:disabled)");
         const draft = await page.locator("#feedback-message").inputValue();
         if (draft !== "Keep these words\nAnd this paragraph")
@@ -19914,7 +27587,7 @@ export function smokeChecks({ audit, hold }) {
       async run(page) {
         for (const entry of ["toolbar", "Help", "About"]) {
           if (entry === "toolbar")
-            await page.getByRole("button", { name: "Feedback", exact: true }).click();
+            await pressOnTheBar(page, "Feedback");
           if (entry === "Help")
             await page.evaluate(() => window.__prosceniumMenu("report-problem"));
           if (entry === "About") {
@@ -19968,7 +27641,7 @@ export function smokeChecks({ audit, hold }) {
       feature: "feedback",
       async run(page) {
         await page.evaluate(() => window.__prosceniumFeedbackOffline(true));
-        await page.getByRole("button", { name: "Feedback", exact: true }).click();
+        await pressOnTheBar(page, "Feedback");
         await page.waitForSelector("#feedback-message:not(:disabled)");
         await page.keyboard.type("First paragraph");
         await page.keyboard.press("Enter");
@@ -19985,7 +27658,7 @@ export function smokeChecks({ audit, hold }) {
         if (!details.includes("Proscenium")) throw new Error("details unavailable");
         await page.keyboard.press("Escape");
         await page.waitForSelector("#feedback-message", { state: "detached" });
-        await page.getByRole("button", { name: "Feedback", exact: true }).click();
+        await pressOnTheBar(page, "Feedback");
         await page.waitForSelector("#feedback-message:not(:disabled)");
         const words = await page.locator("#feedback-message").inputValue();
         if (
@@ -20066,7 +27739,7 @@ export function smokeChecks({ audit, hold }) {
       feature: "feedback",
       async run(page) {
         await page.evaluate(() => window.__prosceniumDetailsUnavailable(true));
-        await page.getByRole("button", { name: "Feedback", exact: true }).click();
+        await pressOnTheBar(page, "Feedback");
         await page.waitForSelector("#feedback-message:not(:disabled)");
         await page.keyboard.type("A question without diagnostics");
         if (!(await page.getByRole("checkbox", { name: "Include technical details" }).isDisabled()))
@@ -20205,14 +27878,14 @@ export function smokeChecks({ audit, hold }) {
               : (a?.getAttribute("aria-label") ?? a?.tagName);
           });
         const shipped = [
-          "idea",
-          "outlining",
-          "drafting",
-          "revising",
-          "workshop",
-          "submitted",
-          "produced",
-          "shelved",
+          "Idea",
+          "Outlining",
+          "Drafting",
+          "Revising",
+          "Workshop",
+          "Submitted",
+          "Produced",
+          "Shelved",
         ];
 
         await general();
@@ -20247,16 +27920,16 @@ export function smokeChecks({ audit, hold }) {
         );
         if ((await focusedPart()) !== "in rehearsal:name")
           throw new Error(`after ⌃⌘↑, focus is on ${await focusedPart()}`);
-        await page.getByRole("button", { name: "Move “idea” down" }).click();
+        await page.getByRole("button", { name: "Move “Idea” down" }).click();
         await until(
           page,
-          "idea to move down",
-          () => document.querySelectorAll(".statuslist__row")[1]?.dataset.status === "idea",
+          "Idea to move down",
+          () => document.querySelectorAll(".statuslist__row")[1]?.dataset.status === "Idea",
         );
 
-        // Rename drafting, which The Weight of Water has.
+        // Rename Drafting, which The Weight of Water has (as "drafting").
         await page
-          .locator(`input[aria-label="${await nameField("drafting")}"]`)
+          .locator(`input[aria-label="${await nameField("Drafting")}"]`)
           .fill("first draft");
         await page.keyboard.press("Enter");
         await until(page, "the rename", () =>
@@ -20265,15 +27938,15 @@ export function smokeChecks({ audit, hold }) {
           ),
         );
         const edited = [
-          "outlining",
-          "idea",
+          "Outlining",
+          "Idea",
           "first draft",
-          "revising",
-          "workshop",
-          "submitted",
-          "produced",
+          "Revising",
+          "Workshop",
+          "Submitted",
+          "Produced",
           "in rehearsal",
-          "shelved",
+          "Shelved",
         ];
         if ((await rows()).join("|") !== edited.join("|"))
           throw new Error(`the edited list reads ${(await rows()).join(", ")}`);
@@ -20291,7 +27964,8 @@ export function smokeChecks({ audit, hold }) {
           throw new Error("with Progress off, a row still has its cell");
         await audit(page, "plays screen without Progress");
 
-        // The play keeps its word; the popup offers the list, in order, and that word.
+        // The play keeps its word; the popup offers the list, in order, that
+        // word, and the way to the list.
         await page.getByRole("button", { name: /^Status for The Weight of Water(?! \d)/ }).click();
         await page.waitForSelector(".menu", { timeout: 5000 });
         const offered = (await page.locator(".menu .menu__item").allInnerTexts()).map((t) =>
@@ -20299,7 +27973,7 @@ export function smokeChecks({ audit, hold }) {
         );
         await page.keyboard.press("Escape");
         await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
-        const expected = ["No Status", ...edited, "drafting"];
+        const expected = ["No Status", ...edited, "drafting", "Edit Statuses…"];
         if (offered.join("|") !== expected.join("|"))
           throw new Error(`the status popup offers ${offered.join(", ")}`);
 
@@ -20319,9 +27993,9 @@ export function smokeChecks({ audit, hold }) {
         }
         await page
           .locator(`input[aria-label="${await nameField("first draft")}"]`)
-          .fill("drafting");
+          .fill("Drafting");
         await page.keyboard.press("Enter");
-        await page.getByRole("button", { name: "Move “idea” up" }).click();
+        await page.getByRole("button", { name: "Move “Idea” up" }).click();
         await page.getByRole("switch", { name: "Show Progress column" }).click();
         await until(
           page,
@@ -20406,6 +28080,156 @@ export function smokeChecks({ audit, hold }) {
               `back from ${label}, the script was at ${back}px, not the ${place}px it was left at`,
             );
         }
+      },
+    },
+    {
+      // A writer who tagged pages could see the tags only on each page, and
+      // the one way to gather a tag's pages was "#" typed in Filter, which
+      // nothing pointed to. The play's tags are buttons under Filter now, and
+      // a tag in a page's header chooses one
+      // (docs/app/organizing/workspace-model.md#WORK-100).
+      name: "binder · a play's tags show only their pages, from the binder and from a page",
+      feature: "workspace",
+      async run(page) {
+        const bar = page.getByRole("toolbar", { name: "Tags" });
+        const tag = (name) => bar.getByRole("button", { name, exact: true });
+        // The files and folders shown: a script's acts and scenes come and
+        // go with whether it is the page open, which is not the tags' doing.
+        const files = ".binder .binder__row:not(.binder__row--act):not(.binder__row--scene)";
+        const rows = () =>
+          page.evaluate(
+            (sel) =>
+              [...document.querySelectorAll(sel)]
+                .map((r) => r.querySelector(".binder__label")?.textContent ?? "")
+                .sort(),
+            files,
+          );
+        const pressed = () =>
+          page.evaluate(() =>
+            [...document.querySelectorAll(".binder__tags button[aria-pressed=true]")].map(
+              (b) => b.textContent,
+            ),
+          );
+        const shows = async (what, want) => {
+          const w = [...want].sort().join("|");
+          try {
+            await until(
+              page,
+              `the binder to show ${what}`,
+              ([sel, w]) =>
+                [...document.querySelectorAll(sel)]
+                  .map((r) => r.querySelector(".binder__label")?.textContent ?? "")
+                  .sort()
+                  .join("|") === w,
+              [files, w],
+            );
+          } catch (e) {
+            throw new Error(`${e.message}: it shows ${(await rows()).join(" · ")}`, { cause: e });
+          }
+        };
+        await bar.waitFor({ timeout: 10000 });
+        const names = await page.evaluate(() =>
+          [...document.querySelectorAll(".binder__tags button")].map((b) => b.textContent),
+        );
+        const want = ["act-1", "act-2", "history", "image-system", "outline", "protagonist", "water"];
+        if (names.join("|") !== want.join("|"))
+          throw new Error(`the play's tags read ${JSON.stringify(names)}`);
+        if ((await page.locator(".binder__filterinput").getAttribute("placeholder")) !== "Filter")
+          throw new Error("the Filter field no longer says Filter");
+        const every = await rows();
+
+        // Pressed: only the pages that carry it, and the folder they are in.
+        await recordAnnouncements(page);
+        await tag("act-1").click();
+        await shows("act-1's pages", ["Characters", "Jonah", "Mara"]);
+        await announced(page, "Showing the 2 pages tagged “act-1”.");
+        if ((await pressed()).join() !== "act-1")
+          throw new Error(`pressed: ${JSON.stringify(await pressed())}`);
+        await audit(page, "binder tags");
+
+        // One stop for Tab, and the arrows between the tags.
+        const stops = await page.evaluate(
+          () => document.querySelectorAll('.binder__tags button[tabindex="0"]').length,
+        );
+        if (stops !== 1) throw new Error(`the tags are ${stops} stops for Tab, not one`);
+        await tag("act-1").focus();
+        await page.keyboard.press("ArrowRight");
+        if ((await page.evaluate(() => document.activeElement?.textContent)) !== "act-2")
+          throw new Error("→ did not reach the next tag");
+        await recordAnnouncements(page);
+        await page.keyboard.press("Enter");
+        await announced(page, "Showing the 2 pages tagged “act-2”.");
+        if ((await pressed()).join() !== "act-2")
+          throw new Error(`one tag at a time, but pressed: ${JSON.stringify(await pressed())}`);
+        await page.keyboard.press("End");
+        if ((await page.evaluate(() => document.activeElement?.textContent)) !== "water")
+          throw new Error("End did not reach the last tag");
+        await recordAnnouncements(page);
+        await page.keyboard.press("Space");
+        await shows("water's page", ["Research", "1953 North Sea Flood"]);
+        await announced(page, "Showing the page tagged “water”.");
+        await recordAnnouncements(page);
+        await page.keyboard.press("Escape");
+        await shows("every page again after Esc", every);
+        await announced(page, "Showing every page.");
+        if ((await pressed()).length) throw new Error("Esc left a tag pressed");
+
+        // A tag in a page's header chooses it, and opens a closed binder on it.
+        await page.locator(".binder__label", { hasText: /^Mara$/ }).first().click();
+        const inHeader = (name) =>
+          page.locator(".material__tag--link", { hasText: new RegExp(`^${name}$`) });
+        await inHeader("protagonist").waitFor({ timeout: 10000 });
+        await recordAnnouncements(page);
+        await inHeader("protagonist").click();
+        await shows("protagonist's page", ["Characters", "Mara"]);
+        await announced(page, "Showing the page tagged “protagonist”.");
+        await page.getByRole("button", { name: "Hide the binder" }).click();
+        await page.waitForSelector(".binder", { state: "detached", timeout: 10000 });
+        await inHeader("act-1").click();
+        await page.waitForSelector(".binder", { timeout: 10000 });
+        await shows("act-1's pages from a closed binder", ["Characters", "Jonah", "Mara"]);
+        if ((await pressed()).join() !== "act-1")
+          throw new Error(`the header's act-1 pressed ${JSON.stringify(await pressed())}`);
+
+        // Pressed again, every page.
+        await recordAnnouncements(page);
+        await tag("act-1").click();
+        await shows("every page again", every);
+        await announced(page, "Showing every page.");
+        await page.locator(".binder__label", { hasText: "The Weight of Water" }).first().click();
+        await page.waitForSelector(".play-page", { timeout: 10000 });
+      },
+    },
+    {
+      // With no tags, no row of them, and no room kept for one; and a tag
+      // chosen in one play is not chosen in the next
+      // (docs/app/organizing/workspace-model.md#WORK-100).
+      name: "binder · a play whose pages carry no tag shows no tags",
+      feature: "workspace",
+      async run(page) {
+        await page.getByRole("toolbar", { name: "Tags" }).getByRole("button", { name: "outline", exact: true }).click();
+        await until(
+          page,
+          "outline chosen",
+          () => !!document.querySelector(".binder__tags button[aria-pressed=true]"),
+        );
+        await page.keyboard.press("Meta+Shift+KeyO");
+        await page.waitForSelector(".vault-list", { timeout: 15000 });
+        await page.locator(".playrow__title", { hasText: "The Lighthouse" }).click();
+        await page.waitForSelector(".binder", { timeout: 20000 });
+        // Its one page open, so its tags are known, not still being read.
+        await page.locator(".binder__label", { hasText: /^Ideas$/ }).first().click();
+        await page.waitForSelector(".material", { timeout: 10000 });
+        await until(page, "a binder with no tags", () => !document.querySelector(".binder__tags"));
+        await page.keyboard.press("Meta+Shift+KeyO");
+        await page.waitForSelector(".vault-list", { timeout: 15000 });
+        await page.locator(".playrow__title", { hasText: /^The Weight of Water$/ }).click();
+        await page.waitForSelector(".binder__tags", { timeout: 20000 });
+        await page.waitForSelector(".play-page", { timeout: 20000 });
+        if (await page.locator(".binder__tags button[aria-pressed=true]").count())
+          throw new Error("the tag chosen before another play was still chosen on coming back");
+        if (!(await page.locator(".binder__label", { hasText: /^The Weight of Water$/ }).count()))
+          throw new Error("coming back, the binder did not show every page");
       },
     },
     {
@@ -20934,6 +28758,12 @@ export function smokeChecks({ audit, hold }) {
 
         await page.evaluate((rel) => window.__prosceniumGate("read", rel), second);
         await row("Second Draft").click();
+        // Past half a second the open says so (docs/app/keeping-work/storage-and-file-format.md#STOR-210),
+        // beside the script open, which stays the writer's: every engine types
+        // only once the card is there, as a slower one always did.
+        await until(page, "the open's card beside the script open", () =>
+          document.querySelector(".cloud-wait")?.classList.contains("cloud-wait--aside"),
+        );
         await page.locator(".ProseMirror").first().focus();
         await page.keyboard.press("Meta+ArrowDown");
         await page.keyboard.type(" Ebb and flow.");
@@ -21105,7 +28935,7 @@ export function smokeChecks({ audit, hold }) {
           .locator(".binder .binder__label", { hasText: "The Weight of Water" })
           .first()
           .click();
-        await openFromDocumentMenu(page, /Versions/);
+        await openFromDocumentMenu(page, /Version History/);
         await page.waitForSelector(".changes .changerow--sitting", { timeout: 5000 });
         await page.locator(".changes .changerow--sitting").first().click();
         // A version of its own, not the whole sitting: Restore This Version.
@@ -21166,7 +28996,7 @@ export function smokeChecks({ audit, hold }) {
       // Leaving the play keeps what an open sheet holds (docs/app/keeping-work/storage-and-file-format.md#STOR-104). Words
       // typed a moment before ⌘⇧O used to miss the file, and words behind the
       // sheet's "changed somewhere else" choice were dropped outright; now the
-      // first land and the second are kept in Versions.
+      // first land and the second are kept in Version History.
       name: "sheets · leaving the play keeps a sheet's last words",
       feature: "markdown",
       async run(page) {
@@ -21913,9 +29743,9 @@ export function smokeChecks({ audit, hold }) {
             doc,
           );
           await off(what, ".material__page .ProseMirror");
-          await page.locator(".material__mode", { hasText: "Source" }).first().click();
+          await page.locator(".material__source").click();
           await off(`${what}, as its Markdown`, ".material__body");
-          await page.locator(".material__mode", { hasText: "Page" }).first().click();
+          await page.locator(".material__source").click();
           await page.waitForSelector(".material__page .ProseMirror", { timeout: 10000 });
         }
 
@@ -22636,6 +30466,183 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // A conversation by touch (docs/app/writing/comments.md#COMM-81): its
+      // Reply… shown at once, with no hover to bring it out, and every control
+      // in it a finger's 44 points with nothing over it, at rest and with its
+      // reply field open. They were 24 points, the pointer's size, on an iPad
+      // too. A comment is made by a tap on Comment, its words and a reply's put
+      // in as the screen's keyboard would type them, and each saved by a tap:
+      // no key is pressed. In the margin where the window has room for it, in
+      // the feed where not; the script is put back as it was.
+      name: "iPad · a conversation's Reply by touch, shown at once and a finger's size",
+      feature: "comments",
+      async run(page) {
+        const script = ".paneroot .play-page .ProseMirror";
+        await page.waitForSelector(script, { timeout: 20000 });
+        await inWindow(page, IPAD_LANDSCAPE);
+        const found = [];
+        const ASKED = "is it answered?";
+        const before = await page.evaluate(
+          (s) => document.querySelector(s)?.editor?.state.doc.textContent ?? "",
+          script,
+        );
+        // The words the comment is about, and the caret after them.
+        await page.evaluate((s) => {
+          const editor = document.querySelector(s).editor;
+          editor.commands.insertContentAt(editor.state.doc.content.size - 1, " Within reach");
+          editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+        }, script);
+        // Comment, from the element bar, or from its More where it has folded.
+        const comment = page.locator(
+          ".paneroot .elementbar button.elementbar__fold--comments:not(.elementbar__comments)",
+        );
+        if (await comment.first().isVisible()) await tapOn(comment.first(), found);
+        else {
+          await tapOn(page.locator(".paneroot .elementbar__more").first(), found);
+          await page.waitForSelector(".menu", { timeout: 5000 });
+          await tapOn(page.locator(".menu .menu__item", { hasText: /^Comment/ }).first(), found);
+        }
+        const field = page.locator('textarea[aria-label="New comment"]');
+        await field.waitFor({ state: "visible", timeout: 10000 });
+        await field.fill(ASKED);
+        await tapOn(
+          page.locator(".cthread__edit .cthread__editrow button.is-default", { hasText: "Save" }),
+          found,
+        );
+        // The conversation, on whichever surface shows it.
+        const id = await until(
+          page,
+          "the comment saved, in its card or its row",
+          (asked) => {
+            const shown = [...document.querySelectorAll("[data-comment-id]")].find(
+              (el) =>
+                el.getClientRects().length &&
+                el.querySelector(".cthread__body")?.textContent === asked &&
+                el.querySelector('button[aria-label="Reply to comment"]'),
+            );
+            return shown?.getAttribute("data-comment-id") ?? null;
+          },
+          ASKED,
+        );
+        const where = await page.evaluate(
+          (id) =>
+            document.querySelector(`.comments-margin [data-comment-id="${id}"]`)
+              ? ".comments-margin"
+              : ".commentsfeed",
+          id,
+        );
+        const conversation = `${where} [data-comment-id="${id}"]`;
+        const reply = page.locator(`${conversation} button[aria-label="Reply to comment"]`);
+        await reply.scrollIntoViewIfNeeded();
+        await drawn(page);
+        found.push(...(await ipadSees(page, `a conversation in ${where}`, [], conversation)));
+
+        // A tap on Reply… opens its field; the open conversation is held as
+        // well, and the reply is put in and saved by a tap.
+        await tapOn(reply, found);
+        const answer = page.locator(`${conversation} textarea[aria-label="Reply"]`);
+        await answer.waitFor({ state: "visible", timeout: 10000 });
+        await drawn(page);
+        found.push(
+          ...(await ipadSees(page, `a conversation's reply field in ${where}`, [], conversation)),
+        );
+        await answer.fill("it is now");
+        await tapOn(
+          page.locator(`${conversation} .cthread__editrow button.is-default`, { hasText: "Reply" }),
+          found,
+        );
+        await until(
+          page,
+          "the reply under the comment, and Reply… at the foot again",
+          (sel) => {
+            const el = document.querySelector(sel);
+            const words = [...(el?.querySelectorAll(".cthread__body") ?? [])].map(
+              (b) => b.textContent,
+            );
+            return (
+              words.length === 2 &&
+              words[1] === "it is now" &&
+              !!el.querySelector('button[aria-label="Reply to comment"]')
+            );
+          },
+          conversation,
+        );
+        found.push(...(await ipadSees(page, `a conversation answered in ${where}`, [], conversation)));
+
+        // The margin's card, whose controls scale with the page's zoom: room
+        // for it made by taps, the side panels shut and the page at 100%, then
+        // its Reply… opened and its Cancel pressed by a tap, and all put back.
+        const rails = [];
+        for (const label of ["Hide the inspector", "Hide the binder"]) {
+          const button = page.locator(`.toolbar .iconbtn[aria-label="${label}"]`);
+          if (await button.count()) {
+            await tapOn(button.first(), found);
+            rails.push(label.replace("Hide", "Show"));
+          }
+        }
+        const zoom = () => page.locator(".zoomctl__label").first().innerText();
+        const chooseZoom = async (item) => {
+          await tapOn(page.locator(".zoomctl__label").first(), found);
+          await page.waitForSelector(".menu", { timeout: 5000 });
+          await tapOn(page.locator(".menu .menu__item", { hasText: item }).first(), found);
+          await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
+        };
+        const zoomWas = await zoom();
+        try {
+          if (!/^100%/.test(zoomWas)) await chooseZoom(/^100%$/);
+          const card = `.comments-margin [data-comment-id="${id}"]`;
+          const cardReply = page.locator(`${card} button[aria-label="Reply to comment"]`);
+          await until(
+            page,
+            "the margin to have room for the card, with the side panels shut and the page at 100%",
+            (sel) => !!document.querySelector(sel)?.getClientRects().length,
+            card,
+          );
+          await cardReply.scrollIntoViewIfNeeded();
+          await drawn(page);
+          found.push(...(await ipadSees(page, "a conversation's card", [], card)));
+          await tapOn(cardReply, found);
+          await page
+            .locator(`${card} textarea[aria-label="Reply"]`)
+            .waitFor({ state: "visible", timeout: 10000 });
+          await drawn(page);
+          found.push(...(await ipadSees(page, "a conversation's card, its reply field open", [], card)));
+          await tapOn(
+            page.locator(`${card} .cthread__editrow button`, { hasText: /^Cancel$/ }),
+            found,
+          );
+          await cardReply.waitFor({ state: "visible", timeout: 10000 });
+        } finally {
+          if ((await zoom()) !== zoomWas) {
+            const back = /^Fit page/i.test(zoomWas)
+              ? "Fit Page"
+              : /^Fit width/i.test(zoomWas)
+                ? "Fit Width"
+                : new RegExp(`^${zoomWas.replace("%", "")}%$`);
+            await chooseZoom(back);
+          }
+          for (const label of rails)
+            await tapOn(page.locator(`.toolbar .iconbtn[aria-label="${label}"]`).first(), found);
+        }
+
+        // The script as it was: the editor's own undo, no key pressed.
+        await page.evaluate(
+          ({ s, before }) => {
+            const editor = document.querySelector(s).editor;
+            for (let i = 0; i < 30 && editor.state.doc.textContent !== before; i++)
+              if (!editor.commands.undo()) break;
+          },
+          { s: script, before },
+        );
+        const after = await page.evaluate(
+          (s) => document.querySelector(s)?.editor?.state.doc.textContent ?? "",
+          script,
+        );
+        if (after !== before) throw new Error("undo did not restore the script");
+        ipadMeets(found);
+      },
+    },
+    {
       // A sheet clamps to the window, and is laid out inside for it (IOS-22):
       // in the narrowest of an iPad's windows and the shortest, each sheet a
       // writer opens from the play stays inside the window, every one of its
@@ -22701,7 +30708,10 @@ export function smokeChecks({ audit, hold }) {
         await page.locator(".seg__btn", { hasText: "Script" }).first().click();
         await page.waitForSelector(".play-page", { timeout: 10000 });
         await dismissToasts(page);
-        const logged = (await errorCodes()).length;
+        const logged = await errorCodes();
+        const reports = async () =>
+          (await page.evaluate(() => window.__prosceniumTelemetry())).errorReports ?? [];
+        const reportedBefore = (await reports()).length;
 
         // The file locked: Finder's Locked on a Mac, Read-only on a PC, as each
         // system's vault reports it (vault/mod.rs `refused`).
@@ -22777,12 +30787,18 @@ export function smokeChecks({ audit, hold }) {
           "the status line to stay on Not saved",
           () => document.querySelector(".savestatus")?.textContent === "Not saved",
         );
-        const locked = (await errorCodes()).slice(logged);
+        const locked = await errorsSince(page, logged);
         if (locked.join() !== "E-SAVE-LOCKED") {
           throw new Error(
             `one refusal, retried, logged ${JSON.stringify(locked)} (T4's error log keeps the code, once)`,
           );
         }
+        // Counted, and never reported: the computer refusing is no fault of the
+        // app's (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-108). The
+        // report would have come with the count, which came.
+        const reported = (await reports()).slice(reportedBefore);
+        if (reported.length)
+          throw new Error(`a refused save was reported as a fault: ${JSON.stringify(reported)}`);
 
         // Refused for another reason: that is news.
         await refuse(said("No space left on device (os error 28)", "No space left on device"));
@@ -22799,12 +30815,9 @@ export function smokeChecks({ audit, hold }) {
         }
         // The toast is the page's own; in the apps the code reaches the error
         // log through the app a moment after it.
-        const fullLogged = await eventually(
-          page,
-          async (from) =>
-            (await window.__prosceniumTelemetry()).errors.slice(from).includes("E-SAVE-DISK-FULL"),
-          logged,
-        );
+        const fullLogged = (
+          await errorsSince(page, logged, (since) => since.includes("E-SAVE-DISK-FULL"), 10000)
+        ).includes("E-SAVE-DISK-FULL");
         if (!fullLogged) throw new Error("a full disk logged no E-SAVE-DISK-FULL");
 
         // Room again, and back from Finder: the window's focus tries once more.
@@ -22844,7 +30857,7 @@ export function smokeChecks({ audit, hold }) {
         const errorCodes = async () =>
           (await page.evaluate(() => window.__prosceniumTelemetry())).errors;
         await dismissToasts(page);
-        const logged = (await errorCodes()).length;
+        const logged = await errorCodes();
         await page.evaluate(
           (rel) => window.__prosceniumGate("read", rel, { fail: "the bytes went somewhere" }),
           second,
@@ -22854,12 +30867,171 @@ export function smokeChecks({ audit, hold }) {
           /the bytes went somewhere/.test(document.querySelector(".toast")?.textContent ?? ""),
         );
         await page.evaluate(() => window.__prosceniumOpenGates());
-        const codes = (await errorCodes()).slice(logged);
+        const codes = await errorsSince(page, logged);
         if (codes.join() !== "E-SCRIPT-OPEN")
           throw new Error(
             `a script that could not be read was logged as ${codes.join() || "nothing"}`,
           );
         // The open failed, so the script that was open still is.
+        await dismissToasts(page);
+      },
+    },
+    {
+      // A sheet whose read is refused is logged by where it arose, as a
+      // script's is. The sheet and the outline showed a refused read in the
+      // system's words and nothing more, so it reached the reports as
+      // E-WORKSPACE, the code for a place nobody foresaw: a Mac's sheet that
+      // iCloud held online-only was counted there and could not be told from
+      // any other fault. Pressed as a writer opens a sheet from the binder.
+      name: "saving · a sheet that cannot be read is logged as one",
+      feature: "storage",
+      async run(page) {
+        const sheet = "Characters/Jonah.md";
+        const errorCodes = async () =>
+          (await page.evaluate(() => window.__prosceniumTelemetry())).errors;
+        await dismissToasts(page);
+        const logged = await errorCodes();
+        await page.evaluate(
+          (rel) =>
+            window.__prosceniumGate("read", rel, {
+              fail: "This file is in iCloud and has not finished downloading yet.",
+            }),
+          sheet,
+        );
+        try {
+          await page.locator(".binder .binder__label", { hasText: "Jonah" }).first().click();
+          await until(page, "the refusal", () =>
+            /has not finished downloading/.test(document.querySelector(".toast")?.textContent ?? ""),
+          );
+        } finally {
+          await page.evaluate(() => window.__prosceniumOpenGates());
+        }
+        const codes = await errorsSince(page, logged);
+        if (codes.join() !== "E-VAULT-READ")
+          throw new Error(`a sheet that could not be read was logged as ${codes.join() || "nothing"}`);
+        await dismissToasts(page);
+      },
+    },
+    {
+      // Every error the app shows is reported, as a crash is
+      // (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D8): by its code,
+      // the stack where it arose as numbers in the bundle, its kind and the
+      // state the app was in. The words the writer was shown name the play
+      // and stay on the page. In the real app the report also names the
+      // command whose refusal it was, and the native stack names the app's
+      // own functions with their lines, as a panic's record does, from the
+      // name table the build carries (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-109,
+      // docs/engineering/frame-names.md). The browser's stand-in has no
+      // commands and no native side.
+      name: "errors · a shown error is reported from where it arose, with nothing of the play",
+      feature: "diagnostics",
+      async run(page) {
+        const second = "Second Draft.fountain";
+        const reports = async () =>
+          (await page.evaluate(() => window.__prosceniumTelemetry())).errorReports ?? [];
+        await dismissToasts(page);
+        const before = (await reports()).length;
+        await page.evaluate(
+          (rel) =>
+            window.__prosceniumGate("read", rel, {
+              fail: "“The Weight of Water/Second Draft.fountain” is in use by another process",
+              native: true,
+            }),
+          second,
+        );
+        await page.locator(".binder .binder__label", { hasText: "Second Draft" }).first().click();
+        await until(page, "the refusal", () =>
+          /is in use by another process/.test(document.querySelector(".toast")?.textContent ?? ""),
+        );
+        await page.evaluate(() => window.__prosceniumOpenGates());
+        await eventually(
+          page,
+          async (n) => ((await window.__prosceniumTelemetry()).errorReports ?? []).length > n,
+          before,
+        );
+        const fresh = (await reports()).slice(before);
+        // The browser's stand-in keeps what the page sent; the real app keeps
+        // the record it would send, its page cause apart.
+        const said = fresh.map((r) => ({
+          code: r.code,
+          how: r.how,
+          kind: r.kind ?? r.page?.kind,
+          frames: r.frames ?? r.page?.frames ?? [],
+          command: r.command ?? null,
+          surface: r.surface,
+          play: r.play,
+        }));
+        const shown = said.find((r) => r.code === "E-SCRIPT-OPEN");
+        if (!shown) throw new Error(`no report of the error shown: ${JSON.stringify(said)}`);
+        if (shown.how !== "shown") throw new Error(`the error was reported as ${shown.how}`);
+        if (!["CommandRefused", "Raised", "Error"].includes(shown.kind))
+          throw new Error(`the error was reported as a ${shown.kind}`);
+        if (
+          !shown.frames.length ||
+          !shown.frames.every((f) => Number.isInteger(f.lineno) && Number.isInteger(f.colno))
+        )
+          throw new Error(`the report has no stack of numbers: ${JSON.stringify(shown.frames)}`);
+        // Each frame says which bundle file it ran in, by the number the
+        // file's name gives (src/diagnostics/page-error.ts `chunkNumber`,
+        // FNV-1a): a file of the bundle the page loaded, the entry or one it
+        // names. In the browser the gate's frames run in the stand-in vault's
+        // file, which the entry loads when it is asked for.
+        const files = await page.evaluate(async () => {
+          const src =
+            document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute("src") ??
+            "";
+          const text = src ? await (await fetch(src)).text() : "";
+          const named = [...text.matchAll(/(?:assets\/|\.\/)([\w-]+\.js)/g)].map((m) => m[1]);
+          return [...new Set([src.split("/").pop(), ...named].filter(Boolean))];
+        });
+        const numberOf = (file) => {
+          let fnv = 0x811c9dc5;
+          for (const byte of new TextEncoder().encode(file))
+            fnv = Math.imul(fnv ^ byte, 0x01000193) >>> 0;
+          return (fnv % 65535) + 1;
+        };
+        const bundle = new Map(files.map((f) => [numberOf(f), f]));
+        if (files.length < 2 || !shown.frames.every((f) => bundle.has(f.chunk)))
+          throw new Error(
+            `the report's frames do not each name a file of the bundle (${files.join(", ")}): ${JSON.stringify(shown.frames)}`,
+          );
+        if (shown.surface !== "script" || shown.play !== "open")
+          throw new Error(`the report says the app was on ${shown.surface}, play ${shown.play}`);
+        const native = await page.evaluate(() => !!window.__TAURI_INTERNALS__);
+        if (native && shown.command !== "vault_read")
+          throw new Error(`the real app's report names ${shown.command}, not vault_read`);
+        if (native) {
+          // Named after the functions that ran, never the nearest name a
+          // build happens to carry, with the gate's own line. A frame is a
+          // function whose code ran, so the command's body, inlined into the
+          // closure that polls it by a Mac's build and a PC's alike, is that
+          // closure's frame at the line of the call, never a frame of its own.
+          const record = fresh.find((r) => r.code === "E-SCRIPT-OPEN");
+          const frames = record.native?.frames ?? [];
+          const own = "selftest_fixture::native_failure";
+          const frame = frames.find((f) => (f.function ?? "").includes(own));
+          if (!frame)
+            throw new Error(
+              `the native stack names no ${own}: ${JSON.stringify(frames.map((f) => f.function ?? ""))}`,
+            );
+          if (!Number.isInteger(frame.lineno))
+            throw new Error(`the native stack names ${own} with no line: ${JSON.stringify(frame)}`);
+          const crash = await page.evaluate(() => window.__prosceniumPanic());
+          const panicked = (crash?.frames ?? []).map((f) => f.function ?? "");
+          if (!panicked.some((f) => f.includes("telemetry::crash::a_check_panics")))
+            throw new Error(`the panic's record names no a_check_panics: ${JSON.stringify(crash)}`);
+        }
+        const carried = JSON.stringify(fresh);
+        for (const leak of [
+          "Weight of Water",
+          "Second Draft",
+          ".fountain",
+          "in use",
+          "another process",
+          "/dev",
+          "sample-vault",
+        ])
+          if (carried.includes(leak)) throw new Error(`an error report carries "${leak}": ${carried}`);
         await dismissToasts(page);
       },
     },
@@ -22946,7 +31118,7 @@ export function smokeChecks({ audit, hold }) {
     },
     {
       // A refused sheet keeps a recovery copy. Leaving the play pins the
-      // words in Versions and explains where they were kept.
+      // words in Version History and explains where they were kept.
       name: "saving · a refused sheet says where its words went",
       feature: "storage",
       async run(page) {
@@ -22997,7 +31169,7 @@ export function smokeChecks({ audit, hold }) {
         await page.keyboard.press("Meta+Shift+KeyO");
         await page.waitForSelector(".vault-list", { timeout: 15000 });
         await until(page, "where the words went", () =>
-          /What was typed in “Mara” is kept in Versions, because it couldn't be saved\./.test(
+          /What was typed in “Mara” is kept in Version History, because it couldn't be saved\./.test(
             document.querySelector(".toast")?.textContent ?? "",
           ),
         );
@@ -23409,7 +31581,7 @@ export function smokeChecks({ audit, hold }) {
           page,
           "the note the last quit left",
           () =>
-            /What was typed in “Mara” before Proscenium quit is kept in Versions, because it couldn't be saved\./.test(
+            /What was typed in “Mara” before Proscenium quit is kept in Version History, because it couldn't be saved\./.test(
               document.querySelector(".toast")?.textContent ?? "",
             ),
           undefined,
@@ -24186,6 +32358,13 @@ export function smokeChecks({ audit, hold }) {
               ".binder__row.is-selected",
               ".binder__row:not(.is-selected)",
             );
+            // The page map: a background is the theme's own under forced
+            // colours, so the scene on screen was the colour of every other.
+            await compare(
+              `page map's scene on screen (${colorScheme})`,
+              ".rts .rts__seg.is-here",
+              ".rts .rts__seg:not(.is-here)",
+            );
             await page.keyboard.press("Meta+Comma");
             await page.waitForSelector(".prefs", { timeout: 5000 });
             await page.evaluate(() => document.activeElement?.blur?.());
@@ -24803,6 +32982,38 @@ async function alerting(page) {
 }
 
 /**
+ * The error codes logged since `before`, an earlier read of the log: what
+ * follows the longest end of `before` the log still starts with. The real
+ * apps keep the newest entries alone (KEPT in src-tauri/src/telemetry/errors.rs),
+ * on disk across a pass's tries, so a full log drops its oldest as it takes
+ * one and its length stays put: counted by length, a check's second try read
+ * a code logged as nothing.
+ */
+export function loggedSince(before, now) {
+  for (let dropped = 0; dropped <= before.length; dropped++) {
+    const kept = before.length - dropped;
+    if (kept <= now.length && before.slice(dropped).every((code, i) => now[i] === code))
+      return now.slice(kept);
+  }
+  return now;
+}
+
+/**
+ * The codes logged since `before`, once `enough` holds of them (any at all,
+ * unless said): in the apps a code reaches the log through the app a moment
+ * after its toast. What there is at `timeout` is the answer.
+ */
+async function errorsSince(page, before, enough = (since) => since.length > 0, timeout = 5000) {
+  const deadline = Date.now() + timeout * TIME_SCALE;
+  for (;;) {
+    const now = (await page.evaluate(() => window.__prosceniumTelemetry())).errors;
+    const since = loggedSince(before, now);
+    if (enough(since) || Date.now() > deadline) return since;
+    await page.waitForTimeout(POLL_MS);
+  }
+}
+
+/**
  * `until` for a line whose own assertion comes next and says what went wrong:
  * the value once `fn` returns one, or null when `timeout` passes without it.
  */
@@ -24846,6 +33057,131 @@ async function drawn(page) {
  */
 function saveSettled() {
   return !/^(Editing…|Saving…)$/.test(document.querySelector(".savestatus")?.textContent ?? "");
+}
+
+/**
+ * A three-scene play for the running-time checks, with what a writer can
+ * count in it by hand: its spoken words, speeches, directions, pauses and
+ * changes of scene (docs/app/organizing/workspace-model.md#WORK-111).
+ */
+function runningTimeScript() {
+  const said = [
+    "Is this place open at this hour of the night?",
+    "The door was unlocked and the lights are on, so you tell me.",
+    "There is never an attendant here, only a sign that says there is one.",
+    "Then why are you here at one in the morning?",
+    "Because my daughter bought me a machine that sings.",
+    "Second machine from the end is the only one that works.",
+  ];
+  let speeches = 0;
+  let words = 0;
+  const scenes = [];
+  const out = [];
+  const speak = (line, parenthetical = "") => {
+    out.push(
+      `${speeches % 2 ? "DEV" : "NELL"}\n${parenthetical ? `${parenthetical}\n` : ""}${line}`,
+    );
+    speeches++;
+    const n = line.split(/\s+/).filter(Boolean).length;
+    words += n;
+    const now = scenes[scenes.length - 1];
+    now.speeches++;
+    now.words += n;
+  };
+  const scene = (heading, opening, first, from) => {
+    scenes.push({ speeches: 0, words: 0 });
+    out.push(heading, opening);
+    speak(first);
+    for (let i = 0; i < 19; i++) speak(said[(from + i) % said.length]);
+  };
+  scene("## SCENE 1", "A laundromat after midnight. One machine turns.", "Two blocks.", 0);
+  out.push("Pause.", "> BLACKOUT.");
+  scene("## SCENE 2", "The same. Later.", "Do you live near here?", 2);
+  speak("That is not an answer.", "(beat)");
+  scene("## SCENE 3", "Later still. A dryer turns.", "Sleeves in first, then thirds.", 4);
+  speak("Remember that, Dev.");
+  return {
+    text: `${out.join("\n\n")}\n`,
+    words,
+    speeches,
+    directions: 3,
+    changes: 2,
+    scene2: scenes[1],
+    short: "Two blocks.",
+    scene2First: "Do you live near here?",
+    scene3First: "Sleeves in first, then thirds.",
+    last: "Remember that, Dev.",
+  };
+}
+
+/**
+ * The open script made `body` from outside, under the title page it has, and
+ * settled: the way a writer's other editor would change it. `last` is a line
+ * that shows once the page has it, or null for a script with no speech.
+ */
+async function scriptWith(page, body, last) {
+  const path = "The Weight of Water.fountain";
+  await until(page, "the script to finish saving", saveSettled);
+  const original = await readOnDisk(page, path);
+  const titlePage = original.slice(0, original.indexOf("\n\n"));
+  await page.evaluate(({ rel, text }) => window.__prosceniumExternalChange(rel, text), {
+    rel: path,
+    text: `${titlePage}\n\n${body}`,
+  });
+  if (last)
+    await until(
+      page,
+      "the new script on the page",
+      (last) =>
+        [...document.querySelectorAll(".editor-surface [data-pl]")].some(
+          (l) => l.textContent === last,
+        ),
+      last,
+    );
+  else
+    await until(
+      page,
+      "a script with no speech on the page",
+      () => !document.querySelector('.editor-surface [data-pl="dialogue"]'),
+    );
+  await until(page, "the script to settle after the outside change", saveSettled);
+  await page.evaluate(installRunningTimeSays);
+}
+
+/**
+ * Puts `window.__smokeRunningTime()` in the page: what the running time says
+ * wherever it is said, its text with white space made one space. A function of
+ * the page's, so `until` can poll it.
+ */
+function installRunningTimeSays() {
+  window.__smokeRunningTime = () => {
+    const text = (el) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const shown = (el) => (el ? text(el.querySelector("[aria-hidden]")) : null);
+    const heard = (el) => (el ? text(el.querySelector(".sr-only")) : null);
+    const row = document.querySelector(".insp .rtime .rtime__figure");
+    const sheet = document.querySelector(".rtime__sheet");
+    const figure = sheet?.querySelector(".rtime__figure");
+    const status = document.querySelector(".statusbar__runtime");
+    return {
+      figures: document.querySelectorAll(".insp .rtime__figure").length,
+      scene: shown(row),
+      sceneHeard: heard(row),
+      labels: [...document.querySelectorAll(".insp .seclabel")].map(text),
+      status: status ? text(status) : null,
+      statusLabel: status?.getAttribute("aria-label") ?? null,
+      open: !!sheet,
+      of: sheet ? text(sheet.querySelector("dt")) : null,
+      figure: shown(figure),
+      heard: heard(figure),
+      lead: text(sheet?.querySelector(".rtime__lead")),
+      note: text(sheet?.querySelector(".rtime__note")),
+      rows: [...(sheet?.querySelectorAll(".rtime__parts tr") ?? [])].map((tr) => ({
+        what: text(tr.cells[0]),
+        count: text(tr.cells[1]),
+        time: text(tr.cells[2]),
+      })),
+    };
+  };
 }
 
 /**
@@ -25066,6 +33402,173 @@ async function laidOutIn(page, name) {
 }
 
 /**
+ * What the writer sees of the script: its scroll, the first line in view, and
+ * the caret, and whether the caret's line is in view. Runs in the page.
+ */
+function scriptInView() {
+  const pane = document.querySelector(".play-page")?.closest(".pane__body");
+  const editor = document.querySelector(".play-page .ProseMirror")?.editor;
+  if (!pane || !editor) return null;
+  const view = pane.getBoundingClientRect();
+  const lines = [...document.querySelectorAll(".play-page .ProseMirror > .pl")];
+  const first = lines.findIndex((l) => l.getBoundingClientRect().bottom > view.top + 1);
+  const at = editor.view.coordsAtPos(editor.state.selection.from);
+  return {
+    top: Math.round(pane.scrollTop),
+    first,
+    line: lines[first]?.textContent.slice(0, 40) ?? "",
+    caret: editor.state.selection.from,
+    caretInView: at.bottom > view.top && at.top < view.bottom,
+  };
+}
+
+/**
+ * A writer's place deep in the script: the caret put on a line `along` the
+ * way through it, as a writer clicks where they work, and the view read a
+ * screen further on, with the caret out of sight.
+ */
+async function placeDeepIn(page, along) {
+  const target = await page.evaluate((along) => {
+    const pane = document.querySelector(".play-page")?.closest(".pane__body");
+    const lines = [...document.querySelectorAll(".play-page .ProseMirror > .pl")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.width > 0 && el.textContent.trim();
+    });
+    const line = lines[Math.floor(lines.length * along)];
+    if (!pane || !line) return null;
+    const top = line.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    pane.scrollTop = Math.round(pane.scrollTop + top - pane.clientHeight / 2);
+    const r = line.getBoundingClientRect();
+    return { x: r.left + Math.min(20, r.width / 2), y: (r.top + r.bottom) / 2 };
+  }, along);
+  if (!target) throw new Error("no line of the script deep in its pane");
+  await page.mouse.click(target.x, target.y);
+  await drawn(page);
+  await page.evaluate(() => {
+    const pane = document.querySelector(".play-page").closest(".pane__body");
+    pane.scrollTop += pane.clientHeight;
+  });
+  await drawn(page);
+  const place = await page.evaluate(scriptInView);
+  if (!place || place.top < 3 * 700)
+    throw new Error(`the script could not be read deep into (${JSON.stringify(place)})`);
+  if (place.caretInView) throw new Error("the caret's line is still in view a screen past it");
+  return place;
+}
+
+/** Page View turned on or off from the document menu, and the script laid out so. */
+async function setPageView(page, on) {
+  await page.locator(".doctitle").click();
+  await page.getByRole("menuitemcheckbox", { name: "Page View" }).click();
+  // The pages' chrome goes with the next layout, a moment after the switch: a
+  // place read before it is a place in a script about to be half as tall.
+  await until(
+    page,
+    `page view ${on ? "on" : "off"}, laid out`,
+    (on) =>
+      !!document.querySelector(".play-page.is-paginated") === on &&
+      !!document.querySelector(".play-page .pgchrome") === on,
+    on,
+  );
+  await drawn(page);
+}
+
+/**
+ * A long script: forty more speeches and their directions at the end of the
+ * open one, put in as one edit of the editor's own, outside Undo. Gives back
+ * the script's size and words before, for `shortenScript` and the check's end.
+ */
+async function lengthenScript(page) {
+  return page.evaluate(() => {
+    const { view } = document.querySelector(".play-page .ProseMirror").editor;
+    const { schema, doc } = view.state;
+    const line = (type, text) => schema.nodes[type].create(null, schema.text(text));
+    const added = [];
+    for (let n = 1; n <= 40; n++)
+      added.push(
+        line("character", n % 2 ? "MARA" : "JONAH"),
+        line("dialogue", `Night ${n}. The pipe again. I counted every drop and wrote it down.`),
+        line("action", "A silence. Then the drip, once more, from somewhere in the wall."),
+      );
+    const tr = view.state.tr.insert(doc.content.size, added);
+    view.dispatch(tr.setMeta("addToHistory", false));
+    return { size: doc.content.size, json: JSON.stringify(doc.toJSON()) };
+  });
+}
+
+/** What `lengthenScript` put in, taken out again, outside Undo. */
+async function shortenScript(page, size) {
+  await page.evaluate((size) => {
+    const { view } = document.querySelector(".play-page .ProseMirror").editor;
+    const tr = view.state.tr.delete(size, view.state.doc.content.size);
+    view.dispatch(tr.setMeta("addToHistory", false));
+  }, size);
+}
+
+/**
+ * A PDF exported from the open Export panel: Export PDF… pressed, and the
+ * file read back, from the real app's record of what it wrote or, in a
+ * browser, from the download.
+ */
+async function exportedPdf(page) {
+  const native = await page.evaluate(() => !!window.__TAURI_INTERNALS__);
+  if (!native) {
+    await page.evaluate(() => {
+      window.__exportCreateURL = URL.createObjectURL;
+      window.__exportPdf = null;
+      URL.createObjectURL = (blob) => {
+        if (blob.type === "application/pdf") window.__exportPdf = blob;
+        return window.__exportCreateURL(blob);
+      };
+    });
+  }
+  const before = native
+    ? await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("selftest_exported"))
+    : null;
+  let file;
+  try {
+    await page.getByRole("button", { name: "Export PDF…", exact: true }).click();
+    await page.waitForSelector(".sheet", { state: "detached", timeout: 30000 });
+    file = native
+      ? await until(
+          page,
+          "the PDF on disk",
+          (earlier) =>
+            window.__TAURI_INTERNALS__
+              .invoke("selftest_exported")
+              .then((f) => (f && f.base64 !== earlier?.base64 ? f : null)),
+          before,
+          30000,
+        )
+      : await until(
+          page,
+          "the exported PDF",
+          async () => {
+            if (!window.__exportPdf) return null;
+            const all = new Uint8Array(await window.__exportPdf.arrayBuffer());
+            let text = "";
+            for (let i = 0; i < all.length; i += 0x8000)
+              text += String.fromCharCode(...all.subarray(i, i + 0x8000));
+            return { name: "download", base64: btoa(text) };
+          },
+          undefined,
+          30000,
+        );
+  } finally {
+    if (!native) {
+      await page.evaluate(() => {
+        URL.createObjectURL = window.__exportCreateURL;
+        delete window.__exportCreateURL;
+        delete window.__exportPdf;
+      });
+    }
+  }
+  const bytes = Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0));
+  if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") throw new Error(`${file.name} is not a PDF`);
+  return { name: file.name, bytes };
+}
+
+/**
  * Changes, in front, lists at least the `n` changes a fixture made, and so
  * has seen them (docs/app/keeping-work/storage-and-file-format.md#STOR-183):
  * a burst counts each of its saves. Each is recorded a moment after its file
@@ -25157,6 +33660,646 @@ function elementBarFacts(verdict) {
     : { problems, fit: bar.dataset.fit ?? "", width: Math.round(b.width) };
 }
 
+/**
+ * The page map's colours in `scheme`, each held to 3:1 against the strip's
+ * own ground, WCAG 2.2's floor for a part of the interface (1.4.11;
+ * docs/engineering/design-system.md#UI-31): every scene's segment as it is
+ * drawn, a segment of each hue a scene can take, the tick between acts and
+ * the place mark. The scene on screen must also stand taller than the rest,
+ * so it is told without its colour. The scheme is the stylesheet's own switch,
+ * `data-theme` on the document, as Settings › Appearance sets it; it is set
+ * for the reading and put back before the page draws again, so the screen
+ * never shows it. Axe reads only text against its ground, and by day a cream
+ * scene was the strip's own colour, 1.0:1, with no check to say so. Runs IN
+ * THE PAGE, so it closes over nothing.
+ */
+function pageMapColours(scheme) {
+  const root = document.documentElement;
+  const strip = document.querySelector(".rts");
+  if (!strip) return { problems: [`${scheme}: no page map under the script`] };
+  const was = { theme: root.dataset.theme, scheme: root.style.colorScheme };
+  const made = [];
+  const problems = [];
+  // A colour as computed: rgb() and rgba(), or color(srgb …) for a mix
+  // (the softer accent, docs/app/preferences-and-help/settings.md#SET-49).
+  const parse = (c) => {
+    const srgb = /^color\(srgb\s+([^)]+)\)$/.exec(c.trim());
+    const m = srgb ?? /^rgba?\(([^)]+)\)$/.exec(c.trim());
+    if (!m) return null;
+    const [r, g, b, a = 1] = m[1]
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map((v, i) =>
+        v.endsWith("%")
+          ? Number.parseFloat(v) / 100
+          : srgb && i < 3
+            ? Number(v) * 255
+            : Number(v),
+      );
+    return { r, g, b, a };
+  };
+  const linear = (v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (c) => 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b);
+  const ratio = (x, y) => {
+    const [hi, lo] = [luminance(x), luminance(y)].sort((p, q) => q - p);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const css = (c) => `rgb(${[c.r, c.g, c.b].map(Math.round).join(", ")})`;
+  /** A probe of the strip's own classes, inside `parent`, removed after. */
+  const probe = (className, parent = strip) => {
+    const el = document.createElement("span");
+    el.className = className;
+    parent.appendChild(el);
+    made.push(el);
+    return el;
+  };
+  try {
+    root.dataset.theme = scheme;
+    root.style.colorScheme = scheme;
+    const ground = parse(getComputedStyle(strip).backgroundColor);
+    if (!ground || ground.a < 1)
+      return {
+        problems: [
+          `${scheme}: the strip's ground is ${getComputedStyle(strip).backgroundColor}, not a colour of its own`,
+        ],
+      };
+    /** What `el` paints on the strip: its fill, at its own and its parents' opacity. */
+    const hold = (what, el) => {
+      const fill = parse(getComputedStyle(el).backgroundColor);
+      if (!fill) {
+        problems.push(`${scheme}: ${what} is painted ${getComputedStyle(el).backgroundColor}`);
+        return;
+      }
+      let alpha = fill.a;
+      for (let n = el; n && n !== strip; n = n.parentElement)
+        alpha *= Number(getComputedStyle(n).opacity);
+      const painted = {
+        r: fill.r * alpha + ground.r * (1 - alpha),
+        g: fill.g * alpha + ground.g * (1 - alpha),
+        b: fill.b * alpha + ground.b * (1 - alpha),
+      };
+      const r = ratio(painted, ground);
+      if (r < 3)
+        problems.push(
+          `${scheme}: ${what} is ${r.toFixed(2)}:1 against the strip (${css(painted)} on ${css(ground)})`,
+        );
+    };
+    const hue = (el) => /rts__seg--([a-z]+)/.exec(el.className)?.[1] ?? "no";
+    const segs = [...strip.querySelectorAll(".rts__seg")];
+    if (!segs.length) problems.push(`${scheme}: the page map draws no scenes`);
+    segs.forEach((s, i) => {
+      hold(`scene ${i + 1} (${hue(s)} hue)`, s);
+    });
+    // Every hue a scene can take (docs/engineering/design-system.md#UI-31),
+    // whichever the play in hand happens to use.
+    for (const name of ["cream", "oxide", "ink", "sea", "moss", "amber", "ash"]) {
+      const article = /^[aeiou]/.test(name) ? "an" : "a";
+      hold(`${article} ${name} scene`, probe(`rts__seg rts__seg--${name}`));
+    }
+    // A scene with no colour is drawn by the strip's style, and differently
+    // before the scene on screen and as it (docs/app/preferences-and-help/settings.md#SET-49).
+    const style = strip.dataset.stripStyle ?? "no";
+    hold(`a cream scene before the one on screen (${style} style)`, probe("rts__seg rts__seg--cream is-before"));
+    hold(`the cream scene on screen (${style} style)`, probe("rts__seg rts__seg--cream is-here"));
+    for (const tick of [...strip.querySelectorAll(".rts__tick"), probe("rts__tick")])
+      hold("the tick between acts", tick);
+    const mark =
+      strip.querySelector(".rts__place") ?? probe("rts__place", probe("rts__seg is-here"));
+    hold("the place mark", mark);
+    const lit = probe("rts__seg rts__seg--cream is-here").getBoundingClientRect().height;
+    const plain = probe("rts__seg rts__seg--cream").getBoundingClientRect().height;
+    if (lit < plain + 3)
+      problems.push(
+        `${scheme}: the scene on screen is drawn ${lit}px tall beside the others' ${plain}px, told apart by its colour alone`,
+      );
+    return { problems };
+  } finally {
+    for (const el of made) el.remove();
+    if (was.theme === undefined) delete root.dataset.theme;
+    else root.dataset.theme = was.theme;
+    root.style.colorScheme = was.scheme;
+  }
+}
+
+/**
+ * The scene navigation strip in one style as it paints, in one scheme
+ * (docs/app/preferences-and-help/settings.md#SET-49): a scene with no colour
+ * before the scene on screen, after it and as it, each as the style says
+ * (Scene colors' an outline) and 3:1 against the strip; the real strip's
+ * scenes marked before the lit one and painted to match, and in Progress the
+ * lit one filled with the accent partway; a scene the writer coloured drawn in
+ * that colour in Scene colors and as one with none in every other style (the
+ * play in hand has some); and the chosen preview in Settings drawn in the same
+ * colours. Probes
+ * are put in the strip for the reading and taken out before the page draws
+ * again. Runs IN THE PAGE, so it closes over nothing. Returns the problems
+ * found.
+ */
+function stripStyleColours([scheme, style]) {
+  const root = document.documentElement;
+  const strip = document.querySelector(".rts");
+  if (!strip) return [`${scheme} · ${style}: no strip under the script`];
+  const was = { theme: root.dataset.theme, scheme: root.style.colorScheme };
+  const made = [];
+  const problems = [];
+  const parse = (c) => {
+    const srgb = /^color\(srgb\s+([^)]+)\)$/.exec(c.trim());
+    const m = srgb ?? /^rgba?\(([^)]+)\)$/.exec(c.trim());
+    if (!m) return null;
+    const [r, g, b] = m[1]
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map((v) => (srgb ? Number(v) * 255 : Number(v)));
+    return { r, g, b };
+  };
+  const linear = (v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (c) => 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b);
+  const ratio = (x, y) => {
+    const [hi, lo] = [luminance(x), luminance(y)].sort((p, q) => q - p);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const css = (c) => (c ? `rgb(${[c.r, c.g, c.b].map(Math.round).join(", ")})` : "nothing");
+  const same = (a, b) => !!a && !!b && ["r", "g", "b"].every((k) => Math.abs(a[k] - b[k]) <= 1.5);
+  const fill = (el) => parse(getComputedStyle(el).backgroundColor);
+  /** A fill of nothing: the strip's ground shows through. */
+  const clear = (el) => /^transparent$|^rgba\(.*,\s*0\)$/.test(getComputedStyle(el).backgroundColor.trim());
+  /** The colour of the outline drawn inside `el`, if it has one. */
+  const ring = (el) => parse(/(?:rgba?|color)\([^)]*\)/.exec(getComputedStyle(el).boxShadow)?.[0] ?? "");
+  const probe = (className, cssText = "") => {
+    const el = document.createElement("span");
+    el.className = className;
+    el.style.cssText = cssText;
+    strip.appendChild(el);
+    made.push(el);
+    return el;
+  };
+  const segs = [...strip.querySelectorAll(".rts__seg")];
+  try {
+    root.dataset.theme = scheme;
+    root.style.colorScheme = scheme;
+    const say = (what) => problems.push(`${scheme} · ${style}: ${what}`);
+    if (strip.dataset.stripStyle !== style) say(`the strip says it is ${strip.dataset.stripStyle}`);
+    const ground = fill(strip);
+    const accent = fill(probe("", "background: var(--accent-text)"));
+    const sea = fill(probe("", "background: var(--sea)"));
+    const beforeAt = probe("rts__seg rts__seg--cream is-before");
+    const afterAt = probe("rts__seg rts__seg--cream");
+    const hereAt = probe("rts__seg rts__seg--cream is-here");
+    const [before, after, here] = [beforeAt, afterAt, hereAt].map(fill);
+    if (!ground || !accent || !before || !after || !here) {
+      say(`a colour could not be read: ground ${css(ground)}, accent ${css(accent)}, before ${css(before)}, after ${css(after)}, on screen ${css(here)}`);
+      return problems;
+    }
+    const forced = matchMedia("(forced-colors: active)").matches;
+    const text = fill(probe("", "forced-color-adjust: none; background: CanvasText"));
+    const high = fill(probe("", "forced-color-adjust: none; background: Highlight"));
+    /** What a scene the writer gave `hue` is painted, before, after or on screen. */
+    const hued = (hue, at) => fill(probe(`rts__seg rts__seg--${hue}${at ? ` ${at}` : ""}`));
+    if (forced) {
+      // Under forced colours (Windows' contrast themes) the theme paints the
+      // strip, whatever the style (docs/engineering/design-system.md#UI-31):
+      // every scene, coloured or not, in its text colour and the one on
+      // screen in its highlight, at the theme's own contrast.
+      const theirs = (c) => (same(c, high) ? `the theme's highlight, ${css(high)}` : `the theme's text, ${css(text)}`);
+      for (const [what, c, w] of [
+        ["a scene with no colour before the one on screen", before, text],
+        ["a scene with no colour after the one on screen", after, text],
+        ["a scene with no colour on screen", here, high],
+        ["a sea scene before the one on screen", hued("sea", "is-before"), text],
+        ["a sea scene after the one on screen", hued("sea"), text],
+        ["a sea scene on screen", hued("sea", "is-here"), high],
+      ]) {
+        if (!same(c, w)) say(`under forced colours ${what} is ${css(c)}, not ${theirs(w)}`);
+        if (same(c, ground)) say(`under forced colours ${what} is the strip's own ${css(ground)}`);
+      }
+    } else {
+      const grey = (c) => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) <= 12;
+      const toward = (c) =>
+        !same(c, accent) &&
+        !same(c, ground) &&
+        ["r", "g", "b"].every(
+          (k) => c[k] >= Math.min(accent[k], ground[k]) - 1.5 && c[k] <= Math.max(accent[k], ground[k]) + 1.5,
+        );
+      // Before the scene on screen, as it, and after it. Each style draws
+      // the one on screen as no other does, so that a choice always shows on
+      // the strip: it was the accent in all of them, and with the first scene
+      // on screen Progress drew as Quiet.
+      const kinds = {
+        accent: ["accent", "accent", "accent"],
+        softer: ["soft", "soft", "soft"],
+        progress: ["accent", "soft", "grey"],
+        quiet: ["grey", "grey", "grey"],
+        colors: ["outline", "outline", "outline"],
+      }[style];
+      const is = {
+        accent: (el) => same(fill(el), accent),
+        grey: (el) => grey(fill(el)) && !same(fill(el), accent),
+        soft: (el) => toward(fill(el)),
+        outline: (el) => clear(el) && !!ring(el) && grey(ring(el)),
+      };
+      const words = {
+        accent: `the accent, ${css(accent)}`,
+        grey: "a grey",
+        soft: `the accent toward the strip's ${css(ground)}`,
+        outline: "nothing but a grey outline",
+      };
+      for (const [where, el, kind] of [
+        ["before the one on screen", beforeAt, kinds[0]],
+        ["on screen", hereAt, kinds[1]],
+        ["after the one on screen", afterAt, kinds[2]],
+      ]) {
+        const c = kind === "outline" ? ring(el) : fill(el);
+        if (!is[kind](el))
+          say(`a scene with no colour ${where} is ${css(fill(el))}${ring(el) ? ` outlined ${css(ring(el))}` : ""}, not ${words[kind]}`);
+        const r = c ? ratio(c, ground) : 0;
+        if (r < 3) say(`a scene with no colour ${where} is ${r.toFixed(2)}:1 against the strip (${css(c)} on ${css(ground)})`);
+      }
+      if (style === "softer" && !same(before, after)) say(`softer draws the scenes before ${css(before)} and after ${css(after)}`);
+      if (style === "colors")
+        for (const at of ["is-before", "", "is-here"]) {
+          const c = hued("sea", at);
+          if (!same(c, sea)) say(`a sea scene${at ? ` (${at})` : ""} is ${css(c)}, not its own ${css(sea)}`);
+        }
+    }
+    const hueOf = (el) => /rts__seg--([a-z]+)/.exec(el.className)?.[1] ?? "none";
+    const lit = segs.findIndex((el) => el.classList.contains("is-here"));
+    const coloured = [];
+    segs.forEach((el, i) => {
+      const marked = el.classList.contains("is-before");
+      if (marked !== (lit >= 0 && i < lit))
+        say(`scene ${i + 1} is ${marked ? "" : "not "}marked before the one on screen (scene ${lit + 1})`);
+      const at = i === lit ? "is-here" : i < lit ? "is-before" : "";
+      const c = fill(el);
+      if (!el.classList.contains("rts__seg--cream")) {
+        coloured.push(i);
+        // A scene the writer coloured: in Scene colors its colour, which no
+        // other style shows (the strip draws it there as one with none).
+        if (style !== "colors")
+          say(`scene ${i + 1} is drawn in its card's colour (${hueOf(el)}), which only Scene colors shows`);
+        else if (!same(c, hued(hueOf(el), at)) || (!forced && same(c, at === "is-here" ? here : after)))
+          say(`scene ${i + 1}, which the writer made ${hueOf(el)}, is ${css(c)}, not its own colour`);
+        return;
+      }
+      const w = at === "is-here" ? hereAt : at === "is-before" ? beforeAt : afterAt;
+      if (!same(c, fill(w)) || clear(el) !== clear(w) || (!forced && !same(ring(el), ring(w)) && (ring(el) || ring(w))))
+        say(`scene ${i + 1}, with no colour, is ${css(c)}${ring(el) ? ` outlined ${css(ring(el))}` : ""} where the style draws ${css(fill(w))}${ring(w) ? ` outlined ${css(ring(w))}` : ""}`);
+    });
+    // Progress fills the scene on screen with the accent as far as the place
+    // in it; no other style draws a fill, and under forced colours the
+    // theme's highlight takes the whole scene.
+    const fills = [...strip.querySelectorAll(".rts__fill")];
+    if (style === "progress" && !forced) {
+      const host = fills[0]?.parentElement;
+      if (fills.length !== 1 || !host?.classList.contains("is-here") || getComputedStyle(fills[0]).display === "none")
+        say(`the strip draws ${fills.length} fills, where Progress fills the scene on screen alone`);
+      else {
+        const share = fills[0].getBoundingClientRect().width / host.getBoundingClientRect().width;
+        if (!same(fill(fills[0]), accent) || share < 0 || share > 1.001)
+          say(`the scene on screen is filled ${css(fill(fills[0]))} over ${Math.round(share * 100)}% of it, not the accent up to the place`);
+      }
+    } else
+      for (const el of fills)
+        if (getComputedStyle(el).display !== "none")
+          say(`the scene on screen is filled ${css(fill(el))}, which only Progress draws`);
+    if (style === "colors" && !coloured.length)
+      say(`no scene is drawn in the colour the writer gave it, where the play has two (the strip draws ${segs.map(hueOf).join(", ")})`);
+    const art = document.querySelector('.stripswatch[aria-checked="true"] .stripswatch__art');
+    const parts = art ? [...art.querySelectorAll(".stripswatch__seg")] : [];
+    const shown = parts.findIndex((el) => el.classList.contains("is-here"));
+    if (!parts.length || shown < 1 || shown >= parts.length - 1)
+      say(`the chosen preview draws ${parts.length} scenes, the one on screen ${shown + 1}`);
+    const filled = parts.filter((el) => el.querySelector(".stripswatch__fill"));
+    if (style === "colors" ? filled.length < 2 : filled.length)
+      say(`the preview draws ${filled.length} scenes in a colour of their own`);
+    parts.forEach((el, i) => {
+      const own = el.querySelector(".stripswatch__fill");
+      if (own) {
+        const hue = /rts__seg--([a-z]+)/.exec(own.className)?.[1] ?? "none";
+        const w = forced ? text : hued(hue);
+        if (!same(fill(own), w)) say(`the preview's scene ${i + 1} is ${css(fill(own))}, where the strip draws a ${hue} scene ${css(w)}`);
+        return;
+      }
+      const w = i === shown ? hereAt : i < shown ? beforeAt : afterAt;
+      if (!same(fill(el), fill(w)) || clear(el) !== clear(w))
+        say(`the preview's scene ${i + 1} is ${css(fill(el))}, where the strip draws ${css(fill(w))}`);
+      if (!forced && (ring(w) ? !same(ring(el), ring(w)) : !!ring(el)))
+        say(`the preview's scene ${i + 1} is outlined ${ring(el) ? css(ring(el)) : "with nothing"}, where the strip's is ${ring(w) ? css(ring(w)) : "not"}`);
+    });
+    const done = art?.querySelector(".stripswatch__done");
+    const doneShown = !!done && getComputedStyle(done).display !== "none";
+    if (style === "progress" && !forced) {
+      if (!doneShown || done.parentElement !== parts[shown] || !same(fill(done), accent))
+        say(`the preview's scene on screen is ${doneShown ? `filled ${css(fill(done))}` : "not filled"}, where Progress fills it with the accent partway`);
+    } else if (doneShown) say(`the preview's scene on screen is filled ${css(fill(done))}, which only Progress draws`);
+    return problems;
+  } finally {
+    for (const el of made) el.remove();
+    if (was.theme === undefined) delete root.dataset.theme;
+    else root.dataset.theme = was.theme;
+    root.style.colorScheme = was.scheme;
+  }
+}
+
+/**
+ * Where the page map stands against its pane (docs/app/writing/editor-ux.md#EDIT-171):
+ * whether the sheet is wider than the pane, and whether the strip is inside
+ * the pane's own width, its scroll bar left out. Runs IN THE PAGE.
+ */
+function pageMapInPane() {
+  const strip = document.querySelector(".rts");
+  const pane = strip?.closest(".pane__body");
+  const sheet = pane?.querySelector(".play-page");
+  if (!strip || !pane || !sheet) return { found: false };
+  const p = pane.getBoundingClientRect();
+  const s = strip.getBoundingClientRect();
+  const left = p.left + pane.clientLeft;
+  const right = left + pane.clientWidth;
+  return {
+    found: true,
+    wider: sheet.getBoundingClientRect().width > pane.clientWidth + 1,
+    inside: s.width > 0 && s.left >= left - 0.5 && s.right <= right + 0.5,
+    strip: `${Math.round(s.left)}–${Math.round(s.right)}`,
+    pane: `${Math.round(left)}–${Math.round(right)}`,
+  };
+}
+
+/**
+ * The first gap between two sheets of the page view, brought to the middle of
+ * its pane, and what the gap check reads around it: the pane's own area (its
+ * scroll bar left out), the paper's edges, and the band. Runs IN THE PAGE.
+ */
+function gapInMiddle() {
+  const sheet = document.querySelector(".play-page.is-paginated");
+  const pane = sheet?.closest(".pane__body");
+  const band = sheet?.querySelector(".pgchrome__band");
+  if (!pane || !band) return null;
+  const p = pane.getBoundingClientRect();
+  const b = band.getBoundingClientRect();
+  pane.scrollTop += b.top + b.height / 2 - (p.top + pane.clientTop + pane.clientHeight / 2);
+  const at = band.getBoundingClientRect();
+  const paper = sheet.getBoundingClientRect();
+  const left = p.left + pane.clientLeft;
+  return {
+    pane: { left, right: left + pane.clientWidth },
+    paper: { left: paper.left, right: paper.right },
+    band: { top: at.top, bottom: at.bottom },
+  };
+}
+
+/**
+ * A screenshot across the pane through the first gap between two sheets, read
+ * by gapColours: what is wrong with it, and the gap's own colour.
+ */
+async function readGap(page) {
+  const placed = await page.evaluate(gapInMiddle);
+  if (!placed) throw new Error("no gap between two sheets in a pane");
+  await drawn(page);
+  const at = await page.evaluate(gapInMiddle);
+  const clip = {
+    x: Math.floor(at.pane.left),
+    y: Math.floor(at.band.top - 24),
+    width: Math.floor(at.pane.right - at.pane.left),
+    height: Math.ceil(at.band.bottom - at.band.top + 48),
+  };
+  const png = (await page.screenshot({ clip, scale: "css" })).toString("base64");
+  return page.evaluate(gapColours, { png, clip, ...at });
+}
+
+/**
+ * The colours a screenshot of the gap between two sheets shows, held against
+ * the gap's own: across the pane at three rows of the gap, and on the desk
+ * beside the sheets just above and below it, the paper's edge left out by a
+ * pixel either side for the edge's own smoothing. Anything else on the desk
+ * (a comment card, the strips) is passed over. Every point must be within 2
+ * of the gap in each channel: a shadow, a line or a second colour beside the
+ * sheets is what made the gap read as a strip of its own. `png` is the
+ * screenshot of `clip`, at the page's own scale. Runs IN THE PAGE.
+ */
+async function gapColours({ png, clip, pane, paper, band }) {
+  const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const g = canvas.getContext("2d");
+  g.drawImage(bitmap, 0, 0);
+  const data = g.getImageData(0, 0, bitmap.width, bitmap.height).data;
+  const at = (x, y) => {
+    const scale = (v, from, size, to) => Math.min(to - 1, Math.floor(((v - from) * to) / size));
+    const px = scale(x, clip.x, clip.width, bitmap.width);
+    const py = scale(y, clip.y, clip.height, bitmap.height);
+    const i = (py * bitmap.width + px) * 4;
+    return [data[i], data[i + 1], data[i + 2]];
+  };
+  const sheet = document.querySelector(".play-page.is-paginated");
+  const onDesk = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    return !!el && (el.contains(sheet) || sheet.contains(el));
+  };
+  const mid = (band.top + band.bottom) / 2;
+  const gap = at((paper.left + paper.right) / 2, mid);
+  const css = (c) => `rgb(${c.join(", ")})`;
+  const off = (c) => Math.max(...c.map((v, i) => Math.abs(v - gap[i])));
+  const problems = [];
+  let read = 0;
+  let beside = 0;
+  /** The worst point of a row, said as where it stands against the paper. */
+  const row = (what, y, xs) => {
+    let worst = null;
+    for (const x of xs) {
+      if (!onDesk(x, y)) continue;
+      read += 1;
+      const c = at(x, y);
+      if (off(c) > 2 && (!worst || off(c) > off(worst.c))) worst = { x, c };
+    }
+    if (!worst) return;
+    const where =
+      worst.x < paper.left
+        ? `${Math.round(paper.left - worst.x)}px left of the sheets`
+        : worst.x > paper.right
+          ? `${Math.round(worst.x - paper.right)}px right of the sheets`
+          : `${Math.round(worst.x - paper.left)}px in from the sheets' left edge`;
+    problems.push(`${what}, ${where}, is ${css(worst.c)} where the gap is ${css(gap)}`);
+  };
+  const across = [];
+  for (let x = Math.ceil(pane.left) + 1; x < pane.right - 16; x += 1) across.push(x + 0.5);
+  const outside = across.filter(
+    (x) => x < Math.floor(paper.left) - 1 || x > Math.ceil(paper.right) + 1,
+  );
+  for (const [what, y] of [
+    ["the gap, 4px under its top", band.top + 4],
+    ["the gap, at its middle", mid],
+    ["the gap, 4px over its foot", band.bottom - 4],
+  ])
+    row(what, y, across);
+  for (const [what, y] of [
+    ["the desk beside the sheet above the gap", band.top - 12],
+    ["the desk beside the sheet below the gap", band.bottom + 12],
+  ]) {
+    const before = read;
+    row(what, y, outside);
+    beside += read - before;
+  }
+  if (beside < 32) problems.push(`only ${beside} points of desk beside the sheets to read`);
+  return { problems, gap: css(gap), read };
+}
+
+/**
+ * What still wears Muslin under another backdrop
+ * (docs/engineering/design-system.md#UI-69,
+ * docs/engineering/design-system.md#UI-73), in the scheme the page is in: a surface the backdrop chosen has no colour of its own for, and every
+ * element drawn whose background is one of Muslin's surfaces (or a mix of two
+ * that the stylesheet makes), each said with the token it stands for. A field
+ * at night is a shade, the same under every backdrop, and is passed over. The
+ * sheets are the writer's page colour and the swatches are pictures of a
+ * backdrop, so both are passed over too, as is the box that reads the
+ * system's scroll bars. Runs IN THE PAGE.
+ */
+function muslinLeftOn() {
+  const tokens = ["desk", "desk-deep", "rail", "chrome", "band", "findbar", "paper", "cream", "field", "vibrant"];
+  const mixes = {
+    "--paper and --cream mixed": "color-mix(in srgb, var(--paper), var(--cream))",
+    "--cream lifted": "color-mix(in srgb, var(--cream) 92%, #fff)",
+  };
+  const colours = (host) => {
+    const el = document.createElement("div");
+    host.append(el);
+    const out = {};
+    for (const t of tokens) {
+      el.style.background = `var(--${t})`;
+      out[`--${t}`] = getComputedStyle(el).backgroundColor;
+    }
+    for (const [name, value] of Object.entries(mixes)) {
+      el.style.background = value;
+      out[name] = getComputedStyle(el).backgroundColor;
+    }
+    el.remove();
+    return out;
+  };
+  const host = document.createElement("div");
+  host.hidden = true;
+  document.body.append(host);
+  const chosen = colours(host);
+  host.dataset.backdrop = "muslin";
+  const muslin = colours(host);
+  host.remove();
+  const night = document.documentElement.dataset.theme === "dark";
+  const left = new Map();
+  const found = new Set();
+  for (const [name, value] of Object.entries(muslin)) {
+    if (night && name === "--field") continue;
+    if (chosen[name] === value) found.add(`the backdrop has no ${name} of its own: it is Muslin's, ${value}`);
+    if (!left.has(value)) left.set(value, name);
+  }
+  // A fill Muslin once drew by hand at night: the chosen segment.
+  if (night && !left.has("rgb(74, 68, 60)")) left.set("rgb(74, 68, 60)", "chosen segment, #4a443c");
+  const pictures =
+    ".play-page, .titlesheet, .exportpanel__paper, .material__page, .material__body, " +
+    ".backdropswatch, .scrollprobe, body [data-backdrop]";
+  for (const el of document.querySelectorAll("body *")) {
+    if (!el.getClientRects().length || el.closest(pictures)) continue;
+    const bg = getComputedStyle(el).backgroundColor;
+    const token = left.get(bg);
+    if (!token) continue;
+    const name = (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30);
+    const classes = [...el.classList].map((c) => `.${c}`).join("");
+    found.add(
+      `${el.tagName.toLowerCase()}${classes}${name ? ` ("${name}")` : ""} is ${bg}, ` +
+        `Muslin's ${token}, where the backdrop's is ${chosen[token]}`,
+    );
+  }
+  return [...found];
+}
+
+/**
+ * Settings' panel, scrolled to its middle, and the strip a vertical scroll bar
+ * takes from its right edge: how wide (0 where the engine draws none), where
+ * its thumb and its lane are, and the ground just inside the bar beside the
+ * lane, which the lane must show. Where a bar is drawn, a swatch of
+ * --scroll-thumb stands just inside it beside the thumb, for the screenshot
+ * to hold the thumb to (the check removes it). Runs IN THE PAGE.
+ */
+function scrollBarOnScreen() {
+  const panel = document.querySelector(".prefs__panel");
+  if (!panel || panel.scrollHeight < panel.clientHeight + 100)
+    throw new Error("Settings' panel is not long enough to scroll");
+  document.querySelector(".smoke-thumbswatch")?.remove();
+  const lost = panel.offsetWidth - panel.clientWidth;
+  panel.scrollTop = (panel.scrollHeight - panel.clientHeight) / 2;
+  const box = panel.getBoundingClientRect();
+  const x = Math.floor(box.right - lost);
+  // The thumb is the share of the panel in view, centred at its middle.
+  const thumb = (panel.clientHeight * panel.clientHeight) / panel.scrollHeight;
+  const mid = box.top + panel.clientHeight / 2;
+  const lane = Math.min(box.bottom - 6, mid + thumb / 2 + (box.bottom - mid - thumb / 2) / 2);
+  if (lost > 0) {
+    const swatch = document.createElement("div");
+    swatch.className = "smoke-thumbswatch";
+    swatch.style.cssText =
+      `position:fixed;left:${x - 8}px;top:${Math.floor(mid) - 4}px;width:6px;height:8px;` +
+      "background:var(--scroll-thumb);pointer-events:none;z-index:2147483647";
+    document.body.append(swatch);
+  }
+  return {
+    lost,
+    clip: { x: x - 8, y: Math.floor(box.top), width: Math.max(1, lost) + 8, height: Math.floor(box.height) },
+    thumbAt: { x: x + lost / 2, y: mid },
+    swatchAt: { x: x - 5, y: Math.floor(mid) },
+    laneAt: { x: x + lost / 2, y: lane },
+    besideAt: { x: x - 4, y: lane },
+    thumbColour: getComputedStyle(document.documentElement).getPropertyValue("--scroll-thumb").trim(),
+  };
+}
+
+/**
+ * The thumb and the lane a screenshot of a drawn scroll bar shows: the thumb
+ * within 3 in each channel of the swatch of --scroll-thumb drawn beside it,
+ * which the window draws in the same colour space, and the lane within 3 of
+ * the ground just beside it, which shows through it: no lane of the system's
+ * own. Runs IN THE PAGE.
+ */
+async function scrollBarColours({ png, clip, thumbAt, swatchAt, laneAt, besideAt, thumbColour }) {
+  const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const g = canvas.getContext("2d");
+  g.drawImage(bitmap, 0, 0);
+  const data = g.getImageData(0, 0, bitmap.width, bitmap.height).data;
+  const at = ({ x, y }) => {
+    const px = Math.min(bitmap.width - 1, Math.floor(((x - clip.x) * bitmap.width) / clip.width));
+    const py = Math.min(bitmap.height - 1, Math.floor(((y - clip.y) * bitmap.height) / clip.height));
+    const i = (py * bitmap.width + px) * 4;
+    return [data[i], data[i + 1], data[i + 2]];
+  };
+  const probe = document.createElement("div");
+  document.body.append(probe);
+  probe.style.color = thumbColour;
+  const want = getComputedStyle(probe).color.match(/\d+/g).slice(0, 3).map(Number);
+  probe.remove();
+  const off = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  const css = (c) => `rgb(${c.join(", ")})`;
+  const problems = [];
+  const thumb = at(thumbAt);
+  const swatch = at(swatchAt);
+  if (off(thumb, swatch) > 3)
+    problems.push(
+      `the thumb is ${css(thumb)} where the backdrop's, ${css(want)}, is drawn beside it as ${css(swatch)}`,
+    );
+  const lane = at(laneAt);
+  const beside = at(besideAt);
+  if (off(lane, beside) > 3)
+    problems.push(`the lane is ${css(lane)} where the ground beside it is ${css(beside)}`);
+  return problems;
+}
+
 /** What has focus, in words a failure message can use. */
 async function focused(page) {
   return page.evaluate(() => {
@@ -25176,6 +34319,31 @@ async function focused(page) {
  * unsaved changes it asks to discard them, and the runner's Escape loop would
  * only open and dismiss that question until every later check failed on it.
  */
+/**
+ * Settings › Formats, a copy of Dramatists Guild — Modern in the designer,
+ * named: a format to change that no other check uses, left unsaved.
+ */
+async function openFormatCopy(page, name) {
+  await page.keyboard.press("Meta+Comma");
+  await page.waitForSelector(".prefs", { timeout: 5000 });
+  await page.locator('.prefs__nav [role="tab"]', { hasText: "Formats" }).click();
+  await page.getByRole("button", { name: "Duplicate “Dramatists Guild — Modern”" }).click();
+  await page.waitForSelector(".designer .designer__page", { timeout: 10000 });
+  await page.locator("#dz-name").focus();
+  await page.keyboard.press("Meta+a");
+  await page.keyboard.type(name);
+  await page.keyboard.press("Tab");
+}
+
+/** The designer closed, its changes discarded, and Settings closed after it. */
+async function leaveFormats(page) {
+  await closeDesigner(page);
+  for (let i = 0; i < 3 && (await page.locator(".prefs").count()); i++) {
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".prefs", { state: "detached", timeout: 2000 }).catch(() => {});
+  }
+}
+
 async function closeDesigner(page) {
   const layers = () =>
     `${document.querySelectorAll(".designer").length}|${document.querySelectorAll(".alert").length}`;
@@ -25218,6 +34386,200 @@ async function onDisk({ file, word }) {
   const walk = (items) => items.flatMap((it) => [it, ...walk(it.children ?? [])]);
   const item = walk(play.binder ?? []).find((it) => it.path?.split("/").pop() === file);
   return !!item && !!(await read(item.path))?.includes(word);
+}
+
+/**
+ * Runs IN THE PAGE: the caret of the page being edited on a line of its own
+ * after everything the page holds (docs/app/formatting/formats-and-layout.md#FMT-177):
+ * an empty paragraph that is the page's last block and not its first, the
+ * keyboard in it. `name`, the page's; `after`, the words of the block before
+ * the caret's; `first`, the words of the page's first block. With `any`,
+ * wherever the caret is. Null until the page is so.
+ */
+function ownLine(want) {
+  const group = document.querySelector(".pgchrome--editing .frontedit");
+  const view = group?.querySelector(".frontpage-editor .ProseMirror")?.editor?.view;
+  if (!group || !view) return null;
+  const { doc, selection } = view.state;
+  const index = selection.$from.index(0);
+  const block = doc.child(index);
+  const now = {
+    name: group.getAttribute("aria-label"),
+    first: doc.child(0).textContent,
+    after: index > 0 ? doc.child(index - 1).textContent : null,
+    own:
+      view.hasFocus() &&
+      selection.empty &&
+      block.type.name === "paragraph" &&
+      block.childCount === 0 &&
+      index > 0 &&
+      index === doc.childCount - 1,
+  };
+  if (!want?.any && !now.own) return null;
+  for (const key of ["name", "after", "first"])
+    if (want?.[key] !== undefined && now[key] !== want[key]) return null;
+  return now;
+}
+
+/**
+ * A press on the paper of the page being edited, under its last block, where
+ * no line is. False when the sheet has no room there in the window.
+ */
+async function pressUnderEditedPage(page) {
+  await page.evaluate(() =>
+    document
+      .querySelector(".pgchrome--editing .frontpage-editor .ProseMirror")
+      ?.lastElementChild?.scrollIntoView({ block: "center" }),
+  );
+  await drawn(page);
+  const at = await page.evaluate(() => {
+    const root = document.querySelector(".pgchrome--editing .frontpage-editor .ProseMirror");
+    const last = root?.lastElementChild?.getBoundingClientRect();
+    if (!root || !last) return null;
+    const box = root.getBoundingClientRect();
+    const pane = root.closest(".pane__body")?.getBoundingClientRect();
+    const floor = Math.min(box.bottom, pane?.bottom ?? innerHeight, innerHeight) - 12;
+    const y = Math.min(last.bottom + 48, floor);
+    return y > last.bottom + 6 ? { x: box.left + box.width / 2, y } : null;
+  });
+  if (!at) return false;
+  await page.mouse.click(at.x, at.y);
+  return true;
+}
+
+/**
+ * Runs IN THE PAGE: the printed sheet of a page before the script whose first
+ * line is `want.first`, once its lines are `want.lines`: its source and lines.
+ */
+function sheetPrinting(want) {
+  for (const sheet of document.querySelectorAll(".play-page [data-front-source]")) {
+    const lines = [...sheet.querySelectorAll(".frontsheet__line")].map((line) => line.textContent);
+    if (lines[0] !== want.first) continue;
+    return JSON.stringify(lines) === JSON.stringify(want.lines)
+      ? { id: sheet.dataset.frontSource, lines }
+      : null;
+  }
+  return null;
+}
+
+/**
+ * Runs IN THE PAGE: the page file of the open play `want.play` whose words
+ * hold `want.holding`, by the play file's binder: its path and its words.
+ */
+async function pageFileOnDisk(want) {
+  const text = await window.__prosceniumPeek(`${want.play}.proscenium`);
+  if (!text) return null;
+  const play = JSON.parse(text);
+  const walk = (rows) => rows.flatMap((row) => [row, ...walk(row.children ?? [])]);
+  for (const row of walk(play.binder ?? [])) {
+    if (typeof row.path !== "string" || !row.path.endsWith(".md")) continue;
+    const words = await window.__prosceniumPeek(row.path);
+    if (words?.includes(want.holding)) return { path: row.path, words };
+  }
+  return null;
+}
+
+/**
+ * Runs IN THE PAGE: what stands with the cast while it is selected on the
+ * page being edited (docs/app/formatting/formats-and-layout.md#FMT-184):
+ * Turn into Text as a button in sight under it, nothing over it, and the
+ * one line under the buttons saying what it does. Null until both are.
+ */
+function castTools() {
+  const button = document.querySelector(".pgchrome--editing .pagecomponent-text");
+  const box = button?.getBoundingClientRect();
+  if (!button || !box?.width || !box.height) return null;
+  const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  if (!top?.closest(".pagecomponent-text")) return null;
+  const notes = [...document.querySelectorAll(".fieldnote")].filter(
+    (note) => getComputedStyle(note).visibility === "visible",
+  );
+  if (notes.length !== 1 || button.textContent.trim() !== "Turn into Text") return null;
+  return { button: button.textContent.trim(), note: notes[0].textContent };
+}
+
+/**
+ * A new document, from the binder's New in the Script view, with its page
+ * holding the keyboard: its name, which its file is called.
+ */
+async function newDocument(page) {
+  await page.locator(".seg__btn", { hasText: "Script" }).first().click();
+  await page.locator(".binder__add").first().click();
+  await page.waitForSelector(".menu", { timeout: 5000 });
+  await page.locator(".menu .menu__item", { hasText: "Document" }).first().click();
+  await until(
+    page,
+    "the new document's page to take the cursor",
+    () => !!document.activeElement?.closest(".material .ProseMirror"),
+  );
+  const name = await page.evaluate(
+    () =>
+      document.activeElement?.closest(".material")?.querySelector(".material__title")?.value ??
+      "",
+  );
+  if (!name) throw new Error("the page with the cursor has no name");
+  return name;
+}
+
+/**
+ * Runs IN THE PAGE: the play's file named `file` as the disk holds it, found
+ * through the play file's binder as `onDisk` finds it. With `text`, only once
+ * the file ends with it (null before); without, whatever it holds.
+ */
+async function documentFile({ file, text }) {
+  const read = async (rel) => {
+    if (typeof window.__prosceniumPeek === "function") return window.__prosceniumPeek(rel);
+    try {
+      return (await window.__TAURI_INTERNALS__.invoke("vault_read", { rel })).content;
+    } catch {
+      return null;
+    }
+  };
+  const play = JSON.parse((await read("The Weight of Water.proscenium")) ?? "{}");
+  const walk = (items) => items.flatMap((it) => [it, ...walk(it.children ?? [])]);
+  const item = walk(play.binder ?? []).find((it) => it.path?.split("/").pop() === file);
+  const held = item ? await read(item.path) : null;
+  if (text === undefined) return { held };
+  return typeof held === "string" && held.endsWith(text) ? { held } : null;
+}
+
+/**
+ * Runs IN THE PAGE: which of the page's bar's Align Left, Center and Align
+ * Right is pressed ("none" for none). With `want`, only once it is that.
+ */
+function pressedAlignment(want) {
+  const on =
+    [...document.querySelectorAll(".frontedit-bar .fmt__btn")]
+      .filter(
+        (b) =>
+          ["Align Left", "Center", "Align Right"].includes(b.getAttribute("aria-label")) &&
+          b.getAttribute("aria-pressed") === "true",
+      )
+      .map((b) => b.getAttribute("aria-label"))
+      .join() || "none";
+  return want === undefined || on === want ? on : null;
+}
+
+/**
+ * Runs IN THE PAGE: whether `words` are chosen both on the page and in the
+ * editor with the keyboard. A key that moves the page's selection reaches the
+ * editor a moment after; a command run before it acts on the old one.
+ */
+function chosen(words) {
+  const editor = document.activeElement?.closest(".ProseMirror")?.editor;
+  if (!editor || getSelection()?.toString() !== words) return false;
+  const { from, to } = editor.state.selection;
+  return editor.state.doc.textBetween(from, to) === words;
+}
+
+/** The document `name`'s file comes to end with `text`; `what` says, if it does not, what it was. */
+async function documentSays(page, what, name, text) {
+  const file = `${name}.md`;
+  if (await eventually(page, documentFile, { file, text })) return;
+  const { held } = await page.evaluate(documentFile, { file });
+  throw new Error(
+    `${what}: ${file} should end ${JSON.stringify(text)}, and holds ${JSON.stringify(held)}`,
+  );
 }
 
 /**
@@ -25667,6 +35029,48 @@ async function namesReady(page) {
   });
 }
 
+/**
+ * Waits for the sheet on top to come to rest in the middle of the window
+ * below the toolbar (docs/engineering/design-system.md#UI-67), rounded on every
+ * corner, and, with `keys`, clear of a docked iPad keyboard that tall.
+ */
+async function sheetStandsCentred(page, which, keys = 0) {
+  await page.waitForSelector(".modal-scrim .sheet", { timeout: 5000 });
+  // Where the sheet stands; with `centred`, only once it has come to
+  // rest in the middle (null until then).
+  const where = (centred) => {
+    const sheet = document.querySelector(".modal-scrim .sheet");
+    if (!sheet || sheet.getAnimations().some((a) => a.playState === "running"))
+      return null;
+    const box = sheet.getBoundingClientRect();
+    const pad = getComputedStyle(sheet.closest(".modal-scrim"));
+    const top = parseFloat(pad.paddingTop);
+    const bottom = innerHeight - parseFloat(pad.paddingBottom);
+    const style = getComputedStyle(sheet);
+    const at = {
+      across: Math.round(box.left + box.width / 2 - innerWidth / 2),
+      down: Math.round(box.top - top - (bottom - box.bottom)),
+      top: Math.round(box.top),
+      bottomGap: Math.round(innerHeight - box.bottom),
+      corners: ["TopLeft", "TopRight", "BottomLeft", "BottomRight"].map((c) =>
+        parseFloat(style[`border${c}Radius`]),
+      ),
+    };
+    return !centred || (Math.abs(at.across) <= 2 && Math.abs(at.down) <= 2) ? at : null;
+  };
+  const settled = await eventually(page, where, true, 3000);
+  const at = settled ?? (await page.evaluate(where, false));
+  if (!settled)
+    throw new Error(
+      `${which} stands ${at?.across}px off centre across and ${at?.down}px down ` +
+        `(its top ${at?.top}px from the window's): it hangs where it is, not in the middle`,
+    );
+  if (at.corners.some((r) => !(r > 0)))
+    throw new Error(`${which}'s corners are ${at.corners.join(", ")}px; all four are rounded`);
+  if (keys && at.bottomGap < keys)
+    throw new Error(`${which} runs ${keys - at.bottomGap}px under the iPad's keyboard`);
+}
+
 async function openFromDocumentMenu(page, row) {
   await page.locator(".doctitle").click();
   await page.waitForSelector(".menu", { timeout: 5000 });
@@ -25674,6 +35078,124 @@ async function openFromDocumentMenu(page, row) {
     await page.getByRole("menuitem", { name: "All Formats", exact: true }).click();
   }
   await page.locator(".menu__item", { hasText: row }).first().click();
+}
+
+/**
+ * The top bar's controls that fold into More, as the wide bar names each and
+ * as More does (docs/engineering/design-system.md#UI-65).
+ */
+const BAR_CONTROLS = {
+  "Help & Tutorials": { role: "button", name: "Help & Tutorials", item: "Help & Tutorials" },
+  Feedback: { role: "button", name: "Feedback", item: "Feedback…" },
+  "Changes in text": {
+    role: "switch",
+    name: /^Changes in text/,
+    item: "Changes in Text",
+    itemRole: "menuitemcheckbox",
+  },
+  "Next change": { role: "button", name: "Next change", item: "Next Change" },
+  "Previous change": { role: "button", name: "Previous change", item: "Previous Change" },
+};
+
+/** Whether the top bar is folded, its right side's words in More. */
+function barFolded(page) {
+  return page.evaluate(() => {
+    const bar = document.querySelector(".toolbar");
+    return (
+      !!bar &&
+      (bar.classList.contains("toolbar--folded") || bar.classList.contains("toolbar--compact"))
+    );
+  });
+}
+
+/**
+ * Press one of the top bar's controls that fold: on the bar while it is wide,
+ * from More while it is folded, as a writer would. The bar folds wherever it
+ * is too cramped for its window (docs/engineering/design-system.md#UI-65): the
+ * real Mac app gives its own window buttons room, and a play with changes
+ * adds a view and a switch, so one check finds the bar wide in a browser and
+ * folded in the real app's window.
+ */
+async function pressOnTheBar(page, control) {
+  const c = BAR_CONTROLS[control];
+  if (!c) throw new Error(`the bar has no "${control}" that folds`);
+  if (!(await barFolded(page))) {
+    await page.getByRole(c.role, { name: c.name, exact: typeof c.name === "string" }).click();
+    return;
+  }
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole(c.itemRole ?? "menuitem", { name: c.item, exact: true }).click();
+}
+
+/**
+ * The window made wide enough for the wide bar, for a check of what only the
+ * wide bar shows (`what`, drawn as `selector`: the changes switch and its
+ * count), and a function to put the window back. It waits for `what` on the
+ * bar or for the bar to fold, which it may do the moment `what` arrives;
+ * where the bar stays wide, nothing changes. The window grows no wider than
+ * it must: at 1440 points the editor's bar gains a line, and the surface's
+ * trees would read another window.
+ */
+async function roomForTheWideBar(page, what, selector) {
+  const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  await until(
+    page,
+    `${what} on the bar, or the bar folded`,
+    (selector) =>
+      !!document.querySelector(`.toolbar ${selector}`) ||
+      !!document.querySelector(".toolbar")?.classList.contains("toolbar--folded"),
+    selector,
+  );
+  if (!(await barFolded(page))) return async () => {};
+  for (const width of [1280, 1440]) {
+    if (width <= size.width) continue;
+    await page.setViewportSize({ width, height: size.height });
+    const wide = await eventually(
+      page,
+      (selector) =>
+        !!document.querySelector(`.toolbar ${selector}`) &&
+        !document.querySelector(".toolbar")?.classList.contains("toolbar--folded"),
+      selector,
+      3000,
+    );
+    if (wide) return () => page.setViewportSize(size);
+  }
+  await page.setViewportSize(size);
+  throw new Error(`${what}: the bar is still folded in a window 1440 points wide`);
+}
+
+/**
+ * The export screen's tick for one page under Include, wherever it is: in the
+ * foot for four pages or fewer, and past that in Include's list, opened here
+ * (docs/app/formatting/formats-and-layout.md#FMT-222). `closeInclude` puts
+ * the list away again; with the ticks in the foot it does nothing.
+ */
+/**
+ * One of File type's six choices across the top of the export screen
+ * (docs/app/formatting/formats-and-layout.md#FMT-221), by the words it shows.
+ */
+function fileTypeTab(page, label) {
+  return page
+    .getByRole("tablist", { name: "File type" })
+    .getByRole("tab", { name: label, exact: true });
+}
+
+async function includeTick(page, name) {
+  const folded = page.locator(".exportpanel__front--folded .btn--pulldown");
+  if (!(await folded.count())) return page.locator(`.exportpanel__front [aria-label="${name}"]`);
+  if (!(await page.locator(".menu").count())) {
+    await folded.click();
+    await page.waitForSelector(".menu", { timeout: 5000 });
+  }
+  // Each row's name says its side of the script after the page's own.
+  return page.locator('.menu [role="menuitemcheckbox"]', { hasText: new RegExp(`^${name},`) });
+}
+
+async function closeInclude(page) {
+  if (!(await page.locator(".exportpanel__front--folded .btn--pulldown").count())) return;
+  if (!(await page.locator(".menu").count())) return;
+  await page.keyboard.press("Escape");
+  await page.waitForSelector(".menu", { state: "detached", timeout: 5000 });
 }
 
 /**
@@ -26350,6 +35872,133 @@ export function recordAudit(violations, surface, { findings, advisories }) {
   }
 }
 
+/**
+ * Runs IN THE PAGE, so it closes over nothing: every open sheet's and
+ * alert's text and controls, measured against the box's sides
+ * (docs/engineering/design-system.md#UI-76). The head's side padding is the
+ * sheet's inset, which its body keeps too; its foot keeps its own, narrower
+ * in a narrow window; an alert keeps its own padding. A piece of text is each
+ * line of it as drawn, cut to what its scrollers and the box leave in sight,
+ * so text scrolled away or hidden for a screen reader alone is not measured,
+ * and text running past the box's side is measured at the side. Returns, for
+ * each box with any, what stands nearer a side than its inset.
+ */
+export function sheetInsets() {
+  const out = [];
+  const boxes = document.querySelectorAll(
+    '[aria-modal="true"] > .sheet, [aria-modal="true"] > .alert',
+  );
+  for (const box of boxes) {
+    const b = box.getBoundingClientRect();
+    if (b.width < 2 || b.height < 2) continue;
+    const pad = (el) => {
+      const s = getComputedStyle(el);
+      return Math.min(parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingRight) || 0);
+    };
+    const head = box.querySelector(":scope > .sheet__head");
+    const foot = box.querySelector(":scope > .sheet__foot");
+    const inset = (el) =>
+      box.classList.contains("alert")
+        ? pad(box)
+        : foot?.contains(el)
+          ? pad(foot)
+          : head
+            ? pad(head)
+            : 0;
+    // What the element's scrollers, clips and the box leave of a rect. A side
+    // a strip that scrolls sideways cuts (Settings' sections in a narrow
+    // window) is that strip's scrolling, not the sheet's inset, so it is
+    // not measured; a body that has to scroll sideways is still measured.
+    const seen = (el, r) => {
+      let { left, right, top, bottom } = r;
+      let fromLeft = true;
+      let fromRight = true;
+      for (let a = el; a; a = a === box ? null : a.parentElement) {
+        const s = getComputedStyle(a);
+        if (a === box || s.overflowX !== "visible" || s.overflowY !== "visible") {
+          const c = a.getBoundingClientRect();
+          const strip =
+            a !== box &&
+            /auto|scroll/.test(s.overflowX) &&
+            /hidden|clip/.test(s.overflowY) &&
+            a.scrollWidth > a.clientWidth + 1;
+          if (c.left > left) {
+            left = c.left;
+            if (strip) fromLeft = false;
+          }
+          if (c.right < right) {
+            right = c.right;
+            if (strip) fromRight = false;
+          }
+          top = Math.max(top, c.top);
+          bottom = Math.min(bottom, c.bottom);
+        }
+      }
+      return right - left > 1.5 && bottom - top > 1.5 ? { left, right, fromLeft, fromRight } : null;
+    };
+    const shown = (el) =>
+      el.checkVisibility ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : true;
+    const worst = new Map();
+    const note = (el, what, r) => {
+      const v = seen(el, r);
+      if (!v) return;
+      const want = inset(el);
+      const left = v.fromLeft ? v.left - b.left : Number.POSITIVE_INFINITY;
+      const right = v.fromRight ? b.right - v.right : Number.POSITIVE_INFINITY;
+      const gap = Math.min(left, right);
+      if (gap >= want - 1) return;
+      const was = worst.get(el);
+      if (was && was.gap <= gap) return;
+      worst.set(el, {
+        what,
+        side: left <= right ? "left" : "right",
+        gap: Math.round(gap),
+        want: Math.round(want),
+      });
+    };
+    const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      const el = t.parentElement;
+      if (!el || !t.data.trim() || !shown(el)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      const what = `"${t.data.trim().replace(/\s+/g, " ").slice(0, 48)}"`;
+      for (const r of range.getClientRects()) note(el, what, r);
+    }
+    // Fields, and controls drawn with no text of their own (a checkbox's box,
+    // a switch): a control with text is measured by its text. The sheet's ×
+    // sits a step into the head's padding by design.
+    const controls =
+      'input:not([type="hidden"]), select, textarea, button, [role="checkbox"], [role="radio"], [role="switch"], [role="slider"]';
+    for (const el of box.querySelectorAll(controls)) {
+      if (!shown(el) || el.closest(".sheet__close")) continue;
+      if (!el.matches("input, select, textarea") && el.textContent.trim()) continue;
+      const name =
+        el.getAttribute("aria-label") || el.labels?.[0]?.textContent?.trim() || el.type || el.localName;
+      const kind = el.getAttribute("role") ?? el.getAttribute("type") ?? el.localName;
+      note(el, `the ${kind} "${name.slice(0, 40)}"`, el.getBoundingClientRect());
+    }
+    if (worst.size)
+      out.push({
+        sheet:
+          box.querySelector(".sheet__title, .alert__title")?.textContent?.trim() || "a sheet",
+        near: [...worst.values()],
+      });
+  }
+  return out;
+}
+
+/** What sheetInsets found, as an audit's findings: one for each box, its nearest six. */
+export function insetFindings(found, surface) {
+  return found.map(({ sheet, near }) => {
+    const by = [...near].sort((a, b) => a.gap - b.gap);
+    return `${surface} · ${sheet}: ${by.length} ${by.length === 1 ? "piece" : "pieces"} of text nearer the sheet's side than its inset (docs/engineering/design-system.md#UI-76)\n          ${by
+      .slice(0, 6)
+      .map((n) => `${n.what} ${n.gap}px from the ${n.side}, inset ${n.want}px`)
+      .join("\n          ")}`;
+  });
+}
+
 async function tutorialRead(page, rel) {
   return page.evaluate(
     async (rel) =>
@@ -26434,7 +36083,7 @@ async function tutorialSaved(page, play, lessons) {
 async function tutorialOpen(page) {
   await walkIntoPlay(page);
   if (!(await page.locator(".tutorials").count()))
-    await page.getByRole("button", { name: "Help & Tutorials", exact: true }).click();
+    await pressOnTheBar(page, "Help & Tutorials");
   await page.waitForSelector(".tutorials");
 }
 async function tutorialStart(page, title, step) {
@@ -26452,21 +36101,79 @@ async function tutorialStart(page, title, step) {
 }
 /** The guide's card, placed and saying its step. */
 async function cueReady(page) {
-  await until(
-    page,
-    "the guide is ready",
-    () => {
-      const c = document.querySelector(".tutorial-cue");
-      return (
-        !!c &&
-        !!c.querySelector(".tutorial-cue__count") &&
-        !c.textContent.includes("Getting the practice ready") &&
-        c.style.left !== "-9999px"
-      );
-    },
-    undefined,
-    15000,
-  );
+  const isReady = () => {
+    const c = document.querySelector(".tutorial-cue");
+    return (
+      !!c &&
+      !!c.querySelector(".tutorial-cue__count") &&
+      !c.textContent.includes("Getting the practice ready") &&
+      c.style.left !== "-9999px"
+    );
+  };
+  if (!(await eventually(page, isReady, undefined, 15000))) {
+    // Which it was: no card (a sheet open that hides it, or Help & Tutorials
+    // still up), a card with no count ("Lesson finished": the click that should
+    // have moved it on did nothing), or a card still getting the practice
+    // ready. A timeout alone named none of them, and a proof keeps no picture.
+    // A card left at Lesson finished is told apart further: Next Lesson
+    // disabled is a start still running; enabled, with the attempt saved
+    // unchanged, is a start that never ran or failed before it began (a
+    // finished card shows no error), and an error the app reported says which.
+    const held = await page
+      .evaluate(async () => {
+        const words = (el, n) => el.textContent.replace(/\s+/g, " ").trim().slice(0, n);
+        const c = document.querySelector(".tutorial-cue");
+        const sheet = document.querySelector(".sheet");
+        const next = c && [...c.querySelectorAll("button")].find((b) => b.textContent === "Next Lesson");
+        const progress = await (async () => {
+          try {
+            const p = JSON.parse(
+              window.__TAURI_INTERNALS__
+                ? (await window.__TAURI_INTERNALS__.invoke("tutorials_read")).content
+                : localStorage.getItem("proscenium:dev:tutorial-progress"),
+            );
+            const a = p?.attempts?.at(-1);
+            return a
+              ? `the last attempt saved is ${a.lesson} at ${a.step}, ${a.status}, ${a.id === p.course?.id ? "in" : "not in"} the course's play`
+              : "no attempt is saved";
+          } catch (e) {
+            return `the progress could not be read: ${e}`;
+          }
+        })();
+        const reported = await (async () => {
+          try {
+            const r = ((await window.__prosceniumTelemetry?.())?.errorReports ?? []).slice(-2);
+            return r.length
+              ? `the last errors reported: ${r.map((x) => `${x.code} (${x.how})`).join(", ")}`
+              : "";
+          } catch {
+            return "";
+          }
+        })();
+        return [
+          c
+            ? `the card ${c.querySelector(".tutorial-cue__count") ? "has" : "has no"} count, stands at left ${c.style.left || "(unset)"} and says "${words(c, 240)}"`
+            : "there is no card",
+          next ? `its Next Lesson is ${next.disabled ? "disabled" : "enabled"}` : "",
+          sheet ? `a sheet is open: "${words(sheet, 120)}"` : "no sheet is open",
+          document.querySelector(".tutorials") ? "Help & Tutorials is open" : "",
+          `the binder's play is "${document.querySelector(".binder__project")?.textContent.trim() ?? ""}"`,
+          `the save status says "${document.querySelector(".savestatus")?.textContent.trim() ?? ""}"`,
+          progress,
+          reported,
+        ]
+          .filter(Boolean)
+          .join("; ");
+      })
+      .catch((e) => `the page could not be read: ${e}`);
+    // Slow or stuck: ready a little later is a start that took too long.
+    const later = (await eventually(page, isReady, undefined, 10000))
+      ? "; it was ready within 10 s more"
+      : "; it was still not ready 10 s later";
+    throw new Error(
+      `timed out after ${15000 * TIME_SCALE}ms waiting for the guide is ready: ${held}${later}${await alerting(page)}`,
+    );
+  }
   await guideStill(page);
 }
 /**
@@ -26598,6 +36305,157 @@ async function guideStill(page) {
     for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
     return at() === first;
   });
+}
+/**
+ * Help › What's New in Proscenium, from the menu bar, and the sheet up. A tour
+ * still up gives way to the list by itself; one an earlier check closed at a
+ * line is picked up there (docs/app/preferences-and-help/tutorials.md#TUT-18),
+ * and its bar's Back is the list. Read before the press: a tour still up is
+ * the bar the list replaces, and its Back goes as it is pressed.
+ */
+async function whatsNewOpen(page) {
+  const live = (await page.locator(".whatsnew-tour").count()) > 0;
+  await page.evaluate(() => window.__prosceniumMenu("whats-new"));
+  if (!live) {
+    await page.waitForSelector(".whatsnew, .whatsnew-tour", { timeout: 5000 });
+    if (!(await page.locator(".whatsnew").count()))
+      await page
+        .locator(".whatsnew-tour")
+        .getByRole("button", { name: "Back to What’s New", exact: true })
+        .click();
+  }
+  await page.waitForSelector(".whatsnew", { timeout: 5000 });
+  await visible(page, ".whatsnew", { minWidth: 300, minHeight: 120 });
+}
+
+/**
+ * What's New's Show Me for the line that starts `lead`, from Help: the card
+ * and its ring settle on the control `target` names, beside it and never over
+ * it (docs/app/preferences-and-help/tutorials.md#TUT-16).
+ */
+async function whatsNewShowMe(page, lead, target) {
+  if (!(await page.locator(".whatsnew").count())) await whatsNewOpen(page);
+  await page.getByRole("button", { name: `Show Me: ${lead}`, exact: true }).click();
+  await page.waitForSelector(".whatsnew", { state: "detached" });
+  await settledOn(page, `[data-tutorial="${target}"]`, lead);
+  await beside(page, lead);
+}
+/**
+ * What's New's tour bar, up and saying `line` ("2 of 5"), drawn whole in the
+ * window: its box, to hold it to (docs/app/preferences-and-help/tutorials.md#TUT-18).
+ */
+async function tourBar(page, line) {
+  await until(
+    page,
+    `What's New's bar at ${line}`,
+    (line) => {
+      const bar = document.querySelector(".whatsnew-tour");
+      const r = bar?.getBoundingClientRect();
+      return (
+        !!r &&
+        r.width > 200 &&
+        r.height > 20 &&
+        r.left >= 0 &&
+        r.right <= innerWidth &&
+        r.bottom <= innerHeight &&
+        bar.querySelector(".whatsnew-tour__count")?.textContent === line
+      );
+    },
+    line,
+  );
+  return page.evaluate(() => {
+    const r = document.querySelector(".whatsnew-tour").getBoundingClientRect();
+    return [r.left, r.top, r.width, r.height];
+  });
+}
+/** The bar where it was (`at`, from tourBar), and on top: a press on its Back lands on it. */
+async function tourBarStill(page, at, after) {
+  await until(
+    page,
+    `What's New's bar where it was and on top, after ${after}`,
+    (at) => {
+      const bar = document.querySelector(".whatsnew-tour");
+      if (!bar) return false;
+      const r = bar.getBoundingClientRect();
+      if ([r.left, r.top, r.width, r.height].some((v, i) => Math.abs(v - at[i]) > 1)) return false;
+      const back = [...bar.querySelectorAll("button")].find(
+        (b) => b.textContent === "Back to What’s New",
+      );
+      const b = back?.getBoundingClientRect();
+      const hit = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return !!hit && back.contains(hit);
+    },
+    at,
+  );
+}
+/**
+ * What's New at the line whose control is `target`: the bar whole in the
+ * window, its words unclipped, standing above the status bar; the card in the
+ * window and clear of the bar and of the ring, so neither covers its words;
+ * and a press at the ring's middle on the control, so what the ring is drawn
+ * round is there to press (docs/app/preferences-and-help/tutorials.md#TUT-18).
+ */
+async function tourStandsClear(page, target, lead) {
+  // Self-contained, as it runs in the page: the faults when `why`, else whether there are none.
+  const faults = ({ target, why }) => {
+    const box = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el || getComputedStyle(el).display === "none") return null;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 ? r : null;
+    };
+    const bar = box(".whatsnew-tour"),
+      card = box(".tutorial-cue"),
+      ring = box(".tutorial-ring"),
+      status = box(".statusbar");
+    if (!bar || !card || !ring) return [`no ${!bar ? "bar" : !card ? "card" : "ring"}`];
+    const apart = (a, b) =>
+      a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
+    const inWindow = (r) =>
+      r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+    const found = [];
+    if (!inWindow(bar)) found.push("the bar runs out of the window");
+    if (!inWindow(card)) found.push("the card runs out of the window");
+    if (status && bar.bottom > status.top + 1) found.push("the bar stands on the status bar");
+    const clipped = [...document.querySelectorAll(".whatsnew-tour button, .whatsnew-tour span")]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+      .map((el) => el.textContent || el.getAttribute("aria-label"));
+    if (clipped.length) found.push(`the bar clips ${JSON.stringify(clipped)}`);
+    if (!apart(card, bar)) found.push("the card and the bar overlap");
+    if (!apart(card, ring)) found.push("the card and the ring overlap");
+    if (!apart(ring, bar)) found.push("the bar covers the ring");
+    const hit = document.elementFromPoint(ring.left + ring.width / 2, ring.top + ring.height / 2);
+    if (!hit?.closest(`[data-tutorial="${target}"]`))
+      found.push(`a press at the ring's middle lands on ${hit ? `${hit.tagName.toLowerCase()}.${hit.className}` : "nothing"}`);
+    return why ? found : found.length === 0;
+  };
+  if (await eventually(page, faults, { target, why: false })) return;
+  const found = await page.evaluate(faults, { target, why: true });
+  throw new Error(`What's New does not stand clear at ${lead}: ${found.join("; ")}`);
+}
+/** Every sheet and alert up stands clear above the tour's bar: it covers none of their buttons. */
+async function clearOfSheets(page) {
+  await until(page, "the sheets' buttons clear above What's New's bar", () => {
+    const bar = document.querySelector(".whatsnew-tour")?.getBoundingClientRect();
+    const up = [...document.querySelectorAll(".modal-scrim .sheet, .modal-scrim .alert")];
+    return (
+      !!bar &&
+      up.length > 0 &&
+      up.every((s) => {
+        const r = s.getBoundingClientRect();
+        return r.height > 0 && r.bottom <= bar.top + 0.5;
+      })
+    );
+  });
+}
+/** The tour's Close: the bar, the card and its ring all go. */
+async function closeTour(page) {
+  await page
+    .locator(".whatsnew-tour")
+    .getByRole("button", { name: "Close What’s New", exact: true })
+    .click();
+  await page.waitForSelector(".whatsnew-tour", { state: "detached" });
+  await page.waitForSelector(".tutorial-cue", { state: "detached" });
 }
 /** The guide's ring is on `selector`, and the guide holds still. */
 async function settledOn(page, selector, what) {
@@ -27028,6 +36886,14 @@ const PC_LONG_TITLE =
 
 /** From the Plays screen or a play: a new play named `title`, made and open. */
 async function newPlayNamed(page, title) {
+  await namingNewPlay(page);
+  await page.keyboard.type(title);
+  await page.keyboard.press("Enter");
+  await newPlayOpen(page);
+}
+
+/** From the Plays screen or a play: the row naming a new play, its title holding the keyboard. */
+async function namingNewPlay(page) {
   await page.keyboard.press("Meta+Shift+KeyO");
   await page.waitForSelector(".vault-list", { timeout: 15000 });
   // The Plays screen settled, its rows read, before its keys are pressed.
@@ -27035,11 +36901,56 @@ async function newPlayNamed(page, title) {
   await page.evaluate(pageSettles, SETTLE_TIMEOUT_MS);
   await page.locator(".vault-screen__search input").focus();
   await page.keyboard.press("Meta+KeyN");
-  await page.waitForSelector(".playrow--naming input", { timeout: 10000 });
-  await page.keyboard.type(title);
-  await page.keyboard.press("Enter");
+  await page.waitForSelector(".playrow--naming .playrow__input", { timeout: 10000 });
+}
+
+/** The play the row named, made, open and saved. */
+async function newPlayOpen(page) {
   await page.waitForSelector(".play-page", { timeout: 20000 });
   await until(page, "no save waiting or under way", saveSettled, undefined, 15000);
+}
+
+/** The script's lines as its editor holds them, each [type, words]. In the page. */
+function scriptLinesNow() {
+  const editor = document.querySelector('.ProseMirror[aria-label="Script"]')?.editor;
+  return (editor?.getJSON().content ?? []).map((node) => [
+    node.type,
+    (node.content ?? []).map((piece) => piece.text ?? "").join(""),
+  ]);
+}
+
+/** The script holding exactly `want`, each line [type, words]; what it holds instead, said. */
+async function scriptHolds(page, what, want) {
+  const deadline = Date.now() + 10000 * TIME_SCALE;
+  for (;;) {
+    const lines = await page.evaluate(scriptLinesNow);
+    if (JSON.stringify(lines) === JSON.stringify(want)) return;
+    if (Date.now() > deadline)
+      throw new Error(`${what}: the script holds ${JSON.stringify(lines)}, not ${JSON.stringify(want)}`);
+    await page.waitForTimeout(POLL_MS);
+  }
+}
+
+/**
+ * Changes opened on the script and its newest sitting read: the words it
+ * strikes and the words it adds, each mark's words one entry. Read once it
+ * marks something, so a sheet still being drawn is not read as marking none.
+ */
+async function sittingMarks(page) {
+  await page.locator(".seg__btn", { hasText: "Changes" }).first().click();
+  await page.waitForSelector(".changes .changerow--sitting", { timeout: 5000 });
+  await page.locator(".changes .changerow--sitting").first().click();
+  return until(page, "the sitting's changes, read", () => {
+    const diff = document.querySelector(".sitting__doc .change__diff");
+    const sheet = document.querySelector(".sitting__doc .redline__page");
+    if (diff?.getAttribute("aria-busy") !== "false" || !sheet) return null;
+    const words = (marks) =>
+      [...sheet.querySelectorAll(marks)]
+        .map((mark) => mark.textContent.replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+    const marked = { struck: words("del"), added: words("ins") };
+    return marked.struck.length + marked.added.length ? marked : null;
+  });
 }
 
 /** The files of the play in folder `name`, once its play file is on disk. */

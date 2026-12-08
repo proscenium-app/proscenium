@@ -21,6 +21,7 @@
  * discovery or the open files' check for changes from outside.
  */
 import type { CloudDownload } from "../storage";
+import { swallowed } from "../diagnostics/report";
 
 /** How soon the next pass looks while something is still coming down. */
 export const CLOUD_FAST_MS = 1500;
@@ -41,9 +42,26 @@ export interface CloudState {
    * folder still in iCloud, so nothing is offered into it meanwhile.
    */
   looking: boolean;
+  /**
+   * The files still coming down, folder-relative, as the last pass named them:
+   * a Mac's and a PC's passes name them, an iPad's do not
+   * (docs/engineering/cross-platform.md#PLAT-83).
+   */
+  pending: readonly string[];
+  /**
+   * Every file named as coming down since this wait began, those already down
+   * included: what the Plays screen counts against (docs/app/keeping-work/storage-and-file-format.md#STOR-209).
+   */
+  seen: readonly string[];
 }
 
-export const CLOUD_IDLE: CloudState = { downloading: false, slow: false, looking: false };
+export const CLOUD_IDLE: CloudState = {
+  downloading: false,
+  slow: false,
+  looking: false,
+  pending: [],
+  seen: [],
+};
 /** A folder just opened, before the first pass has answered. */
 export const CLOUD_LOOKING: CloudState = { ...CLOUD_IDLE, looking: true };
 
@@ -94,7 +112,7 @@ export function cloudDownloader({
   /** Whether iCloud Drive keeps the folder, until a pass says it does not. */
   let kept = true;
   /** What was waiting at the last pass, or null before the first. */
-  let last: number | null = null;
+  let last: string | null = null;
   /** When what is waiting last changed, or the wait began. */
   let movedAt = timers.now();
   let state = CLOUD_LOOKING;
@@ -107,11 +125,15 @@ export function cloudDownloader({
     stopped = true;
     cancel();
   };
+  const same = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && a.every((x, i) => x === b[i]);
   const say = (next: CloudState) => {
     if (
       next.downloading === state.downloading &&
       next.slow === state.slow &&
-      next.looking === state.looking
+      next.looking === state.looking &&
+      same(next.pending, state.pending) &&
+      same(next.seen, state.seen)
     )
       return;
     state = next;
@@ -138,7 +160,8 @@ export function cloudDownloader({
       let answer: CloudDownload | null;
       try {
         answer = await ask();
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         // No answer is no information: nothing came down and nothing is gone.
         answer = null;
       }
@@ -156,8 +179,12 @@ export function cloudDownloader({
         return;
       }
       const now = timers.now();
-      const moved = last !== null && answer.waiting !== last;
-      last = answer.waiting;
+      const pending = [...(answer.pending ?? [])].sort();
+      // What is waiting, by count and by name: a file that came down while
+      // another was sent away leaves the count as it was.
+      const waiting = `${answer.waiting}\n${pending.join("\n")}`;
+      const moved = last !== null && waiting !== last;
+      last = waiting;
       if (moved) {
         movedAt = now;
         arrived();
@@ -165,7 +192,9 @@ export function cloudDownloader({
       if (answer.waiting > 0) {
         if (!state.downloading) movedAt = now;
         const slow = now - movedAt >= CLOUD_SLOW_AFTER_MS;
-        say({ downloading: true, slow, looking: false });
+        const before = state.downloading ? state.seen : [];
+        const seen = [...new Set([...before, ...pending])].sort();
+        say({ downloading: true, slow, looking: false, pending, seen });
         later(slow ? CLOUD_SLOW_MS : CLOUD_FAST_MS);
       } else {
         say(CLOUD_IDLE);

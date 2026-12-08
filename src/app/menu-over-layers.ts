@@ -18,9 +18,12 @@ export function menuActsOverLayer(id: string, now: OverLayers): boolean {
     // ⌘/ closes its own overlay.
     case "shortcuts":
       return now.shortcutsShown;
-    // Help may copy diagnostics or open its feedback sheet above Settings.
+    // Help may copy diagnostics or open its feedback sheet above Settings,
+    // and open the Guide in the browser over anything: a writer stuck in a
+    // sheet is the one looking for it.
     case "copy-diagnostics":
     case "report-problem":
+    case "guide":
       return true;
     // Save with the format designer up saves the format in front of the
     // writer. A Mac's page and a PC's hear ⌘S before their menu does, and the

@@ -141,35 +141,33 @@
   padding: 0 var(--s-4);
   border-radius: var(--r-pill);
 }
-/* Page / Source is a segmented control: two views of one file. */
-.material__modes {
-  display: inline-flex;
-  flex: none;
-  height: var(--h-small);
-  padding: var(--s-1);
-  gap: var(--s-1);
-  background: var(--track);
-  border-radius: var(--r-control);
-}
-.material__mode {
-  background: none;
+/* A tag pressed shows its pages in the binder
+   (docs/app/organizing/workspace-model.md#WORK-100): the same pill, a button. */
+.material__tag--link {
   border: 0;
-  border-radius: var(--r-chip);
   font: inherit;
-  font-size: var(--t-small);
-  color: var(--ink); /* not --ink-2: on the track over the desk (.material__tag) */
-  padding: 0 var(--s-4);
+  font-size: var(--t-mini);
   cursor: pointer;
   transition: background var(--motion);
 }
-.material__mode:hover:not(.material__mode--on) {
-  background: var(--hover);
+.material__tag--link:hover {
+  background: linear-gradient(var(--hover), var(--hover)), var(--track);
 }
-.material__mode--on {
-  background: var(--paper);
+.material__tag--link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+/* Source: the one toggle between the page and its Markdown, borderless, the
+   header's quietest control (docs/app/organizing/workspace-model.md#WORK-51).
+   Pressed, it takes the neutral fill an inspector's button does: the source
+   is showing, not a value set. */
+.material__source {
+  flex: none;
+  color: var(--ink-2);
+}
+.material__source[aria-pressed="true"] {
+  background: var(--hover-strong);
   color: var(--ink);
-  font-weight: 500;
-  box-shadow: var(--sh-seg);
 }
 /* The desk the sheet lies on: it centres the page and keeps a strip of desk
    down each side, so the page reads as a sheet ON something rather than as the
@@ -314,9 +312,14 @@
   height: 15px;
   display: block;
 }
-.fmt__btn:hover {
+.fmt__btn:hover:not(:disabled) {
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+/* Alignment in a list, a quotation or a table (src/markdown/align.ts). */
+.fmt__btn:disabled {
+  color: var(--faint);
+  cursor: default;
 }
 .fmt__btn.is-on {
   color: var(--on-accent);
@@ -507,6 +510,33 @@
 /* A list item's paragraph is the item — it must not carry block spacing. */
 .prose li > p {
   margin: 0;
+}
+/* A checklist's item (src/markdown/checklist.ts): its box hangs where a bullet
+   does, in the list's indent beside the first line, out of the line as the
+   bullets are. The box's name is the item's words; the words the editor also
+   writes beside it for a screen reader would be read twice. */
+.prose ul[data-type="taskList"] > li::before {
+  content: none;
+}
+.prose ul[data-type="taskList"] > li > label {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  margin-right: 0.45em;
+  display: flex;
+  align-items: center;
+  /* The first line's height: the page's line-height, in its own type. */
+  height: 1.65em;
+}
+.prose ul[data-type="taskList"] > li > label > span {
+  display: none;
+}
+.prose ul[data-type="taskList"] > li > label > input {
+  margin: 0;
+  width: 0.95em;
+  height: 0.95em;
+  accent-color: var(--accent);
+  cursor: default;
 }
 .prose ul ul,
 .prose ol ol,

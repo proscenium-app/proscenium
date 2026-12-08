@@ -23,6 +23,11 @@
         - button "Duplicate “Dramatists Guild — Modern”"
         - button "More actions for “Dramatists Guild — Modern”" [haspopup]
       - listitem
+        - button "Move “Dramatists Guild — Modern (Times New Roman)” up"
+        - button "Move “Dramatists Guild — Modern (Times New Roman)” down"
+        - button "Duplicate “Dramatists Guild — Modern (Times New Roman)”"
+        - button "More actions for “Dramatists Guild — Modern (Times New Roman)”" [haspopup]
+      - listitem
         - button "Move “Proscenium House” up"
         - button "Move “Proscenium House” down"
         - button "Duplicate “Proscenium House”"

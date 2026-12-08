@@ -14,11 +14,13 @@
  * which keeps an empty act number's separator out too
  * (docs/app/formatting/formats-and-layout.md#FMT-142).
  */
+import { faceOf } from "../format/faces";
 import { PAGE_SIZES, linePitchIn, textBlockWidthIn, type HeaderFooterSpec } from "../format/spec";
 import { FACES, familyNames, type Face, type FontFaces } from "./fonts";
 import {
   dualColumns,
   furniturePositions,
+  hairlineFrom,
   SLOTS,
   type Furniture,
   type ParagraphStyle,
@@ -67,7 +69,24 @@ interface Geometry {
   pitchPt: number;
   blockIn: number;
   names: Map<StyleKey, string>;
+  styles: Map<StyleKey, ParagraphStyle>;
 }
+
+/** How tall a hairline is, points. */
+const HAIRLINE_PT = 1;
+
+/**
+ * A paragraph a point tall, the last thing in a body that ends on a pair:
+ * without it a reader adds an empty paragraph of its own after the table, a
+ * whole line tall, which on a page the pair fills to its last row is a page
+ * of its own. The pair gives the point from its own space before where it has
+ * one (docs/app/formatting/formats-and-layout.md#FMT-209).
+ */
+const HAIRLINE_STYLE =
+  `<style:style style:name="Hairline" style:family="paragraph" style:parent-style-name="Standard">` +
+  `<style:paragraph-properties fo:margin-top="${NONE}" fo:margin-bottom="${NONE}" fo:line-height="${points(HAIRLINE_PT)}"/>` +
+  `<style:text-properties fo:font-size="${points(HAIRLINE_PT)}" style:font-size-asian="${points(HAIRLINE_PT)}" style:font-size-complex="${points(HAIRLINE_PT)}"/>` +
+  `</style:style>`;
 
 /* ------------------------------------------------------------------ */
 /* Language and type                                                    */
@@ -96,15 +115,21 @@ function languageAttrs(tag: string): string {
   return western + asian + complex;
 }
 
-function fontDecls(doc: WpDocument): string {
+function fontDecls(doc: WpDocument, embeds: boolean): string {
   const { primary, fallback } = familyNames(doc.spec);
+  const { document: named } = faceOf(doc.spec);
+  const kind = `style:font-family-generic="${named.generic}" style:font-pitch="${named.pitch}"`;
   const uri = (face: Face) =>
     `<svg:font-face-uri xlink:href="${FONT_FILE[face]}" xlink:type="simple"><svg:font-face-format svg:string="truetype"/></svg:font-face-uri>`;
+  // A face the document names and does not carry is declared alone
+  // (docs/app/formatting/formats-and-layout.md#FMT-194).
+  const primaryDecl = `<style:font-face style:name="${esc(primary)}" svg:font-family="'${esc(primary)}'" ${kind}`;
   return (
     `<office:font-face-decls>` +
-    `<style:font-face style:name="${esc(primary)}" svg:font-family="'${esc(primary)}'" style:font-family-generic="modern" style:font-pitch="fixed">` +
-    `<svg:font-face-src>${FACES.map(uri).join("")}</svg:font-face-src></style:font-face>` +
-    `<style:font-face style:name="${esc(fallback)}" svg:font-family="'${esc(fallback)}'" style:font-family-generic="modern" style:font-pitch="fixed"/>` +
+    (embeds
+      ? `${primaryDecl}><svg:font-face-src>${FACES.map(uri).join("")}</svg:font-face-src></style:font-face>`
+      : `${primaryDecl}/>`) +
+    `<style:font-face style:name="${esc(fallback)}" svg:font-family="'${esc(fallback)}'" ${kind}/>` +
     `</office:font-face-decls>`
   );
 }
@@ -371,6 +396,26 @@ class AutoStyles {
   table(xml: string): void {
     this.xml.push(xml);
   }
+
+  /**
+   * A style for the gap between two pairs: an empty paragraph exactly this
+   * tall (docs/app/formatting/formats-and-layout.md#FMT-210).
+   */
+  gap(heightPt: number): string {
+    const height = points(Math.max(0.05, heightPt));
+    const key = `gap|${height}`;
+    const known = this.paragraphs.get(key);
+    if (known) return known;
+    const name = `P${this.paragraphs.size + 1}`;
+    this.paragraphs.set(key, name);
+    this.xml.push(
+      `<style:style style:name="${name}" style:family="paragraph" style:parent-style-name="Standard">` +
+        `<style:paragraph-properties fo:margin-top="${NONE}" fo:margin-bottom="${NONE}" fo:line-height="${height}"/>` +
+        `<style:text-properties fo:font-size="${points(HAIRLINE_PT)}" style:font-size-asian="${points(HAIRLINE_PT)}" style:font-size-complex="${points(HAIRLINE_PT)}"/>` +
+        `</style:style>`,
+    );
+    return name;
+  }
 }
 
 /** Where a section begins, told to its first paragraph or table. */
@@ -395,21 +440,53 @@ function inlinesXml(inlines: WpInline[], auto: AutoStyles): string {
     .join("");
 }
 
+/**
+ * One paragraph. `lessBeforePt` and `lessAfterPt` take points off its space
+ * before and after: a hairline's, below the pair it opens or stands above.
+ */
 function paragraphXml(
   p: WpParagraph,
   g: Geometry,
   auto: AutoStyles,
   opening: Opening | null,
+  lessBeforePt = 0,
+  lessAfterPt = 0,
 ): string {
   const props: string[] = [];
-  if (p.spaceBeforeRows !== undefined)
-    props.push(`fo:margin-top="${points(p.spaceBeforeRows * g.pitchPt)}"`);
+  // A reader that is given one margin of a paragraph's and not the other
+  // sets the other to nothing, rather than the style's: so a paragraph that
+  // states its space after states its space before too.
+  if (p.spaceBeforeRows !== undefined || lessBeforePt || p.spaceAfterRows) {
+    const rows = p.spaceBeforeRows ?? g.styles.get(p.style)?.spaceBeforeRows ?? 0;
+    props.push(`fo:margin-top="${points(Math.max(0, rows * g.pitchPt - lessBeforePt))}"`);
+  }
+  // The gap above the pair below it (docs/app/formatting/formats-and-layout.md#FMT-210).
+  if (p.spaceAfterRows)
+    props.push(
+      `fo:margin-bottom="${points(Math.max(0, p.spaceAfterRows * g.pitchPt - lessAfterPt))}"`,
+    );
   if (p.pageBreakBefore !== undefined)
     props.push(`fo:break-before="${p.pageBreakBefore ? "page" : "auto"}"`);
   if (p.align) props.push(`fo:text-align="${p.align}"`);
   if (p.inCell)
     props.push(`fo:margin-left="${NONE}" fo:margin-right="${NONE}" fo:keep-with-next="auto"`);
-  else if (p.indentIn) props.push(`fo:margin-left="${inches(p.indentIn)}"`);
+  else if (p.boxRule) {
+    // A text box's rule stands between its margin and its padding: the words
+    // keep their place, the rule half a cell outside them and half a row above
+    // and below, and a run of paragraphs that share it has one round them all.
+    const pad = p.boxRule.padIn;
+    props.push(
+      `fo:margin-left="${inches((p.indentIn ?? 0) - pad)}"`,
+      `fo:margin-right="${inches((p.rightIndentIn ?? 0) - pad)}"`,
+      `fo:border="${points(0.5)} solid #000000"`,
+      `fo:padding-left="${inches(pad)}" fo:padding-right="${inches(pad)}"`,
+      `fo:padding-top="${points(g.pitchPt / 2)}" fo:padding-bottom="${points(g.pitchPt / 2)}"`,
+      `style:join-border="true"`,
+    );
+  } else if (p.indentIn || p.rightIndentIn) {
+    if (p.indentIn) props.push(`fo:margin-left="${inches(p.indentIn)}"`);
+    if (p.rightIndentIn) props.push(`fo:margin-right="${inches(p.rightIndentIn)}"`);
+  }
   if (opening?.pageNumber) props.push(`style:page-number="${opening.pageNumber}"`);
   const stops = (p.tabs ?? [])
     .map(
@@ -430,12 +507,14 @@ function paragraphXml(
     : `<text:p text:style-name="${name}">${body}</text:p>`;
 }
 
+/** A pair's table. `lessBeforePt` takes points off both cells' first space before. */
 function dualXml(
   d: WpDual,
   doc: WpDocument,
   g: Geometry,
   auto: AutoStyles,
   opening: Opening | null,
+  lessBeforePt = 0,
 ): string {
   const c = dualColumns(doc.spec);
   const name = auto.nextTable();
@@ -462,6 +541,7 @@ function dualXml(
               g,
               auto,
               i === 0 && sets ? { master: null, pageNumber: null, sets } : null,
+              i === 0 ? lessBeforePt : 0,
             ),
           )
           .join("")
@@ -482,12 +562,26 @@ function dualXml(
 /* The package                                                          */
 /* ------------------------------------------------------------------ */
 
-export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
+/**
+ * The package. `fonts` are the faces it carries: a Courier Prime format's,
+ * and null for a face a document names and does not carry
+ * (docs/app/formatting/formats-and-layout.md#FMT-194).
+ */
+export function writeOdt(doc: WpDocument, fonts: FontFaces | null): Uint8Array {
   const { spec } = doc;
+  const embeds = faceOf(spec).document.embeds;
+  if (embeds && !fonts) throw new Error("An .odt of this format needs the faces it embeds.");
+  const carried = embeds && fonts ? fonts : null;
+  const files = carried ? FACES : [];
   const names = new Map<StyleKey, string>(
     doc.styles.map((style) => [style.key, styleName(style.name)]),
   );
-  const g: Geometry = { pitchPt: linePitchIn(spec) * 72, blockIn: textBlockWidthIn(spec), names };
+  const g: Geometry = {
+    pitchPt: linePitchIn(spec) * 72,
+    blockIn: textBlockWidthIn(spec),
+    names,
+    styles: new Map(doc.styles.map((style) => [style.key, style])),
+  };
   const auto = new AutoStyles();
 
   // Master pages: the opening sheets bare, the script with its furniture, the
@@ -529,6 +623,8 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
       : "");
 
   const body: string[] = [variableDecls(doc)];
+  const lastSection = doc.sections[doc.sections.length - 1];
+  const endsOnPair = lastSection?.items[lastSection.items.length - 1]?.kind === "dual";
   for (const section of doc.sections) {
     const opens: Opening = {
       master:
@@ -544,13 +640,28 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
       pageNumber: section.kind === "script" ? (section.firstPageNumber ?? null) : null,
       sets: variableSets(section, doc),
     };
+    // A body that ends on a pair ends on a hairline, whose point comes out of
+    // the gap above the pair where there is one (see `HAIRLINE_STYLE`).
+    const end = section.items.length - 1;
+    const from =
+      endsOnPair && section === lastSection
+        ? hairlineFrom(section.items, end, g.styles, HAIRLINE_PT / g.pitchPt)
+        : null;
     section.items.forEach((item, i) => {
       const opening = i === 0 ? opens : null;
-      body.push(
-        item.kind === "dual"
-          ? dualXml(item, doc, g, auto, opening)
-          : paragraphXml(item, g, auto, opening),
-      );
+      if (item.kind === "gap") {
+        const less = i === end - 1 && from === "above" ? HAIRLINE_PT : 0;
+        body.push(`<text:p text:style-name="${auto.gap(item.rows * g.pitchPt - less)}"/>`);
+        return;
+      }
+      if (item.kind !== "dual") {
+        const lessAfter = i === end - 1 && from === "above" ? HAIRLINE_PT : 0;
+        body.push(paragraphXml(item, g, auto, opening, 0, lessAfter));
+        return;
+      }
+      const closes = endsOnPair && section === lastSection && i === end;
+      body.push(dualXml(item, doc, g, auto, opening, closes && from === "pair" ? HAIRLINE_PT : 0));
+      if (closes) body.push(`<text:p text:style-name="Hairline"/>`);
     });
     if (!section.items.length && (opens.master || opens.sets)) {
       body.push(paragraphXml({ kind: "p", style: "action", inlines: [] }, g, auto, opens));
@@ -567,7 +678,7 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
     `<style:paragraph-properties fo:margin-top="${NONE}" fo:margin-bottom="${NONE}" fo:line-height="${points(g.pitchPt)}"/></style:style>`;
 
   const stylesXml =
-    `${XML_DECLARATION}<office:document-styles ${NS} office:version="1.3">${fontDecls(doc)}` +
+    `${XML_DECLARATION}<office:document-styles ${NS} office:version="1.3">${fontDecls(doc, carried !== null)}` +
     `<office:styles>${standard}${doc.styles.map((style) => styleXml(style, doc, g)).join("")}</office:styles>` +
     `<office:automatic-styles>` +
     pageLayout("PageFront", doc, false, false) +
@@ -576,8 +687,8 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
     `</office:automatic-styles><office:master-styles>${masters}</office:master-styles></office:document-styles>`;
 
   const contentXml =
-    `${XML_DECLARATION}<office:document-content ${NS} office:version="1.3">${fontDecls(doc)}` +
-    `<office:automatic-styles>${auto.xml.join("")}</office:automatic-styles>` +
+    `${XML_DECLARATION}<office:document-content ${NS} office:version="1.3">${fontDecls(doc, carried !== null)}` +
+    `<office:automatic-styles>${auto.xml.join("")}${endsOnPair ? HAIRLINE_STYLE : ""}</office:automatic-styles>` +
     `<office:body><office:text>${body.join("")}</office:text></office:body></office:document-content>`;
 
   const metaXml =
@@ -597,10 +708,12 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
           `<manifest:file-entry manifest:full-path="${path}" manifest:media-type="text/xml"/>`,
       )
       .join("") +
-    FACES.map(
-      (face) =>
-        `<manifest:file-entry manifest:full-path="${FONT_FILE[face]}" manifest:media-type="application/x-font-ttf"/>`,
-    ).join("") +
+    files
+      .map(
+        (face) =>
+          `<manifest:file-entry manifest:full-path="${FONT_FILE[face]}" manifest:media-type="application/x-font-ttf"/>`,
+      )
+      .join("") +
     `</manifest:manifest>`;
 
   return zipEntries([
@@ -609,7 +722,7 @@ export function writeOdt(doc: WpDocument, fonts: FontFaces): Uint8Array {
     { path: "content.xml", data: contentXml },
     { path: "styles.xml", data: stylesXml },
     { path: "meta.xml", data: metaXml },
-    ...FACES.map((face) => ({ path: FONT_FILE[face], data: fonts[face] })),
+    ...(carried ? files.map((face) => ({ path: FONT_FILE[face], data: carried[face] })) : []),
     { path: "META-INF/manifest.xml", data: manifest },
   ]);
 }

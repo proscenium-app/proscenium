@@ -23,7 +23,7 @@
     - treeitem "Characters" [level=2]
     - treeitem "Setting" [level=2]
     - treeitem "Practice Play" [level=1]
-    - treeitem "Characters" [level=1] [expanded]
+    - treeitem "Character Notes" [level=1] [expanded]
     - treeitem "Notes" [level=1] [expanded]
     - treeitem "Untitled Rename “Untitled” Actions for “Untitled”" [level=1] [selected]
       - button "Rename “Untitled”"
@@ -41,17 +41,17 @@
     - textbox "File name"
     - button "Edit Tags"
     - status [live=polite]
-    - group "View"
-      - button "Page" [pressed]
-      - button "Source"
+    - button "Source"
   - toolbar "Formatting"
     - button "Paragraph style: Body Text" [haspopup]
     - button "Bold"
     - button "Italic"
+    - button "Underline"
     - button "Inline code"
     - button "Link"
     - button "Bulleted list"
     - button "Numbered list"
+    - button "Checklist"
     - button "Insert table"
     - button "Insert divider"
   - textbox
@@ -67,6 +67,7 @@
   - paragraph
 - contentinfo
   - button "<self-test home>/home/Library/Application Support/org.habiby.proscenium.selftest/tutorials/sessions/<id>/Practice Play"
+  - button "Running time: under a minute"
   - button "Zoom out"
   - button "Zoom: Fit width · 62%" [haspopup]
   - button "Zoom in"

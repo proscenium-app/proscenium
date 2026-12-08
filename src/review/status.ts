@@ -5,7 +5,7 @@
  * What a chosen change says to a screen reader, and when
  * (docs/app/keeping-work/storage-and-file-format.md#STOR-186).
  *
- * Changes opens on an entry and reads it at once. When Versions… opened it,
+ * Changes opens on an entry and reads it at once. When Version History… opened it,
  * Changes has something of its own to say too (what it found), at the same
  * moment, and the announcer keeps only the last of two messages that close
  * together: a comparison that could not be read went unsaid. So while

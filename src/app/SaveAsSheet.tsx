@@ -152,7 +152,7 @@ export function SaveAsSheet({
               onVersions();
             }}
           >
-            Versions…
+            Version History…
           </Button>
           <span className="sheet__spacer" />
           <Button onClick={onClose}>Cancel</Button>
@@ -165,7 +165,7 @@ export function SaveAsSheet({
       <div className="saveas">
         <p className="saveas__saved">
           “{playName}” is saved. Proscenium saves as you write, and keeps earlier versions of the
-          script in Versions.
+          script in Version History.
         </p>
         <fieldset className="saveas__list">
           <legend className="saveas__legend seclabel">Make a Copy</legend>

@@ -23,6 +23,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDownIcon, ArrowUpIcon, Button, IconButton, TrashIcon, announce } from "../../ui";
 import { MAX_STATUSES, MAX_STATUS_CHARS } from "../../storage/settings-model";
 import { AS_TYPED } from "../../ui/as-typed";
+import { takeSettingsSpot } from "../../ui/settings-open";
 
 type Part = "name" | "up" | "down";
 /** Where focus goes once a change has rendered: a row can remount under a new name. */
@@ -48,6 +49,19 @@ export function StatusList({
      rename snap back, with no reason on screen. */
   const [problem, setProblem] = useState("");
   const problemId = useId();
+
+  /* Opened from a status menu's Edit Statuses… on the Plays screen
+     (docs/app/organizing/workspace-model.md#WORK-105): the list in view, under
+     its heading, and the keyboard in its first status, or in New Status when
+     there is none. After the sheet's own layout effects, which put focus on
+     the section and scroll the panel to its top. */
+  useEffect(() => {
+    if (!takeSettingsSpot("play-statuses")) return;
+    const field =
+      listRef.current?.querySelector<HTMLElement>('[data-part="name"]') ?? addRef.current;
+    listRef.current?.closest(".settings__group")?.scrollIntoView({ block: "start" });
+    field?.focus({ preventScroll: true });
+  }, []);
 
   useLayoutEffect(() => {
     if (!refocus) return;

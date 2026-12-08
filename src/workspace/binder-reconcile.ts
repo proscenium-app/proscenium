@@ -36,6 +36,7 @@ import { flatten } from "./binder";
 import { isPlayFileName, type BinderItem, type BinderItemType } from "./play-file";
 import { isProviderConflictCopy } from "./sync-names";
 import { isUlid, ulid } from "../storage/ulid";
+import { swallowed } from "../diagnostics/report";
 
 /**
  * The atomic-write temp sibling (docs/app/keeping-work/storage-and-file-format.md#STOR-D9): `.<name>.<random>.tmp`, hidden,
@@ -377,7 +378,8 @@ async function reconcileWalk(
         const fields = splitFrontMatter(content).fields;
         if (fields.type && fields.id && (isUlid(fields.id) || knownIds.has(fields.id)))
           ids.set(node.path, fields.id);
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         content = null; // unreadable (evicted, binary): type it by name
       }
     }

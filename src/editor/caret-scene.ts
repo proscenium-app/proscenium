@@ -174,6 +174,29 @@ export function useSceneProgress(editor: Editor | null, ordinal: number | null):
 }
 
 /**
+ * The scene the page map lights when a read finds nothing (a gutter, a script
+ * still parked or not laid out): the one it held, while the script has that
+ * scene, of `scenes`; otherwise the scene the caret is in (`caret`), or the
+ * first, which is what the start of the play reads as.
+ *
+ * The editor outlives a script switch, so what is held may be no answer for
+ * this script. Between two plays it holds an empty one, with no scenes and so
+ * nothing lit, and a play opened next whose first reads came before its pages
+ * were laid out kept that nothing: its strip lit no scene until the writer
+ * scrolled. A scene held past the script's last, another play's or one since
+ * taken out, is no answer either.
+ */
+export function heldScene(
+  held: number | null,
+  scenes: number,
+  caret: number | null,
+): number | null {
+  if (held !== null && held < scenes) return held;
+  if (scenes === 0) return null;
+  return caret !== null && caret < scenes ? caret : 0;
+}
+
+/**
  * Which scene is ON SCREEN — the answer the page map needs.
  *
  * `useCaretScene` answers "where is the caret", and the strip used to mark that.
@@ -199,16 +222,24 @@ export function useVisibleScene(editor: Editor | null, enabled = true): number |
     }
     let frame = 0;
 
+    /** A read that found nothing: the answer before it, if it is one for this script. */
+    const holdOnly = () => {
+      const { doc, selection } = editor.state;
+      const scenes = sceneStarts(doc).length;
+      const caret = sceneOrdinalAt(doc, selection.head);
+      setOrdinal((held) => heldScene(held, scenes, caret));
+      return false;
+    };
+
     const read = () => {
-      frame = 0;
       const point = readingPoint(editor);
       // Parked, the answer is the one the pane last gave, still true when
       // the script comes back to the scroll that pane kept.
-      if (!point) return false;
+      if (!point) return holdOnly();
       const at = editor.view.posAtCoords(point);
       // Past the end of the text (or in a gutter) posAtCoords finds nothing.
       // Holding the last answer beats blanking the marker mid-scroll.
-      if (!at) return false;
+      if (!at) return holdOnly();
       const doc = editor.state.doc;
       const ord = sceneOrdinalAt(doc, at.pos);
       // Above the first scene heading — front matter, an act title — is still
@@ -228,10 +259,22 @@ export function useVisibleScene(editor: Editor | null, enabled = true): number |
       return true;
     };
 
+    /* Each answer is retried for a few frames when it finds nothing: the
+       editor is often still parked or unlaid-out when it is asked, at mount
+       and again when another script is put in it, and one failed read left
+       the strip unmarked until the writer happened to scroll. Bounded, so a
+       script that genuinely has no scenes costs ten frames and stops. */
+    let tries = 0;
+    const attempt = () => {
+      frame = 0;
+      if (read() || (tries += 1) >= 10) return;
+      frame = requestAnimationFrame(attempt);
+    };
     // rAF-coalesced: scroll fires far faster than the strip can change, and
     // posAtCoords hit-tests.
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(read);
+      tries = 0;
+      if (!frame) frame = requestAnimationFrame(attempt);
     };
 
     /* Scroll does not bubble, and the element that scrolls may not exist yet
@@ -247,23 +290,21 @@ export function useVisibleScene(editor: Editor | null, enabled = true): number |
     const shown =
       typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(schedule);
     shown?.observe(editor.view.dom);
+    /* The script's own size too, as the place marker reads it: pages laid out
+       after a script is put in the editor move every heading without a
+       scroll or an edit to say so. */
+    const sized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    sized?.observe(editor.view.dom);
 
-    /* The first answer, retried for a few frames: at mount the editor is often
-       still parked or unlaid-out, and one failed read would leave the strip
-       unmarked until the writer happened to scroll. Bounded, so a script that
-       genuinely has no scenes costs ten frames and stops. A hidden document
-       never fires rAF (the preview pane runs with document.hidden true), so
-       the first attempt is synchronous and the retries are the bonus. */
-    let tries = 0;
-    const settle = () => {
-      if (read() || (tries += 1) >= 10) return;
-      requestAnimationFrame(settle);
-    };
-    settle();
+    /* The first answer at once: a hidden document never fires rAF (the
+       preview pane runs with document.hidden true), so the first attempt is
+       synchronous and the retries are the bonus. */
+    attempt();
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
       shown?.disconnect();
+      sized?.disconnect();
       document.removeEventListener("scroll", schedule, { capture: true });
       window.removeEventListener("resize", schedule);
       editor.off("update", schedule);

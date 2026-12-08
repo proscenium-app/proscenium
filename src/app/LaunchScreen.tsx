@@ -22,30 +22,42 @@
  * launch would be one more thing flashing past on the way in. Only a launch
  * slow enough to wonder about (a folder or a play still coming down from
  * iCloud) shows the app's mark and what it is opening, and they fade in after
- * a second (plays.css), so a quick launch never shows them.
+ * a second (plays.css), so a quick launch never shows them. A play or a script
+ * still coming down from the cloud shows the card an open waiting on its file
+ * shows anywhere, with its Cancel
+ * (docs/app/keeping-work/storage-and-file-format.md#STOR-210): a launch offline
+ * would otherwise stand here until the file came.
  */
+import type { ReactNode } from "react";
 import { AppMarkIcon } from "../ui";
 import { dragRegion } from "../ui/system-traits";
 
 export function LaunchScreen({
   play,
+  wait = null,
 }: {
   /** The play the launch is walking into, once it has chosen one. */
   play: string | null;
+  /** The card of an open waiting on its file, in place of the launch's own. */
+  wait?: ReactNode;
 }) {
   return (
     <div className="launch-screen">
       {/* The window can still be moved by its top edge while this is up. */}
       <div className="launch-screen__bar" {...dragRegion()} />
       <div className="launch-screen__desk">
-        <div className="launch-screen__card">
-          <span className="empty-card__icon">
-            <AppMarkIcon size={64} />
-          </span>
-          <p className="launch-screen__what">
-            {play ? `Opening “${play}”…` : "Opening your plays…"}
-          </p>
-        </div>
+        {wait ? (
+          <div className="launch-screen__card">{wait}</div>
+        ) : (
+          <div className="launch-screen__card">
+            <span className="empty-card__icon">
+              <AppMarkIcon size={64} />
+            </span>
+            <p className="launch-screen__what">
+              {play ? `Opening “${play}”…` : "Opening your plays…"}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

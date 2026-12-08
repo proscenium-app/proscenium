@@ -57,6 +57,34 @@ describe("placing the guide's card", () => {
     expect(p.left).toBe((1280 - 300) / 2);
     expect(inside(at(p))).toBe(true);
   });
+  test("off a box it must not stand on, measured from the target alone", () => {
+    // What's New's bar in the middle of the window's foot, the running time at its right.
+    const bar = { left: 460, top: 722, width: 360, height: 36 };
+    const status = { left: 1120, top: 774, width: 80, height: 20 };
+    const p = placeCard(status, card, window, undefined, [], undefined, [bar]);
+    expect(p.side).toBe("above");
+    expect(p.top).toBe(774 - 12 - card.height);
+    expect(overlaps(at(p), bar)).toBe(false);
+    // A box over the room above: the next side that clears it.
+    const under = { left: 1110, top: 600, width: 170, height: 160 };
+    const q = placeCard(status, card, window, undefined, [], undefined, [under]);
+    expect(q.side).toBe("left");
+    expect(overlaps(at(q), under)).toBe(false);
+    expect(overlaps(at(q), status)).toBe(false);
+  });
+  test("slid along the target past a box to keep off, its arrow still at the target", () => {
+    // The real app's window: the bar reaches past the left of the running time's card.
+    const win = { left: 0, top: 0, width: 1100, height: 760 };
+    const bar = { left: 372, top: 688, width: 357, height: 28 };
+    const runtime = { left: 808, top: 738, width: 80, height: 20 };
+    const small = { width: 300, height: 78 };
+    const p = placeCard(runtime, small, win, undefined, [], undefined, [bar]);
+    expect(p.side).toBe("above");
+    expect(p.top).toBe(738 - 12 - 78);
+    expect(p.left).toBeGreaterThanOrEqual(729);
+    expect(p.left + (p.arrow ?? 0)).toBe(848);
+    expect(overlaps({ ...p, ...small }, bar)).toBe(false);
+  });
   test("in a window too small for any side, it stays on screen on the roomiest side", () => {
     const tiny = { left: 0, top: 0, width: 360, height: 200 };
     const p = placeCard({ left: 100, top: 60, width: 100, height: 80 }, card, tiny);

@@ -3,7 +3,7 @@
 
 /**
  * An anonymous copy, for a contest or festival that reads a play without its
- * writer's name (docs/app/formatting/formats-and-layout.md#FMT-143).
+ * writer's name (docs/app/formatting/formats-and-layout.md#FMT-207).
  *
  * It belongs to the export, not to the play: the writer's own pages keep
  * their name, and the next copy — for an agent, a director — carries it again

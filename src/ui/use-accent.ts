@@ -26,10 +26,12 @@ import {
   browserStorage,
   type AccentId,
   type Appearance,
+  type BackdropId,
+  type PageColorId,
 } from "../storage/settings-model";
 import { applySystemAccent, rememberedSystemAccent } from "./system-accent";
 
-export type { AccentId };
+export type { AccentId, BackdropId, PageColorId };
 
 /*
  * The swatch and its name are the whole description: a colour needs no
@@ -51,6 +53,44 @@ export const ACCENTS = [
 export const DEFAULT_ACCENT: AccentId = "gilt";
 
 /**
+ * The backdrops (docs/engineering/design-system.md#UI-D113), named as the
+ * accents are: for what they are made of. Their colours live in tokens.css
+ * alone; Settings draws each swatch by setting `data-backdrop` on it.
+ */
+export const BACKDROPS = [
+  { id: "muslin", name: "Muslin" },
+  { id: "linen", name: "Linen" },
+  { id: "bronze", name: "Bronze" },
+  { id: "graphite", name: "Graphite" },
+  { id: "baize", name: "Baize" },
+  { id: "slate", name: "Slate" },
+] as const satisfies readonly { id: BackdropId; name: string }[];
+
+export const DEFAULT_BACKDROP: BackdropId = "muslin";
+
+/** The page on screen (docs/engineering/design-system.md#UI-D113); its colour is tokens.css's. */
+export const PAGE_COLORS = [
+  { id: "cream", name: "Cream" },
+  { id: "white", name: "White" },
+] as const satisfies readonly { id: PageColorId; name: string }[];
+
+export const DEFAULT_PAGE_COLOR: PageColorId = "cream";
+
+/** `data-page-color` on the document element: the sheets' paper. */
+export function applyPageColor(pageColor: PageColorId): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset.pageColor = pageColor;
+}
+
+/** `data-backdrop` on the document element, and the chrome's theme colour with it. */
+export function applyBackdrop(backdrop: BackdropId): void {
+  if (typeof document === "undefined") return;
+  if (document.documentElement.dataset.backdrop === backdrop) return;
+  document.documentElement.dataset.backdrop = backdrop;
+  applyThemeColor();
+}
+
+/**
  * Applied before React mounts, so the first paint is never the wrong colour —
  * a frame of the wrong accent is the kind of flash you see once and then cannot
  * stop seeing. Reads the settings mirror (or the pre-model accent key, on the
@@ -60,6 +100,8 @@ export const DEFAULT_ACCENT: AccentId = "gilt";
 export function applyStoredAccent(): void {
   const settings = readMirror(browserStorage());
   document.documentElement.dataset.accent = settings.accent;
+  document.documentElement.dataset.backdrop = settings.backdrop;
+  document.documentElement.dataset.pageColor = settings.pageColor;
   // The Mac's accent as it last answered, for Follow Mac; asked again at once (main.tsx).
   applySystemAccent(rememberedSystemAccent());
   applyAppearance(settings.appearance);

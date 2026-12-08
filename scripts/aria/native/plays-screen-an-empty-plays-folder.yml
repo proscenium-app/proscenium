@@ -1,0 +1,26 @@
+- banner
+  - button "Help & Tutorials"
+  - button "Feedback"
+- main
+  - sectionheader
+    - heading "outside" [level=1]
+    - none
+      - textbox "Search plays"
+    - button "New Play" [haspopup]
+    - button "Import a Draft…"
+  - sectionheader
+    - heading "Plays" [level=2]
+    - paragraph
+    - paragraph
+  - region "Three ways to begin"
+    - heading "Three ways to begin" [level=3]
+    - button "Start a Blank Play"
+    - paragraph
+    - button "Import a Draft…"
+    - paragraph
+    - button "Open the Sample Play"
+    - paragraph
+- contentinfo
+  - button "/dev/outside"
+- status [live=polite]
+- alert [live=assertive]

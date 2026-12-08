@@ -539,6 +539,37 @@ function checkJs(code: string, file: string) {
     return null;
   };
 
+  // The module's own names: what it declares at its top level is its own
+  // everywhere in it, never the global of that name. A minifier names the
+  // bundle's own classes and constants in two or three letters, and one came
+  // out `ML`, a Web API's name, so `new ML()` read as that API (2026-12-04).
+  // Only the top level counts: a name bound inside a function does not hide a
+  // global used outside it.
+  const own = new Set<string>();
+  const bind = (p: acorn.Node | null | undefined): void => {
+    if (!p) return;
+    if (p.type === "Identifier") own.add((p as acorn.Identifier).name);
+    else if (p.type === "ObjectPattern")
+      for (const q of (p as acorn.ObjectPattern).properties)
+        bind(q.type === "RestElement" ? q : (q as acorn.Property).value);
+    else if (p.type === "ArrayPattern") for (const q of (p as acorn.ArrayPattern).elements) bind(q);
+    else if (p.type === "RestElement") bind((p as acorn.RestElement).argument);
+    else if (p.type === "AssignmentPattern") bind((p as acorn.AssignmentPattern).left);
+  };
+  for (const s of ast.body) {
+    const d =
+      (s.type === "ExportNamedDeclaration" || s.type === "ExportDefaultDeclaration") &&
+      (s as acorn.ExportNamedDeclaration).declaration
+        ? ((s as acorn.ExportNamedDeclaration).declaration as acorn.Node)
+        : s;
+    if (d.type === "ClassDeclaration" || d.type === "FunctionDeclaration")
+      bind((d as acorn.ClassDeclaration).id);
+    else if (d.type === "VariableDeclaration")
+      for (const v of (d as acorn.VariableDeclaration).declarations) bind(v.id);
+    else if (d.type === "ImportDeclaration")
+      for (const sp of (d as acorn.ImportDeclaration).specifiers) bind(sp.local);
+  }
+
   const parents = new Map<acorn.Node, acorn.Node>();
   walk.fullAncestor(ast, (node, _state, ancestors) => {
     const parent = ancestors.at(-2);
@@ -709,7 +740,7 @@ function checkJs(code: string, file: string) {
           : null
         : nameOf(m.property);
       if (!member) return;
-      if (m.object.type === "Identifier") {
+      if (m.object.type === "Identifier" && !own.has((m.object as acorn.Identifier).name)) {
         const receiver = (m.object as acorn.Identifier).name;
         const builtin = BUILTINS[receiver];
         const staticCompat = (builtin?.[member] as Node | undefined)?.__compat;
@@ -743,6 +774,7 @@ function checkJs(code: string, file: string) {
       const callee = (node as acorn.NewExpression).callee;
       if (callee.type !== "Identifier") return;
       const name = (callee as acorn.Identifier).name;
+      if (own.has(name)) return;
       const entry = BUILTINS[name] ?? API[name];
       if (entry?.__compat)
         check(
@@ -758,7 +790,7 @@ function checkJs(code: string, file: string) {
       if (c.callee.type === "Identifier") {
         const name = (c.callee as acorn.Identifier).name;
         const entry = (API[name] ?? API.Window?.[name]) as Node | undefined;
-        if (/^[a-z]/.test(name) && entry?.__compat) {
+        if (/^[a-z]/.test(name) && !own.has(name) && entry?.__compat) {
           check(
             API[name] ? `api.${name}` : `api.Window.${name}`,
             entry.__compat,
@@ -798,6 +830,7 @@ function canary() {
   // function it lacks.
   const api = engine.canary.api;
   const member = api.split(".").at(-1);
+  const receiver = api.split(".")[0];
   const colour = engine.canary.colour;
   const fixtures = [
     ["unguarded method", "js", `${api}();`, true],
@@ -813,6 +846,12 @@ function canary() {
     ["optional use elsewhere", "js", `${api}?.(); ${api}();`, true],
     ["guard cannot cross function", "js", `if (${api}) { callback = () => ${api}(); }`, true],
     ["call used as condition", "js", `if (${api}()) {}`, true],
+    [
+      "a function's own name hides no global",
+      "js",
+      `function f(){const ${receiver}={};} ${api}();`,
+      true,
+    ],
     ["direct colour function", "css", `.audit{color:${colour}}`, true],
     ["custom property function", "css", `.audit{--ink:${colour};color:var(--ink)}`, true],
     [
@@ -827,6 +866,8 @@ function canary() {
     ["local optional call", "js", `${api}?.();`, false],
     ["local nullish guard", "js", `if (${api} != null) ${api}();`, false],
     ["probe alone", "js", `function probe(){return typeof ${api};}`, false],
+    ["the module's own name", "js", `const ${receiver}={${member}(){}}; ${api}();`, false],
+    ["the module's own class", "js", `class ${receiver}{static ${member}(){}} ${api}();`, false],
     ["ordinary colour fallback", "css", `.audit{color:black;color:${colour}}`, false],
   ] as const;
   for (const [label, kind, source, shouldFail] of fixtures) {

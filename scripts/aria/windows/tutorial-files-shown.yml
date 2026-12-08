@@ -24,8 +24,8 @@
       - treeitem "Characters" [level=2]
       - treeitem "Setting" [level=2]
     - treeitem "Practice Play" [level=1]
-    - treeitem "Characters" [expanded] [level=1]
-    - group "Characters": Empty
+    - treeitem "Character Notes" [expanded] [level=1]
+    - group "Character Notes": Empty
     - treeitem "Notes" [expanded] [level=1]
     - group "Notes": Empty
     - treeitem "Untitled Rename “Untitled” Actions for “Untitled”" [level=1] [selected]:
@@ -41,13 +41,12 @@
   - textbox "File name"
   - button "Edit Tags"
   - status
-  - group "View":
-    - button "Page" [pressed]
-    - button "Source"
+  - button "Source"
   - toolbar "Formatting":
     - 'button "Paragraph style: Body Text"': Body Text
     - button "Bold"
     - button "Italic"
+    - button "Underline"
     - button "Inline code":
       - img
     - button "Link":
@@ -55,6 +54,8 @@
     - button "Bulleted list":
       - img
     - button "Numbered list":
+      - img
+    - button "Checklist":
       - img
     - button "Insert table":
       - img
@@ -73,6 +74,7 @@
   - paragraph: A document is a blank page — it carries no front matter to edit. The whole file is yours.
 - contentinfo:
   - button "<app data>\\tutorials\\sessions\\<id>\\Practice Play"
+  - 'button "Running time: under a minute"': under a minute
   - text: <save status>
   - button "Zoom out"
   - 'button "Zoom: Fit width · 82%"': Fit width · 82%

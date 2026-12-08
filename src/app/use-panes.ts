@@ -40,6 +40,7 @@ import {
 } from "./panes";
 import type { DropZone, TabDrag } from "./PaneTree";
 import { legacyPanesKey, panesKey } from "../workspace/play-memory";
+import { swallowed } from "../diagnostics/report";
 
 // The keys are spelled once, with the play's other memory (play-memory.ts).
 const KEY = panesKey;
@@ -59,7 +60,8 @@ function load(root: string | null): PaneNode {
       const migrated = fromLegacyLayout(JSON.parse(legacy));
       if (migrated) return migrated;
     }
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* chrome preference only — a bad layout must never block opening a play */
   }
   return defaultTree();
@@ -112,7 +114,8 @@ export function usePanes(root: string | null) {
     if (!root) return;
     try {
       localStorage.setItem(KEY(root), JSON.stringify(tree));
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* chrome preference only */
     }
   }, [tree, root]);

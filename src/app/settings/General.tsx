@@ -27,6 +27,7 @@ const LAUNCH_OPTIONS: { value: OpenAtLaunch; label: string }[] = [
 export function General({
   playsFolder,
   wherePlaysLive,
+  keepDownloaded = null,
   canReveal,
   onChangePlaysFolder,
 }: {
@@ -34,6 +35,12 @@ export function General({
   playsFolder: string | null;
   /** The one sentence about where the plays live (docs/app/keeping-work/storage-and-file-format.md#STOR-D11). */
   wherePlaysLive: string;
+  /**
+   * How to keep every play on this computer, where the sync service lets the
+   * writer (docs/app/keeping-work/storage-and-file-format.md#STOR-212): said
+   * beside the folder, where a writer who wants it looks.
+   */
+  keepDownloaded?: string | null;
   /** This build has a Finder to show a folder in (capabilities, never platform). */
   canReveal: boolean;
   onChangePlaysFolder: () => void;
@@ -82,6 +89,7 @@ export function General({
             instead.
           </Note>
         )}
+        {playsFolder && keepDownloaded && <Note>{keepDownloaded}</Note>}
       </Group>
 
       {/* Both choices say what they do, so neither carries a note. */}

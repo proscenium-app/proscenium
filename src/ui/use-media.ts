@@ -40,14 +40,18 @@ export const COARSE = "(pointer: coarse)";
  *
  *  - `wide`: everything in its place, as on a Mac.
  *  - `folded`: on a finger, below 1000 points, where 44-point controls no
- *    longer fit beside the view switcher: Help, Feedback, Settings and the
- *    changes switch go into More.
+ *    longer fit beside the view switcher, and on any pointer when the wide
+ *    bar is too cramped for its window (src/app/use-cramped-bar.ts): Help,
+ *    Feedback, Settings and the changes switch go into More.
  *  - `compact`: below 700 points on any pointer (a third of a Split View, a
  *    small Stage Manager window): the view switcher is a pop-up, and the
  *    split and the inspector join More.
  *
- * A Mac's window is never under 820 points, and its pointer is never a
- * finger, so a Mac's bar never folds.
+ * A Mac's window is never under 820 points, so a Mac's bar is never
+ * compact. It folds when it is cramped: the window's buttons take 70 points
+ * of its left side, and the changes switch widens its right, so under about
+ * 1030 points, and wider with the switch, the switcher once lay over the
+ * play's title, which is also the document menu.
  */
 export type ToolbarFold = "wide" | "folded" | "compact";
 
@@ -56,15 +60,34 @@ export const FOLDED_BELOW = 1000;
 /** Below this many points, any bar is compact. */
 export const COMPACT_BELOW = 700;
 
-/** The fold for a window this wide, on a finger or a pointer. */
-export function toolbarFold(finger: boolean, width: number): ToolbarFold {
+/**
+ * The fold for a window this wide, on a finger or a pointer, and whether the
+ * wide bar was found too cramped for it.
+ */
+export function toolbarFold(finger: boolean, width: number, cramped = false): ToolbarFold {
   if (width < COMPACT_BELOW) return "compact";
-  return finger && width < FOLDED_BELOW ? "folded" : "wide";
+  return cramped || (finger && width < FOLDED_BELOW) ? "folded" : "wide";
 }
 
-export function useToolbarFold(): ToolbarFold {
+/**
+ * The width a wide bar needs (window-shell.css): its frame (padding and the
+ * two gaps), the switcher, and its two sides. The sides are equal columns,
+ * and the right one never gives up what it holds, so the left has room for
+ * its own only when the window gives each side as much as the left holds, or
+ * the left as much beside all of the right.
+ */
+export function wideBarNeeds(bar: {
+  frame: number;
+  centre: number;
+  left: number;
+  right: number;
+}): number {
+  return bar.frame + bar.centre + Math.max(2 * bar.left, bar.left + bar.right);
+}
+
+export function useToolbarFold(cramped = false): ToolbarFold {
   const finger = useMedia(COARSE);
   const narrow = useMedia(`(max-width: ${FOLDED_BELOW - 1}px)`);
   const compact = useMedia(`(max-width: ${COMPACT_BELOW - 1}px)`);
-  return toolbarFold(finger, compact ? 0 : narrow ? COMPACT_BELOW : FOLDED_BELOW);
+  return toolbarFold(finger, compact ? 0 : narrow ? COMPACT_BELOW : FOLDED_BELOW, cramped);
 }

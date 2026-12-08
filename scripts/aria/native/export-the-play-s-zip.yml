@@ -1,0 +1,18 @@
+- dialog "Export Play"
+  - heading "Export Play" [level=2]
+  - tablist "File type"
+    - tab "PDF"
+    - tab ".docx"
+    - tab ".odt"
+    - tab ".rtf"
+    - tab ".fountain"
+    - tab "Play (.zip)" [selected]
+  - paragraph
+  - paragraph
+  - paragraph
+  - none
+    - checkbox "Anonymous copy" [disabled]
+  - button "Cancel"
+  - button "Export Play…"
+  - status [live=polite]
+  - alert [live=assertive]

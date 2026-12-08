@@ -15,6 +15,7 @@ mod conflict;
 mod export;
 mod feedback;
 mod folder_access;
+mod fonts;
 mod formats;
 /// The iPad's own parts: WebKit's content rules, leaving the app, coordinated
 /// access in iCloud Drive, and which copy this is.
@@ -129,11 +130,26 @@ struct PickedFolder(Mutex<Option<(PathBuf, Option<String>)>>);
 /// text is in the writer's language and its numbers are not Darwin's, and the
 /// page reads neither (docs/app/keeping-work/storage-and-file-format.md#STOR-D9).
 fn estr<E: std::fmt::Display + 'static>(e: E) -> String {
+    let io = (&e as &dyn std::any::Any).downcast_ref::<std::io::Error>();
+    // Every error a command turns into words is noted, with its stack and its
+    // system error, for the report of it (telemetry/report.rs).
+    telemetry::report::failed(io);
     #[cfg(windows)]
-    if let Some(io) = (&e as &dyn std::any::Any).downcast_ref::<std::io::Error>() {
+    if let Some(io) = io {
         return vault::in_app_words(io);
     }
     e.to_string()
+}
+
+/// The page's commands, each noted on the trail of the app's own actions as
+/// it is called (telemetry/report.rs).
+fn on_the_trail(
+    handler: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        telemetry::command_called(invoke.message.command());
+        handler(invoke)
+    }
 }
 
 fn current_vault(state: &ManagerState) -> Result<Arc<LocalFsVault>, String> {
@@ -142,7 +158,7 @@ fn current_vault(state: &ManagerState) -> Result<Arc<LocalFsVault>, String> {
         .unwrap_or_else(|p| p.into_inner())
         .vault
         .clone()
-        .ok_or_else(|| "no vault is open".to_string())
+        .ok_or_else(|| "no Plays folder is open".to_string())
 }
 
 #[derive(Serialize)]
@@ -617,22 +633,29 @@ fn read_detail(at: &std::path::Path, first: &std::io::Error) -> String {
     }
 }
 
-/// One pass of asking iCloud for the open folder: whether iCloud Drive keeps it,
-/// and how many of its files and folders were not on this device yet, each of
-/// them asked for (docs/engineering/cross-platform.md#PLAT-69).
+/// One pass of asking a sync service for the open folder: whether it keeps the
+/// folder, and how many of its files and folders were not on this device yet,
+/// each of them asked for (docs/engineering/cross-platform.md#PLAT-69,
+/// docs/engineering/cross-platform.md#PLAT-83).
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 struct CloudDownload {
     ubiquitous: bool,
     waiting: u32,
+    /// Which files those are, folder-relative: a desktop's answer, for the
+    /// marks on what is not on this computer. An iPad's passes count folders
+    /// not looked into yet, and name none.
+    pending: Vec<String>,
 }
 
 /// The app asks iCloud for the open folder itself
 /// (docs/engineering/cross-platform.md#PLAT-69). On an iPad, iCloud Drive keeps
 /// a folder's names and leaves what is in it in the cloud until something asks,
 /// so a Plays folder nothing had asked for listed as folders with nothing in
-/// them. A desktop's iCloud Drive brings a file down when it is read, and a
-/// folder outside iCloud has nothing to bring: both answer that nothing waits.
+/// them. A Mac's iCloud Drive and a PC's OneDrive keep a folder's files but
+/// send those nobody has opened for a while back to the cloud, and bring one
+/// down when it is read: there a pass reads them, a few at a time
+/// (docs/engineering/cross-platform.md#PLAT-83).
 #[tauri::command]
 async fn vault_download(
     #[allow(unused_variables)] app: AppHandle,
@@ -645,10 +668,49 @@ async fn vault_download(
         Ok(CloudDownload {
             ubiquitous: pass.ubiquitous,
             waiting: pass.waiting,
+            pending: Vec::new(),
         })
     }
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    {
+        let root = current_vault(&state)?.root().to_path_buf();
+        let pass = tauri::async_runtime::spawn_blocking(move || {
+            let is_icloud = |p: &std::path::Path| scope::is_icloud_item(&p.to_string_lossy());
+            let kept = !providers::detect(
+                &root,
+                &providers::Environment {
+                    home: real_home(),
+                    is_icloud_item: &is_icloud,
+                    sync_roots: providers::sync_roots(),
+                },
+            )
+            .is_empty();
+            vault::cloud::download(&root, kept)
+        })
+        .await
+        .map_err(estr)?;
+        Ok(CloudDownload {
+            ubiquitous: pass.ubiquitous,
+            waiting: pass.waiting,
+            pending: pass.pending,
+        })
+    }
+    #[cfg(target_os = "android")]
     Ok(CloudDownload::default())
+}
+
+/// A vault read off the command's thread. A file still coming down from the
+/// cloud makes its read wait (docs/engineering/cross-platform.md#PLAT-84), and
+/// a command thread waiting is one fewer for every other command: a Plays
+/// screen of plays sent to iCloud, each read at once, would hold up the app.
+async fn read_off_thread(
+    vault: &Arc<LocalFsVault>,
+    rel: &str,
+) -> Result<std::io::Result<Vec<u8>>, String> {
+    let (vault, rel) = (vault.clone(), rel.to_string());
+    tauri::async_runtime::spawn_blocking(move || vault.read(&rel))
+        .await
+        .map_err(estr)
 }
 
 #[tauri::command]
@@ -661,7 +723,7 @@ async fn vault_read(
     #[cfg(feature = "selftest")]
     let _passage =
         selftest_fixture::pass(selftest_fixture::Op::Read, Some(&vault.root().join(&rel))).await?;
-    let bytes = match vault.read(&rel) {
+    let bytes = match read_off_thread(&vault, &rel).await? {
         Ok(bytes) => bytes,
         #[cfg(mobile)]
         Err(e)
@@ -773,7 +835,7 @@ async fn vault_read_binary(
     #[cfg(feature = "selftest")]
     let _passage =
         selftest_fixture::pass(selftest_fixture::Op::Read, Some(&vault.root().join(&rel))).await?;
-    let bytes = match vault.read(&rel) {
+    let bytes = match read_off_thread(&vault, &rel).await? {
         Ok(bytes) => bytes,
         #[cfg(mobile)]
         Err(e)
@@ -1248,6 +1310,35 @@ struct FolderFacts {
     /// writer has not picked with the panel cannot be, and has to be granted
     /// before it can be opened.
     listable: bool,
+    /// Where the writer can keep its files on this computer, when its sync
+    /// service lets them (docs/app/keeping-work/storage-and-file-format.md#STOR-212):
+    /// `finder` (Keep Downloaded, iCloud Drive from macOS 15) or `explorer`
+    /// (Always keep on this device, OneDrive). No app may do it for them on a
+    /// Mac, and on a PC it is the writer's choice of what their disk holds.
+    keep_downloaded: Option<&'static str>,
+}
+
+/// Where a folder its providers keep can be kept downloaded by the writer, if
+/// anywhere: [`FolderFacts::keep_downloaded`].
+fn keep_downloaded_in(providers: &[String]) -> Option<&'static str> {
+    let has = |id: &str| providers.iter().any(|p| p == id);
+    #[cfg(target_os = "macos")]
+    {
+        // Finder's Keep Downloaded came with macOS 15 Sequoia.
+        let major = objc2_foundation::NSProcessInfo::processInfo()
+            .operatingSystemVersion()
+            .majorVersion;
+        (has("icloud") && major >= 15).then_some("finder")
+    }
+    #[cfg(windows)]
+    {
+        has("onedrive").then_some("explorer")
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        let _ = has;
+        None
+    }
 }
 
 /// The writer's real home, even inside the App Sandbox, where `HOME` is the
@@ -1305,18 +1396,20 @@ async fn vault_folder_facts(
     let plays = opens::play_dirs_from(Some(canonical.as_path()), &home);
     let here = canonical.to_string_lossy().to_string();
     let is_icloud = |p: &std::path::Path| scope::is_icloud_item(&p.to_string_lossy());
+    let providers = providers::detect(
+        &canonical,
+        &providers::Environment {
+            home: home.clone(),
+            is_icloud_item: &is_icloud,
+            sync_roots: providers::sync_roots(),
+        },
+    );
     Ok(FolderFacts {
         is_play: plays.first().is_some_and(|d| d.dir == here),
         inside_play: plays.iter().find(|d| d.dir != here).map(|d| d.dir.clone()),
         listable: std::fs::read_dir(&canonical).is_ok(),
-        providers: providers::detect(
-            &canonical,
-            &providers::Environment {
-                home: home.clone(),
-                is_icloud_item: &is_icloud,
-                sync_roots: providers::sync_roots(),
-            },
-        ),
+        keep_downloaded: keep_downloaded_in(&providers),
+        providers,
         path: here,
     })
 }
@@ -1479,8 +1572,9 @@ pub fn run() {
         }
     }
     // Crash files for any panic from here on: its place, never its message
-    // (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D4). Where they go is known once setup runs.
+    // (docs/app/keeping-work/privacy-and-telemetry.md#PRIV-D4).
     telemetry::install_panic_hook();
+    let context = tauri::generate_context!();
     // Before any webview exists, so WebKit can't cache the substitution state
     // first. No-op off macOS.
     smartsubs::disable_for_this_app();
@@ -1489,9 +1583,16 @@ pub fn run() {
         .plugin(tauri_plugin_vault_picker::init());
     #[cfg(feature = "selftest")]
     let builder = builder.plugin(selftest::plugin());
+    // The crash files' folder, which the context names, before any plugin
+    // starts: after the self-test's plugin is made, which moves a test build's
+    // home to its own (selftest.rs), so a test build's panic is never written
+    // in the home of whoever runs it.
+    telemetry::set_crash_target(
+        &context.config().identifier,
+        &context.package_info().version.to_string(),
+    );
     #[cfg(all(desktop, feature = "updater"))]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
-    let context = tauri::generate_context!();
     // A file opened from File Explorer while a copy runs goes to that copy,
     // and this process ends here (opens.rs).
     #[cfg(windows)]
@@ -1535,9 +1636,11 @@ pub fn run() {
             let main = window_frame::open_at(app.handle(), main);
             #[cfg(target_os = "macos")]
             {
-                // The desk, light or dark, from the first instant (window_color.rs).
+                // The desk, light or dark, in its backdrop, from the first instant (window_color.rs).
+                let chosen = settings::current(app.handle());
                 let background = window_color::desk(
-                    &settings::current(app.handle()).appearance,
+                    &chosen.appearance,
+                    &chosen.backdrop,
                     window_color::system_is_dark(),
                 );
                 webview_policy::build(app.handle().clone(), main, background)
@@ -1580,13 +1683,14 @@ pub fn run() {
                 // title bar Windows draws in the same scheme (window_color.rs).
                 #[cfg(windows)]
                 let builder = {
-                    let appearance = settings::current(app.handle()).appearance;
+                    let chosen = settings::current(app.handle());
                     builder
                         .background_color(window_color::desk(
-                            &appearance,
+                            &chosen.appearance,
+                            &chosen.backdrop,
                             window_color::system_is_dark(),
                         ))
-                        .theme(window_color::theme(&appearance))
+                        .theme(window_color::theme(&chosen.appearance))
                 };
                 let window = builder.build()?;
                 #[cfg(windows)]
@@ -1616,6 +1720,7 @@ pub fn run() {
                 let identifier = app.config().identifier.clone();
                 if let Err(error) = opens::handoff::listen(app.handle(), &identifier) {
                     eprintln!("Proscenium will not receive files opened while it runs: {error}");
+                    telemetry::report::logged(None);
                 }
             }
             // A fresh launch has no unsaved edits; also clears a stale dirty
@@ -1650,7 +1755,9 @@ pub fn run() {
             #[cfg(target_os = "android")]
             let _ = (window, event);
         })
-        .invoke_handler(tauri::generate_handler![
+        // Each command the page calls is a step on the trail a report of an
+        // error carries: its name alone (telemetry/report.rs).
+        .invoke_handler(on_the_trail(tauri::generate_handler![
             page_painted,
             vault_pick_folder,
             vault_cloud_root,
@@ -1699,6 +1806,7 @@ pub fn run() {
             settings::open_formats_folder,
             settings::open_license,
             settings::open_support,
+            settings::open_guide,
             settings::open_privacy,
             settings::open_release_notes,
             #[cfg(target_os = "ios")]
@@ -1710,6 +1818,8 @@ pub fn run() {
             #[cfg(all(feature = "ipad-probe", target_os = "ios"))]
             ipad_probe::ipad_probe_swift_download,
             symbols::formatting_symbols,
+            fonts::fonts_installed,
+            fonts::font_face_file,
             accent::system_accent,
             caret::steady_caret,
             tutorials::tutorials_root,
@@ -1740,6 +1850,8 @@ pub fn run() {
             telemetry::telemetry_record,
             telemetry::telemetry_configured,
             telemetry::telemetry_page_error,
+            telemetry::telemetry_error,
+            telemetry::telemetry_state,
             telemetry::diagnostics_copy,
             telemetry::diagnostics_review,
             feedback::feedback_load,
@@ -1785,6 +1897,8 @@ pub fn run() {
             selftest::selftest_slice,
             #[cfg(feature = "selftest")]
             selftest::selftest_reveals,
+            #[cfg(all(desktop, feature = "selftest"))]
+            menu::selftest_menu_bar,
             #[cfg(feature = "selftest")]
             selftest::selftest_proof_context,
             #[cfg(feature = "selftest")]
@@ -1803,7 +1917,7 @@ pub fn run() {
             opened_read_binary,
             opened_read_package,
             vault_folder_facts,
-        ])
+        ]))
         .build(context)
         // Nothing runs before this: a builder that cannot make the app has no
         // window to say so in, so the process ends here with the reason on stderr.

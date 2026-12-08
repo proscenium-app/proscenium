@@ -62,7 +62,7 @@ only vocabulary in the UI, the docs a writer sees, and error text.
 | binder | **Binder** | <a id="STOR-12"></a>STOR-12 |
 | material (character, document, outline, reference) | **Document**, or the specific kind: **Character** | <a id="STOR-13"></a>STOR-13 |
 | manifest, play file | never named; Finder shows it as kind **Proscenium Play** | <a id="STOR-14"></a>STOR-14 |
-| history ring, snapshot | **Versions** (a version) | <a id="STOR-15"></a>STOR-15 |
+| history ring, snapshot | **Version History** (a version), opened with **Version History…**; it replaces STOR-15's **Versions** ([withdrawn](../../engineering/withdrawn-requirements.md#STOR-15)), which read like the play's draft label ([docs/app/formatting/formats-and-layout.md#FMT-185](../formatting/formats-and-layout.md#FMT-185)) | <a id="STOR-214"></a>STOR-214 |
 | change ledger, external change | **Changes** (the play changed outside this window) | <a id="STOR-16"></a>STOR-16 |
 | conflict, collision, conflict copy, sync artifact | **another version** of the script; never "conflict", never "sync" | <a id="STOR-17"></a>STOR-17 |
 | sub-project, manuscript | gone | <a id="STOR-18"></a>STOR-18 |
@@ -148,9 +148,9 @@ The Weight of Water/                     ← the play; folder name = play name
 - <a id="STOR-28"></a> **STOR-28** **Order and nesting intent come from the play file**; existence and content
   come from disk (docs/app/keeping-work/storage-and-file-format.md#STOR-D8).
 - <a id="STOR-29"></a> **STOR-29** **Folders exist when something is in them.** A new play is four files: its
-  script, its title page and its Characters page in a Front Matter folder
+  script, its title page and its Characters & Setting page in a Front Matter folder
   ([STOR-195](#STOR-195)), and the play file. The
-  binder still shows Characters and Notes as folders so the writer sees where
+  binder still shows Character Notes ([STOR-213](#STOR-213)) and Notes as folders so the writer sees where
   things go, and the directory is created when the first file lands. An empty
   directory on disk is still a binder folder; the app just never makes one.
 - <a id="STOR-30"></a> **STOR-30** **Nothing hidden.** No `.proscenium/`, no `.gitkeep`, no cache, no history.
@@ -295,14 +295,14 @@ Finder".
 | `kind` | Always `"proscenium/play"`. | <a id="STOR-41"></a>STOR-41 |
 | `schemaVersion` | Integer. Forward-only (docs/app/keeping-work/storage-and-file-format.md#STOR-D14). | <a id="STOR-42"></a>STOR-42 |
 | `id` | The play's ULID. | <a id="STOR-43"></a>STOR-43 |
-| `status` | Optional free-form workflow label shown on the Plays screen (`drafting`, `revising`…). Absent shows as nothing. | <a id="STOR-44"></a>STOR-44 |
+| `status` | Optional free-form workflow label shown on the Plays screen (`Drafting`, `Revising`…), matched to the list in Settings whatever its case (docs/app/organizing/workspace-model.md#WORK-105). Absent shows as No Status. | <a id="STOR-44"></a>STOR-44 |
 | `logline` | Optional one line, shown on the Plays screen, editable there. | <a id="STOR-45"></a>STOR-45 |
 | `drafts` | Optional. The play's saved drafts, keyed by each draft's binder id: `of` (the binder id of the script it was saved from), `savedAt` (ISO-8601 UTC) and `sha256` (of its bytes as saved) ([STOR-203](#STOR-203)). Present, the play file's `schemaVersion` is 2 ([STOR-204](#STOR-204)). | <a id="STOR-207"></a>STOR-207 |
 | `renamedFrom` | Optional. The name the play's script still carries after the play was renamed: the top-level script named so takes the play's name when the play next opens, and this goes ([STOR-208](#STOR-208)). An app that does not know it keeps it. | <a id="STOR-202"></a>STOR-202 |
 | `created`, `modified` | ISO-8601 UTC. `modified` moves only when this file's canonical content changes, so a synced play file is quiet while the writer types. | <a id="STOR-46"></a>STOR-46 |
 | `generator` | App and version that last wrote the file. Provenance only. | <a id="STOR-47"></a>STOR-47 |
 | `settings.format` | A script-format **id** from `formats/` (`dg-modern` is the default written into new plays). Never format values. Unknown id resolves to the default with a notice. | <a id="STOR-48"></a>STOR-48 |
-| `settings.language` | Optional BCP 47 writing and export language. Absent means `en-US`. Play Language and the export dialog save the canonical code through the guarded play-file writer. Script spelling selects American (`en-US`, or bare `en`) or British (`en-GB`) English; other languages have no bundled dictionary. Independent of `settings.format`. | <a id="STOR-49"></a>STOR-49 |
+| `settings.language` | Optional BCP 47 writing and export language. Absent means `en-US`. Play Language… saves the canonical code through the guarded play-file writer, and every export reads it ([FMT-226](../formatting/formats-and-layout.md#FMT-226)). Script spelling selects American (`en-US`, or bare `en`) or British (`en-GB`) English; other languages have no bundled dictionary. Independent of `settings.format`. | <a id="STOR-49"></a>STOR-49 |
 | `settings.sceneAnchors` | `manifest` (default) or `embedded`: how a card is bound to its scene (docs/app/keeping-work/storage-and-file-format.md#STOR-D6). | <a id="STOR-50"></a>STOR-50 |
 | `settings.autosave` | Debounce and max-wait in ms (docs/app/keeping-work/storage-and-file-format.md#STOR-D13). | <a id="STOR-51"></a>STOR-51 |
 | `binder[]` | The ordered tree. Folders carry `children[]`; leaves carry `path`. `type` ∈ `script · folder · character · document · outline · reference`. **No `title` field**: the title is the filename. **No `index` field**: card data is in `scripts`. | <a id="STOR-52"></a>STOR-52 |
@@ -379,7 +379,7 @@ would come back on the next save.
 
 <a id="STOR-195"></a>
 
-**STOR-195** **A script's pages before the script are files in a folder the play file names.** `scripts[id].frontMatter = { "folder": "<binder id>" }` names the binder folder whose Markdown children, in binder order, are that script's pages before the script ([docs/app/formatting/formats-and-layout.md#FMT-169](../formatting/formats-and-layout.md#FMT-169)). `scripts[id].backMatter = { "folder": "<binder id>" }` names, the same way, the folder of its pages after the script ([docs/app/formatting/formats-and-layout.md#FMT-174](../formatting/formats-and-layout.md#FMT-174)): absent, nothing follows the script; it is made, named Back Matter and placed just below the script, with the first such page, each file created and never written over, the folder and its claim in one write of the play file. A reader refuses a claim that is not an object naming a folder's id, and an app that does not know `backMatter` keeps it and shows the folder as any folder. A play begun blank is made with its Front Matter folder already claimed and holding two files, `Title Page.md`, the title page from its fields, and `Characters.md`, a heading and the cast as a field ([docs/app/formatting/formats-and-layout.md#FMT-183](../formatting/formats-and-layout.md#FMT-183)), each written before the play file as the script is; a play begun from a script the writer already had is made with no folder, its pages as that script's title page says them. The folder's name is the writer's (STOR-27 reserves none): it may be renamed or moved, and a page is any `.md` file directly in it. A page file is the prose editor's Markdown, with a YAML header only when it says something (`layout: title` or `layout: third`, `export: false`), field tokens for the play's details, and on a title page a `<!-- proscenium:foot -->` line before what sits at the foot. A paragraph of a page with no words that is centered or at the right is written as a comment of its own, `<!-- proscenium:line=center -->` or `<!-- proscenium:line=right -->`, and read back as that empty line ([docs/app/formatting/formats-and-layout.md#FMT-177](../formatting/formats-and-layout.md#FMT-177)); a reader takes the comment so in any document, and only a page's writer writes it. Where a writer put a block of a page is kept the same way ([docs/app/formatting/formats-and-layout.md#FMT-182](../formatting/formats-and-layout.md#FMT-182)): `<!-- proscenium:place rows=3 cell=24 beside -->` on the line above a paragraph or a heading, any of the three (the blank rows above it, the cell its lines start at, that it stands beside the block before it); `<!-- proscenium:line -->` for a blank row with words under it; and `<!-- proscenium:head -->`, a line of its own above the foot's, under what is set from the top of the sheet. Any page may have a foot. A field token may carry settings after its name, each a word, an equals sign and a word (`{contents acts=plain}`, [docs/app/formatting/formats-and-layout.md#FMT-184](../formatting/formats-and-layout.md#FMT-184)); a reader keeps one it does not know as it is written. `{cast}` is everyone who speaks in the script, worked out for whoever lays the pages out and never written to the script's title page. Absent, the pages are the title page's keys, as before; the first edit of one writes them all as files in a new folder just above the script, creates each file and never writes over one, names the folder and its claim in one write of the play file, and only then writes the script without the keys `Title Page Text`, `Characters Page Text`, `Opening Notes`, `Opening Notes First`, `Production Notes Text`, `Characters`, `Setting`, `Time` and `Place`, the script kept in Versions first. A folder named and gone means no pages. Keys a script with a folder still holds (written by an older copy of the app) are kept in Versions and taken out at the next save of a page.
+**STOR-195** **A script's pages before the script are files in a folder the play file names.** `scripts[id].frontMatter = { "folder": "<binder id>" }` names the binder folder whose Markdown children, in binder order, are that script's pages before the script ([docs/app/formatting/formats-and-layout.md#FMT-169](../formatting/formats-and-layout.md#FMT-169)). `scripts[id].backMatter = { "folder": "<binder id>" }` names, the same way, the folder of its pages after the script ([docs/app/formatting/formats-and-layout.md#FMT-174](../formatting/formats-and-layout.md#FMT-174)): absent, nothing follows the script; it is made, named Back Matter and placed just below the script, with the first such page, each file created and never written over, the folder and its claim in one write of the play file. A reader refuses a claim that is not an object naming a folder's id, and an app that does not know `backMatter` keeps it and shows the folder as any folder. A play begun blank is made with its Front Matter folder already claimed and holding two files, `Title Page.md`, the title page from its fields, and `Characters & Setting.md`, the Characters & Setting template's page, its heading over the cast as a field and then a SETTING heading ([docs/app/formatting/formats-and-layout.md#FMT-183](../formatting/formats-and-layout.md#FMT-183)), each written before the play file as the script is, the script in acts and scenes or as one continuous play ([docs/app/organizing/workspace-model.md#WORK-109](../organizing/workspace-model.md#WORK-109)); a play begun from a script the writer already had is made with no folder, its pages as that script's title page says them. The folder's name is the writer's (STOR-27 reserves none): it may be renamed or moved, and a page is any `.md` file directly in it. A page file is the prose editor's Markdown, with a YAML header only when it says something (`layout: title` or `layout: third`, `export: false`), field tokens for the play's details, and on a title page a `<!-- proscenium:foot -->` line before what sits at the foot. A paragraph of a page with no words that is centered or at the right is written as a comment of its own, `<!-- proscenium:line=center -->` or `<!-- proscenium:line=right -->`, and read back as that empty line ([docs/app/formatting/formats-and-layout.md#FMT-177](../formatting/formats-and-layout.md#FMT-177)); a reader takes the comment so in any document, and only a page's writer writes it. Where a writer put a block of a page is kept the same way ([docs/app/formatting/formats-and-layout.md#FMT-182](../formatting/formats-and-layout.md#FMT-182)): `<!-- proscenium:place rows=3 cell=24 beside -->` on the line above a paragraph or a heading, any of the three (the blank rows above it, the cell its lines start at, that it stands beside the block before it); `<!-- proscenium:line -->` for a blank row with words under it; and `<!-- proscenium:head -->`, a line of its own above the foot's, under what is set from the top of the sheet. A text box of a page is its paragraphs between `<!-- proscenium:box … -->`, which holds its place, `width=` in cells and `border`, and `<!-- proscenium:box-end -->` ([docs/app/formatting/formats-and-layout.md#FMT-216](../formatting/formats-and-layout.md#FMT-216)). A reader keeps any `<!-- proscenium:… -->` line whose name it does not know, alone on its line, as it was written and where it stood, and never prints it, so a page written by a later copy of the app loses nothing in an older one; a box's opening line keeps a setting the reader does not know the same way. Any page may have a foot. A field token may carry settings after its name, each a word, an equals sign and a word (`{contents acts=plain}`, [docs/app/formatting/formats-and-layout.md#FMT-184](../formatting/formats-and-layout.md#FMT-184)); a reader keeps one it does not know as it is written. `{cast}` is everyone who speaks in the script, worked out for whoever lays the pages out and never written to the script's title page. Absent, the pages are the title page's keys, as before; the first edit of one writes them all as files in a new folder just above the script, creates each file and never writes over one, names the folder and its claim in one write of the play file, and only then writes the script without the keys `Title Page Text`, `Characters Page Text`, `Opening Notes`, `Opening Notes First`, `Production Notes Text`, `Characters`, `Setting`, `Time` and `Place`, the script kept in Version History first. A folder named and gone means no pages. Keys a script with a folder still holds (written by an older copy of the app) are kept in Version History and taken out at the next save of a page.
 
 <a id="STOR-196"></a>
 
@@ -463,9 +463,13 @@ hidden in the prose editor; new character notes start blank.
 | Kind | File | Why it is a kind | Requirement |
 | --- | --- | --- | --- |
 | **document** | any `.md`, usually in `Notes/` | The default. A blank file: no front matter, no heading. The writer's first keystroke is the first byte. | <a id="STOR-70"></a>STOR-70 |
-| **character** | `Characters/<Name>.md` | Front matter `type: character`; the Cast surface reads it, the script's cues bind to it, and the app maintains a fenced Appearances section inside it. | <a id="STOR-71"></a>STOR-71 |
+| **character** | `Character Notes/<Name>.md`, or `Characters/<Name>.md` in a play made before ([STOR-213](#STOR-213)) | Front matter `type: character`; the Cast surface reads it, the script's cues bind to it, and the app maintains a fenced Appearances section inside it. | <a id="STOR-71"></a>STOR-71 |
 | **outline** | `Notes/Outline.md` | The Outline surface's scratchpad; at most one per play, created on the first keystroke, `type: outline` in front matter. | <a id="STOR-72"></a>STOR-72 |
 | **reference** | anything not `.md` or `.fountain` | Listed, opened outside the app, never rewritten. | <a id="STOR-73"></a>STOR-73 |
+
+<a id="STOR-213"></a>
+
+**STOR-213** **A character's sheet is filed in the play's Character Notes or Characters folder.** The sheets the Cast reads and the script's cues bind to are the `type: character` files at any depth under a folder at the top of the play named `Character Notes` or `Characters`, matched as the disk matches names (in any case). A new play's binder shows `Character Notes` ([docs/app/organizing/workspace-model.md#WORK-60](../organizing/workspace-model.md#WORK-60)); a play made before keeps its `Characters`, and nothing renames either. A sheet the app makes (Cast's Add Notes, or a character from the binder's New at the top level) is written in whichever of the two the binder lists first at its top level, under the name that folder has on disk, and the row goes in that folder; in a play with neither it is written in `Character Notes/` and the row is made. A Markdown file with no front matter in either folder is read as a character sheet. A copy of the app from before this reads only `Characters`: there a new play's sheets open from the binder as documents, their front matter kept as written, and bind again in this copy.
 
 <a id="STOR-74"></a>
 
@@ -497,7 +501,7 @@ change the watcher reports:
 - <a id="STOR-78"></a> **STOR-78** **A folder entry whose directory does not exist** is an empty folder, not a
   missing one. The directory is created when its first file is written.
 - <a id="STOR-79"></a> **STOR-79** **A script entry whose file is gone** stays in the binder, shown as not in
-  the folder any more, with *Remove* and *Restore from Versions*. It carries
+  the folder any more, with *Remove* and *Restore from Version History*. It carries
   card metadata and a version ring, and a script vanishing is exactly when the
   app should say something.
 - <a id="STOR-80"></a> **STOR-80** **A document or reference entry whose file is gone** is removed from the
@@ -653,7 +657,7 @@ on change(file, newHash):
 
 **STOR-87** The banner is ambient, never modal (I6). *See both* is a diff. Every choice is
 preceded by a **pinned** version of the side being replaced, so it is
-reversible from Versions.
+reversible from Version History.
 
 <a id="STOR-D105"></a>
 
@@ -854,7 +858,7 @@ keyed by play id, never inside the Plays folder:
     ├── changes/                       ← baselines and before-texts for the Changes surface
     ├── recovery/<itemId>/<owner>.snapshot ← independently owned crash copies
     ├── recovery-owners/<itemId>/<owner>.lock ← OS ownership locks
-    ├── kept-at-quit.json              ← what the last quit put in Versions, said at next open (§13)
+    ├── kept-at-quit.json              ← what the last quit put in Version History, said at next open (§13)
     ├── cache/                         ← derived scene labels, counts, hashes
     └── trash/                         ← iOS/Android only: what was deleted in the play
 ```
@@ -931,7 +935,7 @@ the play. These originals are retained.
 <a id="STOR-119"></a>
 
 **STOR-119** **Changes.** One timeline of the play, newest first: the writer's own
-sittings, read from Versions, and what changed in the play outside this window
+sittings, read from Version History, and what changed in the play outside this window
 since the writer last saw it, with the previous text kept so each change can be
 put back. A sitting is a run of versions, of any document, with no gap over 30
 minutes and no change from outside between them; one after such a change
@@ -944,8 +948,10 @@ say, and the change's own entry carries its way back ([STOR-184](#STOR-184)).
 An entry chosen shows what changed in each document, as a whole or one version
 against the one before, with a restore through that document's guarded write
 (a document not open is opened first). ↑ and ↓, or Newer and Older, move from
-one entry to the next and choose it; All, Mine and From Outside, and one
-document, filter it. **Versions…** opens it on the writer's own versions of the
+one entry to the next and choose it. Where a change was made filters it:
+**All**, **On This Mac** (On This PC, On This iPad), since each device keeps
+its own versions, and **Somewhere Else**, the words a change from outside's
+row says it in. One document filters it too. **Version History…** opens it on the writer's own versions of the
 document in front. Changes from outside are also the surface a writer meets
 when the iPad, iCloud, or Dropbox did something while the app was closed. Its store (baseline per file, before-text per
 entry, an append-only ledger) lives here, not in the play. Store instances and
@@ -1112,6 +1118,65 @@ and has not finished downloading, deliberately not "missing". A macOS dataless
 flag also marks a file unavailable until materialized; empty placeholder bytes
 never become an accepted version. The same handling covers File Provider
 online-only files from Dropbox, OneDrive, and Google Drive.
+
+<a id="STOR-209"></a>
+
+**STOR-209** **Plays sent to the cloud are counted as they come back.** A Mac's
+iCloud Drive sends files nobody has opened for a while to iCloud to save space,
+and OneDrive on a PC keeps files online only; either brings a file back when it
+is read, and the app brings back what the open folder holds itself
+([PLAT-83](../../engineering/cross-platform.md#PLAT-83)). A play whose play file
+is away is listed by its folder's name without being read: read, it would hold
+the Plays screen while it came down. While any play's file is still coming,
+the Plays screen says so, by the service's name: *Downloading 3 plays from
+iCloud Drive… 1 of 3 done.*, or names the one play coming. The count is of
+plays, never of files or bytes: a play is a few small files, and a percentage
+would leap from nothing to all. After half a minute with nothing new it says
+it is still downloading, and that a computer offline brings them down once it
+is back online. A screen reader hears each sentence, and that the plays have
+downloaded once they have.
+
+<a id="STOR-210"></a>
+
+**STOR-210** **An open waiting on its file says so, and is never an error.**
+Opening a play or a script whose file is still in the cloud waits while it
+comes down. Past half a second, a card stands in place of what is opening: its
+name, *Downloading “The Lighthouse” from iCloud Drive…* while the passes name
+its file (*Opening “The Lighthouse”…* otherwise), a bar that moves, and Cancel.
+After ten seconds it says that a computer offline opens it once it is back
+online. A read the vault gave up on
+([PLAT-84](../../engineering/cross-platform.md#PLAT-84)) leaves the card saying
+the file is still in the cloud, and the open reads again until it is down, and
+opens it, for as long as the writer waits. Nothing on the card is red, and
+nothing is reported as an error: nothing is wrong with the play. Cancel leaves
+the writer where they were: a play's open goes back to the Plays screen at
+once, the read still out and taken up by nothing; a script's leaves the play
+open. A script's card covers the panes alone, so the binder and the toolbar
+stay, and covers them only while no script is open under it: beside a script
+the writer has open it covers nothing, but stands at the foot of the panes,
+and the writer keeps writing in that script until the one asked for is down,
+every word typed meanwhile kept. A launch that reopens a play waiting on its file shows the card on the
+launch screen.
+
+<a id="STOR-211"></a>
+
+**STOR-211** **What is still in the cloud is marked.** A play on the Plays
+screen, and a script or page in the binder, with a file still coming down
+carries a small cloud beside its name, which says *Downloading from iCloud
+Drive* (or OneDrive) to a screen reader and in its tooltip, and goes once the
+file is here. An iPad's passes name no files, so an iPad marks nothing: its
+plays are listed as they arrive ([STOR-192](#STOR-192)).
+
+<a id="STOR-212"></a>
+
+**STOR-212** **Where the writer can keep their plays on the computer, the app
+says how.** Under the Plays folder in Settings › General, and on a card that
+has waited ten seconds or given up: on a Mac whose Plays folder is in iCloud
+Drive (macOS 15 or later), *To keep every play on this Mac, choose Keep
+Downloaded for your Plays folder in Finder.*; on a PC whose Plays folder is in
+OneDrive, its File Explorer's *Always keep on this device*. The app never does
+it itself: no Mac app may keep a folder downloaded, and what a PC's disk holds
+is the writer's choice. Anywhere else nothing is said.
 
 <a id="STOR-125"></a>
 
@@ -1366,7 +1431,7 @@ recovery snapshot, which the script offers back when it opens (or a pinned
 version, when the snapshot cannot be written); a document's and the outline
 notes' as pinned `collision` versions, named in `kept-at-quit.json`, which the
 play says once its script has opened ("What was typed in “Mara” before
-Proscenium quit is kept in Versions…", with the cause), and then removes.
+Proscenium quit is kept in Version History…", with the cause), and then removes.
 Nothing is torn down, so a quit that does not happen leaves the play as it was.
 
 - <a id="STOR-152"></a> **STOR-152** **Words that can be kept nowhere hold the quit** — refused by the disk, and
@@ -1478,9 +1543,10 @@ left out, not a reason to stop.
 
 <a id="STOR-199"></a>
 
-**STOR-199** **Export Play…** (File, the document menu, a row's More Actions,
-and Save As's Another Kind of File) writes the whole play as one `.zip` through
-the save panel, as every export goes ([STOR-187](#STOR-187)): every file of the
+**STOR-199** **Export Play…** (File, the document menu and Save As's Another
+Kind of File, each through the export screen,
+docs/app/formatting/formats-and-layout.md#FMT-221; and a row's More Actions)
+writes the whole play as one `.zip` through the save panel, as every export goes ([STOR-187](#STOR-187)): every file of the
 play, byte for byte, under one folder named for the play, so that unzipped it is
 the play folder as it was, ready for any Plays folder. Exported from inside the
 play, every word goes to disk first, and the export is refused while one has
@@ -1536,9 +1602,9 @@ opens in a sheet of its own (docs/app/organizing/workspace-model.md#WORK-96):
 the script as it was kept, on its own page in the play's format, and what has
 changed in the script it came from since, drawn as Changes draws a change
 ([STOR-177](#STOR-177)). From there the script it came from can take the
-draft's words back, asked first: what the script holds is kept in Versions
+draft's words back, asked first: what the script holds is kept in Version History
 first (`pre-restore`), and the words go through the same guarded write as a
-version's restore, so the restore is undone from Versions. Or a new script
+version's restore, so the restore is undone from Version History. Or a new script
 holds the draft's words to work in, beside the one it came from, and opens. A
 draft whose bytes are no longer what was saved says it changed outside
 Proscenium; nothing repairs or forgets it. Renaming, moving or trashing a draft

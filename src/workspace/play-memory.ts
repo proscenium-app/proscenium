@@ -11,6 +11,7 @@
  */
 
 import { joinPath } from "../storage/path-key";
+import { swallowed } from "../diagnostics/report";
 
 /** The pane layout of the play at `root`, its folder's full path (src/app/use-panes.ts). */
 export const panesKey = (root: string) => `proscenium:panes:v2:${root}`;
@@ -36,7 +37,8 @@ export function carryPlayMemory(base: string, from: string, to: string, move: bo
       localStorage.setItem(next, value);
       if (move && old !== next) localStorage.removeItem(old);
     }
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* storage refused: the play opens with its layout reset */
   }
 }

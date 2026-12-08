@@ -21,7 +21,7 @@
  */
 import type { FrontMatter } from "../fountain/model";
 import type { FormatSpec } from "../format/spec";
-import { charsPerLine } from "../format/metrics";
+import { cellsPerLine } from "../format/measure";
 import { maxLinesPerPage, textBlockWidthIn } from "../format/spec";
 import { toDoc, toMarkdown, type Node } from "../markdown/doc";
 import { FIELD_PROMPT } from "../markdown/page-fields";
@@ -46,7 +46,7 @@ export interface PageSpot {
   lines: PlacedSpan[];
   /** A blank row. */
   blank: boolean;
-  /** A paragraph or a heading on the page's first sheet: what can be moved. */
+  /** A paragraph, a heading or a text box on the page's first sheet: what can be moved. */
   movable: boolean;
 }
 
@@ -99,11 +99,15 @@ interface Read extends PageSpots {
 
 const PLACE_ATTRS = ["placeRows", "placeCell", "placeBeside"] as const;
 
+/** A block a writer puts somewhere on its sheet: a paragraph, a heading, or a text box whole. */
+const placeable = (node: Node) =>
+  node.type === "paragraph" || node.type === "heading" || node.type === "textBox";
+
 function gridOf(spec: FormatSpec, mainTop: number): PageGrid {
   const rows = Math.max(1, maxLinesPerPage(spec));
   return {
     rows,
-    cells: charsPerLine(spec, textBlockWidthIn(spec)),
+    cells: cellsPerLine(spec, textBlockWidthIn(spec)),
     mainTop,
     bottom: rows - spec.frontMatter.contactBottomRows,
   };
@@ -147,7 +151,7 @@ function read(text: string, fm: FrontMatter, spec: FormatSpec): Read {
       width: right - cell,
       lines: [...block.lines],
       blank: block.blank,
-      movable: block.sheet === 0 && (node.type === "paragraph" || node.type === "heading"),
+      movable: block.sheet === 0 && placeable(node),
     });
   }
   return {
@@ -268,7 +272,21 @@ export function movePageBlock(
   let attrs = without(node, PLACE_ATTRS);
   let cell: number | undefined =
     typeof node.attrs?.placeCell === "number" ? node.attrs.placeCell : undefined;
-  if (to.align || to.cell !== undefined) {
+  if (node.type === "textBox" && (to.align || to.cell !== undefined)) {
+    // A text box's alignment is its words', across it: the box itself goes
+    // to a cell, at the sheet's left, its middle or its right
+    // (docs/app/formatting/formats-and-layout.md#FMT-216).
+    const room = Math.max(0, grid.cells - Math.round(self.width));
+    const at =
+      to.align === "right"
+        ? room
+        : to.align === "center"
+          ? Math.round(room / 2)
+          : to.align === "left"
+            ? 0
+            : Math.max(0, Math.min(room, Math.round(to.cell ?? 0)));
+    cell = at > 0 ? at : undefined;
+  } else if (to.align || to.cell !== undefined) {
     const at = Math.round(to.cell ?? 0);
     const align = to.align ?? (at <= 0 ? "left" : at + self.width >= grid.cells ? "right" : null);
     attrs = without({ attrs }, ["textAlign"]);
@@ -294,7 +312,7 @@ export function movePageBlock(
       return;
     }
     const moved = i === index;
-    const settable = each.type === "paragraph" || each.type === "heading";
+    const settable = placeable(each);
     items[moved ? band : spot.band].push({
       origin: i,
       node: moved ? withAttrs(each, attrs) : each,

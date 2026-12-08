@@ -42,12 +42,19 @@ export function StatusBar({
   status,
   savedTime,
   formatWarnings,
+  fontNotice = null,
   conflictCopies,
   preserved,
   saveNote = false,
   updateAtQuit,
+  runningTime = null,
   children,
 }: {
+  /**
+   * The play's running time, "about 9–11 min", and what pressing it does: the
+   * Scene tab, with the account of how it was worked out.
+   */
+  runningTime?: { label: string; spoken: string; onOpen: () => void } | null;
   root: string | null;
   /**
    * Show the folder in the file manager, where the system has one to show it
@@ -58,6 +65,11 @@ export function StatusBar({
   /** The clock the last save landed at; the bar states it rather than "just now". */
   savedTime: string | null;
   formatWarnings: string[];
+  /**
+   * The format names a font this computer does not set: what the script is
+   * set in instead, and why (docs/app/formatting/formats-and-layout.md#FMT-203).
+   */
+  fontNotice?: { short: string; long: string } | null;
   conflictCopies: unknown[];
   preserved: unknown[];
   /**
@@ -98,6 +110,11 @@ export function StatusBar({
           {formatWarnings.length === 1 ? "" : "s"}
         </Chip>
       )}
+      {fontNotice && (
+        <Chip tiny news title={fontNotice.long}>
+          {fontNotice.short}
+        </Chip>
+      )}
       {conflictCopies.length > 0 && (
         <Chip kind="warn" tiny news title="Open Changes to compare them.">
           <WarnIcon size={10} />
@@ -106,13 +123,25 @@ export function StatusBar({
         </Chip>
       )}
       {preserved.length > 0 && (
-        <Chip tiny news title="Kept in Versions.">
+        <Chip tiny news title="Kept in Version History.">
           {preserved.length} version{preserved.length === 1 ? "" : "s"} kept
         </Chip>
       )}
       <span className="statusbar__spacer" />
       <UpdateReady atQuit={updateAtQuit} />
       <WatcherStatus root={root} />
+      {runningTime && (
+        <button
+          type="button"
+          className="statusbar__runtime"
+          data-tutorial="running-time"
+          onClick={runningTime.onOpen}
+          aria-label={`Running time: ${runningTime.spoken}`}
+          title="How long the play runs, from its words. Show how it’s worked out."
+        >
+          {runningTime.label}
+        </button>
+      )}
       {label && (
         <span
           className={`savestatus${status === "conflict" || status === "unsaved" ? " savestatus--conflict" : ""}`}

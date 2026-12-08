@@ -25,6 +25,7 @@ import {
   type RedlineRow,
   type RedlineUnit,
 } from "./redline";
+import { swallowed } from "../diagnostics/report";
 
 export type ChangesLook = "page" | "lines";
 
@@ -40,7 +41,8 @@ const LOOK_KEY = "proscenium.changes.look";
 export function readLook(): ChangesLook {
   try {
     return localStorage.getItem(LOOK_KEY) === "lines" ? "lines" : "page";
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return "page";
   }
 }
@@ -48,7 +50,8 @@ export function readLook(): ChangesLook {
 export function writeLook(look: ChangesLook): void {
   try {
     localStorage.setItem(LOOK_KEY, look);
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     /* a look that is not remembered is still shown */
   }
 }

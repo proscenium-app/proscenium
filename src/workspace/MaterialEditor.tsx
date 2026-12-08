@@ -57,6 +57,7 @@ import { titleOf } from "./binder";
 import { AutosaveScheduler, DEFAULT_AUTOSAVE } from "../storage/autosave";
 import type { BinderItem } from "./play-file";
 import type { BufferLease, MaterialBuffer, ParkedWords } from "./material-buffer";
+import { swallowed } from "../diagnostics/report";
 
 export type { BufferLease, MaterialBuffer, ParkedWords };
 
@@ -71,7 +72,8 @@ const DEBOUNCE_MS = 400;
 function storedMode(): Mode {
   try {
     return localStorage.getItem(MODE_KEY) === "source" ? "source" : "page";
-  } catch {
+  } catch (caught) {
+    swallowed(caught);
     return "page";
   }
 }
@@ -97,6 +99,8 @@ export interface MaterialEditorProps {
   /** Rename the file. The header title and the binder row are the same name. */
   onRename?: (id: string, title: string) => void;
   onEditTags?: (edit: (tags: string[]) => string[]) => void;
+  /** Show only the pages with this tag in the binder (docs/app/organizing/workspace-model.md#WORK-100). */
+  onShowTag?: (tag: string) => void;
   /** Unsaved edits appeared or went away (the installer's unsaved-work beacon listens). */
   onDirty?: (dirty: boolean) => void;
   /**
@@ -144,6 +148,7 @@ export function MaterialEditor({
   onSave,
   onRename,
   onEditTags,
+  onShowTag,
   onDirty,
   onRegisterBuffer,
   gate,
@@ -465,7 +470,8 @@ export function MaterialEditor({
     setMode(next);
     try {
       localStorage.setItem(MODE_KEY, next);
-    } catch {
+    } catch (caught) {
+      swallowed(caught);
       /* a preference that won't persist still works this session */
     }
   };
@@ -531,21 +537,35 @@ export function MaterialEditor({
               }}
             />
             {showKind && <span className={`material__kind material__kind--${kind}`}>{kind}</span>}
-            {tags.map((t) => (
-              <span className="material__tag" key={t}>
-                {t}
-                {editingTags && (
-                  <IconButton
-                    size="mini"
-                    label={`Remove tag “${t}”`}
-                    disabled={!!gate}
-                    onClick={() => onEditTags?.((now) => now.filter((x) => x !== t))}
-                  >
-                    <CloseIcon size={10} />
-                  </IconButton>
-                )}
-              </span>
-            ))}
+            {/* A tag, pressed, shows its pages in the binder, unless the tags
+                are being edited, when its × removes it. */}
+            {tags.map((t) =>
+              onShowTag && !editingTags ? (
+                <button
+                  type="button"
+                  className="material__tag material__tag--link"
+                  key={t}
+                  title={`Show only the pages tagged “${t}” in the binder`}
+                  onClick={() => onShowTag(t)}
+                >
+                  {t}
+                </button>
+              ) : (
+                <span className="material__tag" key={t}>
+                  {t}
+                  {editingTags && (
+                    <IconButton
+                      size="mini"
+                      label={`Remove tag “${t}”`}
+                      disabled={!!gate}
+                      onClick={() => onEditTags?.((now) => now.filter((x) => x !== t))}
+                    >
+                      <CloseIcon size={10} />
+                    </IconButton>
+                  )}
+                </span>
+              ),
+            )}
             {onEditTags && (
               <Button
                 size="small"
@@ -618,24 +638,21 @@ export function MaterialEditor({
             >
               {saveState === "dirty" ? "Saving…" : saveState === "saved" ? "Saved" : ""}
             </span>
-            <div className="material__modes" role="group" aria-label="View">
-              <button
-                className={`material__mode${mode === "page" ? " material__mode--on" : ""}`}
-                onClick={() => show("page")}
-                aria-pressed={mode === "page"}
-                title={`Write on the page · ${keys("⌘E")}`}
-              >
-                Page
-              </button>
-              <button
-                className={`material__mode${mode === "source" ? " material__mode--on" : ""}`}
-                onClick={() => show("source")}
-                aria-pressed={mode === "source"}
-                title={`Edit the Markdown source · ${keys("⌘E")}`}
-              >
-                Source
-              </button>
-            </div>
+            {/* One quiet toggle, the file as it is: pressed, the page gives way
+                to its Markdown, and pressed again it is back
+                (docs/app/organizing/workspace-model.md#WORK-101). Two
+                boxed halves, Page and Source, sat at the header's corner as
+                loud as the title, for a view a writer seldom needs. */}
+            <Button
+              size="small"
+              treatment="borderless"
+              className="material__source"
+              aria-pressed={mode === "source"}
+              onClick={() => show(mode === "source" ? "page" : "source")}
+              title={`${mode === "source" ? "Back to the page" : "The Markdown source"} · ${keys("⌘E")}`}
+            >
+              Source
+            </Button>
           </div>
         </div>
       </header>

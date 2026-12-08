@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Play Version… (docs/app/formatting/formats-and-layout.md#FMT-185): the
+ * Draft Label… (docs/app/formatting/formats-and-layout.md#FMT-185): the
  * play's version, which prints on its title page, and where else it prints,
  * the page header or the page footer and which side, or nowhere else. A quiet
  * sheet from the document menu, never a control on the page: a version is
@@ -14,6 +14,7 @@ import { AS_TYPED } from "../ui/as-typed";
 import { useAnnouncedStatus } from "../ui/use-announced-status";
 import type { HeaderFooterSlot } from "../format/spec";
 import type { VersionPrint } from "../layout/furniture";
+import { swallowed } from "../diagnostics/report";
 
 type Where = VersionPrint["in"];
 
@@ -71,10 +72,11 @@ export function VersionSheet({
       if (await onSave(text, touched ? chosen : undefined, titleLacksLine && titleLine)) onClose();
       else
         setError(
-          "The version could not be saved. Check that this play is still open and writable, then try again.",
+          "The draft label could not be saved. Check that this play is still open and writable, then try again.",
         );
-    } catch {
-      setError("The version could not be saved. Try again.");
+    } catch (caught) {
+      swallowed(caught);
+      setError("The draft label could not be saved. Try again.");
     } finally {
       pending.current = false;
       setBusy(false);
@@ -83,7 +85,7 @@ export function VersionSheet({
 
   return (
     <Sheet
-      title="Play Version"
+      title="Draft Label"
       width={440}
       onClose={onClose}
       onDefault={() => void save()}
@@ -99,7 +101,7 @@ export function VersionSheet({
     >
       <div className="versionsheet formgrid">
         <label className="formgrid__label" htmlFor="play-version-text">
-          Version
+          Draft label
         </label>
         <input
           {...AS_TYPED}
@@ -144,11 +146,11 @@ export function VersionSheet({
           <label className="versionsheet__check">
             <Checkbox
               on={titleLine}
-              label="Add a Version line to the title page"
+              label="Add a Draft Label line to the title page"
               onChange={setTitleLine}
               disabled={busy}
             />
-            <span>Add a Version line to the title page</span>
+            <span>Add a Draft Label line to the title page</span>
           </label>
         )}
         <p className="sheet__hint versionsheet__hint" id="play-version-help">

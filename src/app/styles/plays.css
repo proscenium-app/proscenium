@@ -398,20 +398,41 @@
 .playrow--play:hover .playrow__title {
   color: var(--accent-text);
 }
+/* A logline is a field that reads as a line until it is touched: a long one
+   ends in an ellipsis rather than mid-word, and a pointer over it, or the
+   keyboard in it, draws the field, so a written logline shows it can be
+   changed as plainly as an empty one's placeholder does. */
 .playrow__logline {
   font: inherit;
   font-size: var(--t-small);
   color: var(--ink-2);
   background: none;
   border: none;
-  padding: 0;
+  border-radius: var(--r-control-sm);
+  padding: 0 var(--s-3);
+  margin: 0 calc(-1 * var(--s-3));
   min-width: 0;
   height: 24px;
+  text-overflow: ellipsis;
+  cursor: text;
 }
+.playrow__logline:hover {
+  background: var(--field);
+  box-shadow: inset 0 0 0 0.5px var(--rule-strong);
+}
+/* Every status control is the column's width, so their menus' marks stand
+   in one line down the list, and a play with none says so in the quieter ink. */
 .playrow__status {
   display: flex;
   align-items: center;
   min-width: 0;
+}
+.playrow__status .popupbtn {
+  width: 100%;
+  min-width: 0;
+}
+.playrow__status--none .popupbtn__label {
+  color: var(--ink-2);
 }
 .playrow__namingcell {
   flex: 1;
@@ -426,6 +447,18 @@
 .playrow__logline:focus {
   outline: none;
   color: var(--ink);
+  background: var(--field);
+  box-shadow: var(--focus-ring);
+}
+/* Forced colours (Windows' high contrast themes) lay the field on the page's
+   own colour and drop its edge and ring: a pointer over a logline draws its
+   edge in the system's text colour instead, and the keyboard in it takes the
+   highlight outline every control does (accessibility.css). */
+@media (forced-colors: active) {
+  .playrow__logline:hover:not(:focus) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }
 /* Progress off (Settings › General): its column goes with its header. */
 .vault-list--noprogress .playrow {
@@ -482,12 +515,7 @@
   display: flex;
   align-items: center;
   gap: var(--s-5);
-  background: #f8f2e4;
-}
-@media all {
-  :where(:root[data-theme="dark"]) .playrow--naming {
-    background: var(--cream);
-  }
+  background: var(--cream);
 }
 .playrow__input {
   flex: 1;
@@ -510,10 +538,69 @@
   color: var(--ash);
   white-space: nowrap;
 }
-.vault-screen__firstrun {
+/* Acts and scenes, or one continuous play, beside the title being typed
+   (docs/app/organizing/workspace-model.md#WORK-109). */
+.playrow__shape {
   display: flex;
   align-items: center;
   gap: var(--s-5);
+  white-space: nowrap;
+}
+.playrow__shapechoice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--h-small);
+  font-size: var(--t-small);
+  color: var(--ink);
+  cursor: pointer;
+}
+.playrow__shapechoice input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+/* A narrow window keeps the title and the choice, and leaves out the hint. */
+@media (max-width: 699px) {
+  .playrow--naming .playrow__hint {
+    display: none;
+  }
+}
+/* An empty Plays folder: the ways in, each with what it does, where the
+   table would be. */
+.vault-screen__firstrun {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--s-6);
+  background: var(--paper);
+  border: 0.5px solid var(--rule);
+  border-radius: var(--r-menu);
+}
+.vault-start__title {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 600;
+}
+.vault-start__way {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  align-items: center;
+  gap: var(--s-5);
+}
+.vault-start__way .btn {
+  justify-self: start;
+}
+.vault-start__note {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+@media (max-width: 699px) {
+  .vault-start__way {
+    grid-template-columns: 1fr;
+    gap: var(--s-2);
+  }
 }
 /* Drop a draft anywhere on the picker (docs/app/importing/document-import.md#IMPT-34). */
 .vault-screen.is-dropping {
@@ -532,4 +619,114 @@
   font-weight: 500;
   box-shadow: var(--sh-toast);
   pointer-events: none;
+}
+
+/* An open waiting on its file (CloudWait.tsx,
+   docs/app/keeping-work/storage-and-file-format.md#STOR-210): on the desk, in
+   place of what is opening, in the launch screen's colour and motion, so a
+   wait reads as the app at work, never as a fault. Over the panes alone: the
+   binder and the toolbar stay, so the writer can choose something else while
+   a script comes down. The panes' frame is a box of its own only while the
+   card is there, so nothing else in them is measured from a new one. */
+.paneroot:has(> .cloud-wait) {
+  position: relative;
+}
+.cloud-wait {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: var(--desk);
+  animation: launch-card var(--motion-sheet) both;
+}
+.cloud-wait__card {
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-4);
+  text-align: center;
+}
+/* Beside a script the writer has open, the card covers nothing: it stands at
+   the foot of the panes, where a toast does, and the script stays theirs to
+   write in while the one asked for comes down. */
+.cloud-wait--aside {
+  inset: auto var(--s-6) var(--s-6) auto;
+  display: block;
+  background: none;
+}
+.cloud-wait--aside .cloud-wait__card {
+  width: 280px;
+  padding: var(--s-5);
+  align-items: flex-start;
+  text-align: left;
+  background: var(--vibrant);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border: 0.5px solid var(--rule);
+  border-radius: var(--r-menu);
+  box-shadow: var(--sh-toast);
+}
+.cloud-wait--aside .empty-card__icon {
+  display: none;
+}
+.cloud-wait--aside .cloud-wait__bar {
+  width: 100%;
+}
+.cloud-wait__what {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--t-body);
+}
+.cloud-wait__more,
+.cloud-wait__hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+/* Indeterminate: a script is too small for its bytes to be worth counting,
+   and the wait is the cloud answering. */
+.cloud-wait__bar {
+  position: relative;
+  width: 160px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--r-paper);
+  background: var(--rule);
+}
+.cloud-wait__bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: cloud-wait-bar 1.4s ease-in-out infinite;
+}
+@keyframes cloud-wait-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-wait__bar::after {
+    width: 100%;
+    opacity: 0.45;
+    animation: none;
+  }
+}
+
+/* A play or a script still in the cloud, coming down
+   (docs/app/keeping-work/storage-and-file-format.md#STOR-211): Finder's mark,
+   beside the name. */
+.cloud-mark {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: var(--s-2);
+  vertical-align: -2px;
+  color: var(--ink-2);
 }

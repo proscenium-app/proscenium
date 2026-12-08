@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Words a quit kept in Versions, said when their play next opens (docs/app/keeping-work/storage-and-file-format.md#STOR-D10,
+ * Words a quit kept in Version History, said when their play next opens (docs/app/keeping-work/storage-and-file-format.md#STOR-D10,
  * docs/app/keeping-work/storage-and-file-format.md#STOR-D13; src/app/quit.ts).
  *
  * Leaving a play keeps a document's unsaved words as a pinned version and says
@@ -78,7 +78,7 @@ export function decodeKeptAtQuit(raw: string): KeptAtQuit[] {
 export function keptAtQuitMessage(kept: readonly KeptAtQuit[]): string | SaveProblem | null {
   if (kept.length === 0) return null;
   const names = [...new Set(kept.map((k) => `“${k.name}”`))].join(", ");
-  const title = `What was typed in ${names} before Proscenium quit is kept in Versions, because it couldn't be saved.`;
+  const title = `What was typed in ${names} before Proscenium quit is kept in Version History, because it couldn't be saved.`;
   const refused = kept.find((k): k is KeptAtQuit & { refusal: SaveRefusal } => k.refusal !== null);
   if (!refused) return title;
   const cause = saveProblem(refused.refusal, refused);

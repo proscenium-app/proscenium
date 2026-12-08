@@ -8,6 +8,7 @@ import type { SavedCopy } from "../storage/ipc";
 import type { BinderItem } from "../workspace/play-file";
 import { flatten } from "../workspace/binder";
 import { announce } from "../ui/announce";
+import { swallowed } from "../diagnostics/report";
 
 export interface RecoveryCopiesState {
   copies: SavedCopy[];
@@ -71,7 +72,8 @@ export function useRecoveryCopies(
           announce("Recovered document copies are available in Changes.");
         known = new Set(copies.map((copy) => copy.id));
         setState({ playId, root, copies, words, error: null });
-      } catch {
+      } catch (caught) {
+        swallowed(caught);
         if (live && generation === turn)
           setState((prior) => ({
             playId,

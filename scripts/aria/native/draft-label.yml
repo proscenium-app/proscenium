@@ -1,0 +1,13 @@
+- dialog "Draft Label"
+  - heading "Draft Label" [level=2]
+  - none
+  - textbox "Draft label"
+  - button "Also in: Header" [haspopup]
+  - button "Side: Left" [haspopup]
+  - none
+    - checkbox "Add a Draft Label line to the title page" [checked]
+  - paragraph
+  - button "Cancel"
+  - button "Save"
+  - status [live=polite]
+  - alert [live=assertive]

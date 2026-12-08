@@ -15,6 +15,7 @@
  * name need not be its id.
  */
 import dgModernRaw from "../../formats/dg-modern.json";
+import dgModernTimesRaw from "../../formats/dg-modern-times.json";
 import stageUkRaw from "../../formats/stage-uk.json";
 import dgTraditionalRaw from "../../formats/dg-traditional.json";
 import dgMusicalRaw from "../../formats/dg-musical.json";
@@ -31,6 +32,7 @@ export const DEFAULT_FORMAT_ID = "dg-modern";
 
 const BUILTIN_RAW: readonly unknown[] = [
   dgModernRaw,
+  dgModernTimesRaw,
   stageUsModernRaw,
   stageUkRaw,
   samuelFrenchRaw,

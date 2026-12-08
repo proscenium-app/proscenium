@@ -30,7 +30,8 @@
  */
 import { chromium } from "playwright";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { installFixture } from "./selftest/fixture.mjs";
@@ -257,12 +258,18 @@ export const webview2 = {
         const run = join(runs, String(++launches));
         const port = FIRST_PORT + (launches % 200);
         // Windows can take a moment to let go of a file the last act's app
-        // held: asked again.
+        // held: asked again. Through fs/promises' rm, never rmSync: Node 24's
+        // rmSync is C++ (std::filesystem), where an exception it does not
+        // catch ends node as a fail-fast, 0xC0000409, with not a word; on
+        // GitHub's x64 machine node ended so twice in one run, each time
+        // here, between an act's start and its app's launch. The promise's rm
+        // is Node's own JavaScript, whose every failure is an error the act
+        // can say, and it waits between its tries.
         const wipe = (path) =>
-          rmSync(path, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
-        wipe(run);
+          rm(path, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
+        await wipe(run);
         for (const base of [process.env.APPDATA, process.env.LOCALAPPDATA])
-          if (base) wipe(join(base, IDENTIFIER));
+          if (base) await wipe(join(base, IDENTIFIER));
         // Where this act's plays live, and what its launch tells the app of
         // the PC (smoke-pc-host.mjs actLayout). By default the Plays folder
         // sits in a folder called `dev`, beside the files a check opens from

@@ -17,7 +17,6 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
     <Sheet
       title="Keyboard Shortcuts"
       width={760}
-      floating
       onClose={onClose}
       footer={
         <>

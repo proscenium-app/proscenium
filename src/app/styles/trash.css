@@ -7,6 +7,11 @@
 /* What was deleted on a device with no trash of its own, one row each, as
    the Plays screen's ledger draws a play: what it was on top, where it was
    and when beneath, and Put Back at the end of the row. */
+/* The sheet's body is an open scroller: its content keeps the sheet's inset
+   (docs/engineering/design-system.md#UI-76), and the list is a card inside it. */
+.trash {
+  padding: var(--s-6) var(--s-7);
+}
 .trash__list {
   list-style: none;
   margin: 0;

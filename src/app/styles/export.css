@@ -41,6 +41,28 @@
   color: var(--ash);
 }
 
+/* File type above whatever the type shows, which takes the rest of the height. */
+.exportpanel__frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.exportpanel__frame > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+/* File type, in plain sight: six choices across the top of the screen
+   (docs/app/formatting/formats-and-layout.md#FMT-221). */
+.exportpanel__typestrip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-5);
+  padding: var(--s-4) var(--s-7);
+  border-bottom: 0.5px solid var(--rule);
+}
 .exportpanel__body {
   display: flex;
   height: 100%;
@@ -112,7 +134,7 @@
   background: transparent;
 }
 .exportpanel__pane::-webkit-scrollbar-thumb {
-  background: oklch(0.7 0.02 78);
+  background: var(--scroll-thumb);
   border-radius: 999px;
   border: 2px solid var(--desk);
 }
@@ -212,7 +234,11 @@
   color: var(--ink);
   font-family: var(--prev-font);
   font-size: var(--prev-size);
-  box-shadow: 0 1px 3px rgba(90, 74, 54, 0.28);
+  box-shadow: 0 1px 3px rgba(var(--desk-shade), 0.28);
+  /* Paper's corner, as the script's own page has it
+     (docs/engineering/design-system.md#UI-44). The paper is drawn full size and
+     scaled, so its corner is set larger by the same factor and lands at 2px. */
+  border-radius: calc(var(--r-paper) / var(--prev-scale));
   overflow: hidden;
 }
 .exportpanel__header {
@@ -270,6 +296,15 @@
   border-top: 1px solid currentColor;
 }
 
+/* A text box's border (docs/app/formatting/formats-and-layout.md#FMT-216),
+   where the engine puts it: a border, so forced colours keep it. */
+.exportpanel__box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  pointer-events: none;
+}
+
 /* The choices keep their width and the hint beside the buttons wraps instead:
    a tick wrapping away from "Include" reads as a different question. Wide
    enough for the three ticks on one line; a longer hint wraps inside it rather
@@ -305,28 +340,16 @@
   flex-basis: 100%;
   margin-top: var(--s-3);
 }
-.exportpanel__language {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-  font-size: var(--t-small);
-}
-.exportpanel__language input {
-  width: 8ch;
-}
-.exportpanel__language .sheet__hint {
-  flex-basis: 100%;
-}
+/* Anonymous copy, first of the options and above Include, so it is seen
+   without reading past a long list of pages
+   (docs/app/formatting/formats-and-layout.md#FMT-207). Its hint stands
+   between its box and Include's, so the two targets are far more than 24px
+   apart (WCAG 2.2 target size). */
 .exportpanel__anonymous {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--s-3);
-  /* Its checkbox sits under the Include row's last one, and a 14px target
-     needs 24px to the next (WCAG 2.2 target size): the column's 8px gap
-     alone leaves 22. */
-  margin-top: var(--s-3);
 }
 /* The name found on a sheet an anonymous copy holds: a caution, not an error —
    the copy can still go, and it may be meant (a character who shares a name). */
@@ -366,4 +389,49 @@
 .exportpanel__foothint {
   margin-right: auto;
   align-self: center;
+}
+
+/* A .fountain's preview is its words, and the play's .zip a plain account of
+   what it holds (docs/app/formatting/formats-and-layout.md#FMT-221): one pane
+   where the rail and the pages stand for a file made of pages. */
+.exportpanel__body--text {
+  flex-direction: column;
+}
+.exportpanel__textpane {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 0.5px solid var(--rule);
+  border-radius: 6px;
+  background: var(--paper);
+}
+.exportpanel__textpane:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.exportpanel__text {
+  margin: 0;
+  padding: var(--s-6) var(--s-7);
+  font-family: var(--font-script);
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.exportpanel__playnote {
+  max-width: 34rem;
+  margin: auto;
+  padding: var(--s-7);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.exportpanel__playnote p {
+  margin: 0 0 var(--s-5);
+}
+.exportpanel__playname {
+  font-size: var(--t-head);
+  font-weight: 600;
+  color: var(--ink);
 }

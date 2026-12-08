@@ -6,7 +6,7 @@
  * (docs/app/writing/comments.md#COMM-78): the field keeps the keyboard.
  */
 import { describe, expect, test } from "bun:test";
-import { actsOnScript, fieldKeepingKeyboard, fieldKeyFor } from "./menu-in-field";
+import { actsOnScript, breakKeyFor, fieldKeepingKeyboard, fieldKeyFor } from "./menu-in-field";
 
 /** An element that is, or is not, inside a field that keeps the keyboard. */
 const placed = (kept: boolean) => ({
@@ -69,5 +69,31 @@ describe("a field that keeps the keyboard", () => {
   test("is given nothing of any other item: Bold bolds no script behind it", () => {
     for (const id of ["mark-strong", "mark-em", "el-dialogue", "line-break", "comment"])
       expect(fieldKeyFor(id, false)).toBeNull();
+  });
+});
+
+describe("a break item, with another editor than the script's typing", () => {
+  test("is that editor's own chord: ⌘⏎ for Page Break, ⇧⏎ for Line Break", () => {
+    expect(breakKeyFor("page-break", false)).toEqual({
+      key: "Enter",
+      code: "Enter",
+      metaKey: true,
+      ctrlKey: false,
+      shiftKey: false,
+    });
+    expect(breakKeyFor("page-break", true)).toMatchObject({ metaKey: false, ctrlKey: true });
+    expect(breakKeyFor("line-break", false)).toEqual({
+      key: "Enter",
+      code: "Enter",
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: true,
+    });
+    expect(breakKeyFor("line-break", true)).toEqual(breakKeyFor("line-break", false));
+  });
+
+  test("and nothing of any other item", () => {
+    for (const id of ["mark-strong", "el-dialogue", "comment", "save", "spelling-next"])
+      expect(breakKeyFor(id, false)).toBeNull();
   });
 });

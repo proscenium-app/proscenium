@@ -24,7 +24,7 @@
  */
 import { samePath as sameFileOnDisk } from "../storage/path-key";
 import { vault } from "../storage";
-import { defaultDirFor, normalizeType, renderTemplate } from "../materials";
+import { castFolder, defaultDirFor, normalizeType, renderTemplate } from "../materials";
 import { findItem, flatten, insert, isAncestor, reorder } from "./binder";
 import {
   commitPlay,
@@ -50,6 +50,7 @@ import {
 } from "./binder-rebase";
 import { applyRelocation, type BinderRelocation } from "./binder-relocation";
 import { rowNote } from "./trash";
+import { starterFountain } from "./play-shape";
 import { SIDE_NAME, type PageSide } from "./front-folder";
 
 // --- path helpers ---
@@ -424,15 +425,6 @@ export async function newFolder(
 }
 
 /**
- * A minimal but valid stage script: a title page and one act/scene so the
- * corkboard has a card to land on. Kept in canonical form (no empty title-page
- * fields) so the first autosave is a true no-op round-trip.
- */
-function starterFountain(title: string): string {
-  return `Title: ${title}\nCredit: a play by\n\n# ACT ONE\n\n## Scene 1\n\nA bare stage.\n`;
-}
-
-/**
  * Create a new script: a `.fountain` and a binder entry.
  *
  * It lands beside the main script at the play root unless the writer made it
@@ -474,9 +466,14 @@ export async function newMaterial(
   opts: { home?: boolean } = {},
 ): Promise<ApplyResult> {
   const kind = normalizeType(type);
+  // A character's sheet goes in the play's own folder of sheets: Character
+  // Notes, or Characters in a play made before
+  // (docs/app/keeping-work/storage-and-file-format.md#STOR-213).
   const parentDir = parentId
     ? (findItem(ctx.play.binder, parentId)?.item.path ?? "")
-    : defaultDirFor(kind);
+    : kind === "character"
+      ? castFolder(ctx.play.binder)
+      : defaultDirFor(kind);
   const id = ulid();
   const path = await freshPath(joinp(parentDir, fileName(title) + ".md"));
   const name = titleFromFileName(path);
@@ -488,8 +485,8 @@ export async function newMaterial(
   });
   await vault.create(path, body);
   const item: BinderItem = { id, type: kind, path };
-  // `home`: a sheet the Cast's Add Notes makes goes in the Characters folder's
-  // row, where the cast reads it, never loose at the root beside a folder
+  // `home`: a sheet the Cast's Add Notes makes goes in that folder's row,
+  // where the cast reads it, never loose at the root beside a folder
   // holding its file (docs/app/organizing/workspace-model.md#WORK-84). The
   // binder's New at the top level means the top level, and keeps its row there.
   const home = opts.home && !parentId ? parentDir : undefined;

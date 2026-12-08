@@ -1,0 +1,47 @@
+- banner:
+  - button "Help & Tutorials"
+  - button "Feedback"
+- main:
+  - heading "sample-vault" [level=1]
+  - textbox "Search plays"
+  - button "New Play"
+  - button "Import a Draft…"
+  - heading "Plays" [level=2]
+  - paragraph: 2 plays · sample-vault
+  - paragraph: Downloading 2 plays from iCloud Drive…
+  - paragraph: Your plays live in iCloud Drive and appear on your other devices.
+  - table "Plays":
+    - 'row "The Lighthouse Downloading from iCloud Drive Not counted Status for The Lighthouse: No Status — More actions for “The Lighthouse”"':
+      - cell "The Lighthouse Downloading from iCloud Drive":
+        - button "The Lighthouse Downloading from iCloud Drive":
+          - text: The Lighthouse
+          - img "Downloading from iCloud Drive"
+        - textbox "Logline for The Lighthouse"
+      - cell "Not counted"
+      - 'cell "Status for The Lighthouse: No Status"':
+        - 'button "Status for The Lighthouse: No Status"': No Status
+      - cell "—"
+      - cell "More actions for “The Lighthouse”":
+        - button "More actions for “The Lighthouse”"
+    - 'row "The Weight of Water Downloading from iCloud Drive A flooded house, a brother who came back, and a plug nobody will pull. 2 pages Status for The Weight of Water: Drafting <date> More actions for “The Weight of Water”"':
+      - cell "The Weight of Water Downloading from iCloud Drive A flooded house, a brother who came back, and a plug nobody will pull.":
+        - button "The Weight of Water Downloading from iCloud Drive":
+          - text: The Weight of Water
+          - img "Downloading from iCloud Drive"
+        - textbox "Logline for The Weight of Water"
+      - cell "2 pages"
+      - 'cell "Status for The Weight of Water: Drafting"':
+        - 'button "Status for The Weight of Water: Drafting"': Drafting
+      - cell "<date>"
+      - cell "More actions for “The Weight of Water”":
+        - button "More actions for “The Weight of Water”"
+    - row "Play Progress Status Modified Actions":
+      - columnheader "Play"
+      - columnheader "Progress"
+      - columnheader "Status"
+      - columnheader "Modified"
+      - columnheader "Actions"
+- contentinfo:
+  - button "/dev/sample-vault"
+- status
+- alert

@@ -319,6 +319,18 @@ export const InfoIcon = ({ size }: P) => (
   </Icon>
 );
 
+/**
+ * `icloud.and.arrow.down` — a file still in the cloud, coming down
+ * (docs/app/keeping-work/storage-and-file-format.md#STOR-211): the mark Finder
+ * puts on a file not on this Mac, in this set's line.
+ */
+export const CloudDownIcon = ({ size }: P) => (
+  <Icon size={size}>
+    <path d="M4.6 12.2H4.2a2.7 2.7 0 0 1-.3-5.4 4.1 4.1 0 0 1 7.9-.9 2.9 2.9 0 0 1 .4 6.3h-.8" />
+    <path d="M8 7.6v6M5.9 11.6 8 13.6l2.1-2" />
+  </Icon>
+);
+
 const subscribeScheme = (onChange: () => void) => {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

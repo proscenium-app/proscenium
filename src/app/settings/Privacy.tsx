@@ -36,7 +36,7 @@ export function PrivacySlot() {
               label="Share anonymous usage and crash reports"
               on={shareAnalytics}
               onChange={(on) => updateSettings({ shareAnalytics: on })}
-              note={`Counts launches and features used, with the Proscenium and ${systemWords().system} versions and chip. Crash reports include stack traces and the kind of failure. Never includes your writing, titles, character names, file names, paths, error messages or memory dumps.`}
+              note={`Counts launches and features used, with the Proscenium and ${systemWords().system} versions and chip. Crash and error reports include stack traces, the kind of failure, the system’s error number and the app’s last few steps. Never includes your writing, titles, character names, file names, paths, error messages or memory dumps.`}
             />
             <Note>
               Turning this off also discards reports that haven’t been sent.

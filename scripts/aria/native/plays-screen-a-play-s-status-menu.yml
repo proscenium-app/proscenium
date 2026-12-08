@@ -1,0 +1,57 @@
+- banner
+  - button "Help & Tutorials"
+  - button "Feedback"
+- main
+  - sectionheader
+    - heading "<plays folder name>" [level=1]
+    - none
+      - textbox "Search plays"
+    - button "New Play" [haspopup]
+    - button "Import a Draft…"
+  - sectionheader
+    - heading "Plays" [level=2]
+    - paragraph
+    - paragraph
+  - table "Plays"
+    - row
+      - cell
+        - button "The Lighthouse"
+        - textbox "Logline for The Lighthouse"
+      - cell
+      - cell
+        - button "Status for The Lighthouse: Drafting" [haspopup]
+      - cell "<date and time>"
+      - cell
+        - button "More actions for “The Lighthouse”" [haspopup]
+    - row
+      - cell
+        - button "The Weight of Water"
+        - textbox "Logline for The Weight of Water"
+      - cell
+      - cell
+        - button "Status for The Weight of Water: Drafting" [haspopup]
+      - cell "<date and time>"
+      - cell
+        - button "More actions for “The Weight of Water”" [haspopup]
+    - row
+      - columnheader
+      - columnheader
+      - columnheader
+      - columnheader
+      - columnheader
+- contentinfo
+  - button "<plays folder>"
+- status [live=polite]
+- alert [live=assertive]
+- menu "Status for The Lighthouse"
+  - menuitemradio "No Status"
+  - menuitemradio "Idea"
+  - menuitemradio "Outlining"
+  - menuitemradio "Drafting" [checked] [selected]
+  - menuitemradio "Revising"
+  - menuitemradio "Workshop"
+  - menuitemradio "Submitted"
+  - menuitemradio "Produced"
+  - menuitemradio "Shelved"
+  - separator
+  - menuitem "Edit Statuses…"

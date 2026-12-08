@@ -98,6 +98,15 @@ interface Box {
   bottom: number;
 }
 
+/**
+ * What a block takes on the sheet: its words, or a text box's whole area,
+ * where no other block's words may stand
+ * (docs/app/formatting/formats-and-layout.md#FMT-216).
+ */
+function taking(node: PmNode, el: Element): DOMRect[] {
+  return node.type.name === "textBox" ? [el.getBoundingClientRect()] : wordBoxes(el);
+}
+
 const meet = (a: Box, b: Box) =>
   a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2;
 
@@ -138,7 +147,11 @@ function margins(view: EditorView): Margins {
       before = null;
       return;
     }
-    if (node.type.name !== "paragraph" && node.type.name !== "heading") {
+    if (
+      node.type.name !== "paragraph" &&
+      node.type.name !== "heading" &&
+      node.type.name !== "textBox"
+    ) {
       before = null;
       taken = [];
       return;
@@ -146,7 +159,7 @@ function margins(view: EditorView): Margins {
     const rows = typeof node.attrs.placeRows === "number" ? node.attrs.placeRows : 0;
     if (node.attrs.placeBeside === true && before) {
       const shift = before.top + rows * line - box.top;
-      const boxes: Box[] = wordBoxes(el).map((b) => ({
+      const boxes: Box[] = taking(node, el).map((b) => ({
         left: b.left,
         right: b.right,
         top: b.top + shift,
@@ -164,7 +177,7 @@ function margins(view: EditorView): Margins {
       }
     }
     before = { top: box.top };
-    taken = wordBoxes(el);
+    taken = taking(node, el);
     under = box.bottom;
   });
   return out;
@@ -192,7 +205,7 @@ export const PagePlace = Extension.create({
   addGlobalAttributes() {
     return [
       {
-        types: ["paragraph", "heading"],
+        types: ["paragraph", "heading", "textBox"],
         attributes: {
           placeRows: {
             default: null,

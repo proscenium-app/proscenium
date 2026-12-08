@@ -63,6 +63,10 @@ const QUERIES = [
   "active-by-day",
   // Every answer the Worker gave a crash report, by day and reason (docs/engineering/services-and-feedback.md#SERV-292).
   "crash-answers",
+  // Each day's errors shown, by code and the kind of computer (docs/engineering/services-and-feedback.md#CHECKS-D102).
+  "errors-by-kind",
+  // A week's copies by version and kind of computer: who still runs a version from before a fix (docs/engineering/services-and-feedback.md#CHECKS-D102).
+  "copies-by-kind",
 ];
 const DAY = /^\d{4}-\d\d-\d\d$/;
 /** A build's whole version, the one binding besides the days (?3). */
