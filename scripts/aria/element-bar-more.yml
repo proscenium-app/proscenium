@@ -33,11 +33,11 @@
     - group "Scenes in The Weight of Water":
       - treeitem "ACT ONE 1–2" [expanded] [level=2]
       - group "Scenes in ACT ONE":
-        - treeitem "SCENE 1 1" [level=3]
+        - treeitem "SCENE 1 1" [level=3] [selected]
         - treeitem "SCENE 2 1–2" [level=3]
       - treeitem "ACT TWO 2" [expanded] [level=2]
       - group "Scenes in ACT TWO":
-        - treeitem "SCENE 1 2" [level=3] [selected]
+        - treeitem "SCENE 1 2" [level=3]
     - treeitem "Characters" [expanded] [level=1]
     - group "Characters":
       - treeitem "Mara" [level=2]
@@ -57,9 +57,9 @@
 - main "Play":
   - list "Open in this pane":
   - button "Add a surface to this pane"
-  - 'button "What this line is: Action"': Action
+  - 'button "What this line is: Scene Summary (Not Printed)"': Scene Summary (Not Printed)
   - button "More" [expanded]
-  - text: Page 2 of 2
+  - text: Page 1 of 2
   - textbox "Script"
   - 'img "Scene navigation: 2 pages. On screen: <scene>"'
 - separator "Resize the inspector"
@@ -68,23 +68,23 @@
     - tab "Scene" [selected]
     - tab "Comments"
   - button "Open as a pane"
-  - text: ACT TWO · Scene 1
+  - text: ACT ONE · Scene 1
   - heading "SCENE 1" [level=2]
-  - text: Page 2 · 1 page · 1 speech Summary · not printed
+  - text: Page 1 · 1 page · 3 speeches Summary · not printed
   - textbox "Summary"
   - text: Color
   - radiogroup "Scene color":
-    - radio "No Color" [checked]
-    - radio "Setup"
+    - radio "No Color"
+    - radio "Setup" [checked]
     - radio "Turns"
     - radio "Interior"
     - radio "Subplot"
     - radio "Revise"
     - radio "Parked"
-    - text: no color
+    - text: setup
   - text: Notes · never prints
   - textbox "Notes"
-  - text: On stage MARA 1 Running time under a minute
+  - text: On stage MARA 2 JONAH 1 Running time under a minute
   - button "Running time details": Details
   - text: Comments here 0 in this scene
   - button "Show"
@@ -99,11 +99,11 @@
 - status
 - alert
 - menu "More":
-  - menuitemcheckbox "Bold ⌘B"
-  - menuitemcheckbox "Italic ⌘I"
-  - menuitemcheckbox "Underline ⌘U"
+  - menuitemcheckbox "Bold ⌘B" [disabled]
+  - menuitemcheckbox "Italic ⌘I" [disabled]
+  - menuitemcheckbox "Underline ⌘U" [disabled]
   - separator
-  - menuitem "Line Break ⇧⏎"
+  - menuitem "Line Break ⇧⏎" [disabled]
   - menuitem "Page Break ⌘⏎"
   - separator
   - menuitem "Comment ⌘⌥M"

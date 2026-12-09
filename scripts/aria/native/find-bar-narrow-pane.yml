@@ -30,10 +30,10 @@
       - button "Rename “The Weight of Water”"
       - button "Actions for “The Weight of Water”"
     - treeitem "ACT ONE 1–2" [level=2] [expanded]
-    - treeitem "SCENE 1 1" [level=3]
+    - treeitem "SCENE 1 1" [level=3] [selected]
     - treeitem "SCENE 2 1–2" [level=3]
     - treeitem "ACT TWO 2" [level=2] [expanded]
-    - treeitem "SCENE 1 2" [level=3] [selected]
+    - treeitem "SCENE 1 2" [level=3]
     - treeitem "Characters" [level=1] [expanded]
     - treeitem "Mara" [level=2]
     - treeitem "Jonah" [level=2]
@@ -52,7 +52,7 @@
       - button "The Weight of Water" [current=true]
       - button "Close The Weight of Water"
   - button "Add a surface to this pane" [haspopup]
-  - button "What this line is: Action" [haspopup]
+  - button "What this line is: Scene Summary (Not Printed)" [haspopup]
   - button "More" [haspopup]
   - textbox "Script"
   - image "Scene navigation: 2 pages. On screen: <scene>"
@@ -81,8 +81,8 @@
   - textbox "Summary"
   - generic
   - radiogroup "Scene color"
-    - radio "No Color" [checked]
-    - radio "Setup"
+    - radio "No Color"
+    - radio "Setup" [checked]
     - radio "Turns"
     - radio "Interior"
     - radio "Subplot"

@@ -1775,9 +1775,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "document-menu": "64d13ce3e60a8aa4"
+        "document-menu": "92c338f2157a1f97"
       },
-      "provenAt": "2026-12-07"
+      "provenAt": "2026-12-09"
     },
     "documents · a finger's tap on the format bar leaves the caret where it was": {
       "hash": "f10c0cdee75bc3ca",
@@ -1868,7 +1868,7 @@
       "provenAt": "2026-12-01"
     },
     "element bar · fits its pane at every width": {
-      "hash": "ffbaa97ab4dc4e33",
+      "hash": "cc4ede9cffcb58ae",
       "runs": {
         "chromium": 60,
         "webkit": 60
@@ -1879,11 +1879,11 @@
         "+1 year": 5
       },
       "snapshots": {
-        "element-bar-folded": "939146c9fae0a0bb",
-        "element-bar-more": "9d07364392f39002",
-        "find-bar-narrow-pane": "eb4a6cd085f267a2"
+        "element-bar-folded": "ddd04a179fda8c56",
+        "element-bar-more": "85c470444dc2b113",
+        "find-bar-narrow-pane": "02100356feed9107"
       },
-      "provenAt": "2026-12-07"
+      "provenAt": "2026-12-09"
     },
     "end lines · END OF PLAY typed on a direction is centred once the line is finished, and one ⌘Z keeps it a direction": {
       "hash": "838c31902acb5179",
@@ -2037,6 +2037,20 @@
         "send-feedback": "f9c075d05f78a8d7"
       },
       "provenAt": "2026-12-07"
+    },
+    "find · a word typed takes the page to it, with no key or button pressed": {
+      "hash": "f6060d09ab341f96",
+      "runs": {
+        "chromium": 60,
+        "webkit": 60
+      },
+      "loaded": 10,
+      "clocks": {
+        "+1 day": 5,
+        "+1 year": 5
+      },
+      "snapshots": {},
+      "provenAt": "2026-12-09"
     },
     "find · replace leaves comments alone": {
       "hash": "40c19038a51e9585",
@@ -2234,9 +2248,9 @@
         "+1 year": 5
       },
       "snapshots": {
-        "scene-combobox": "a2441562b9bdc634"
+        "scene-combobox": "9e8a0e6b8e399041"
       },
-      "provenAt": "2026-12-07"
+      "provenAt": "2026-12-09"
     },
     "inspector": {
       "hash": "d886da08798e98bc",

@@ -1128,6 +1128,7 @@ span.formatting-icon {
   padding: calc(9px * var(--card-scale)) calc(11px * var(--card-scale));
 }
 .comments-margin .cthread__head,
+.comments-margin .cthread__more,
 .comments-margin .cthread__replybox,
 .comments-margin .cthread__name,
 .comments-margin .cthread__editrow button {
@@ -1237,6 +1238,51 @@ span.formatting-icon {
   -webkit-user-select: text;
   user-select: text;
   cursor: text;
+}
+/* A conversation nobody is reading is a preview: each comment's first three
+   lines, closed with an ellipsis (docs/app/writing/comments.md#COMM-83). The
+   words past them are still the comment's, so they are copied with it and a
+   screen reader reads them all; read, the card draws them whole. */
+.cthread__body.is-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+/* "N more replies" between a comment and its last reply, and Show more or
+   Show less under a conversation that holds anything back (Thread.tsx,
+   docs/app/writing/comments.md#COMM-82). Words, not a box: they open what is
+   there, and are quieter than Reply…, which writes something new. */
+.cthread__more {
+  display: block;
+  min-height: 24px;
+  margin-top: var(--s-3);
+  padding: 0;
+  font: inherit;
+  font-size: var(--t-mini);
+  font-weight: 600;
+  text-align: left;
+  border: none;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.cthread__more:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.cthread__more:focus-visible {
+  outline: none;
+  border-radius: var(--r-chip-sm);
+  box-shadow: var(--focus-ring);
+}
+/* The folded replies stand where they would, under a rule as a reply does. */
+.cthread__more.is-folded {
+  width: 100%;
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 0.5px solid var(--rule);
 }
 /* A closed reply field at the foot of every conversation (Thread.tsx): it reads
    as the place the next reply is typed, and a press opens it there. */

@@ -11,10 +11,11 @@
  */
 import { onHover } from "../ui/hover";
 import { keys } from "../ui/keys";
-import { useLayoutEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import type { Editor } from "@tiptap/core";
 import { letEditorGoOnHold } from "../ui/hold-to-select";
 import { CheckIcon, PencilIcon, ShowInScriptIcon, TrashIcon } from "../ui/Icons";
+import { foldedLabel, foldReplies, runsLong } from "./fold";
 import { commentNameInput } from "./model";
 import type { CommentThread, PmCommentEntry } from "./plugin";
 import type { ThreadEditing } from "./use-thread-editing";
@@ -129,16 +130,53 @@ function Composer({
   );
 }
 
+/**
+ * Which of a conversation's comments run past a preview's lines, measured off
+ * their words as drawn (fold.ts runsLong). A clamped block still reports its
+ * whole height, so the answer is the same whether or not it is clamped now,
+ * and the control that opens it stays where it was when it opens.
+ */
+function useLongWords(bodies: { current: Map<string, HTMLElement> }): Set<string> {
+  const [long, setLong] = useState<Set<string>>(() => new Set());
+  const measure = useRef(() => {});
+  measure.current = () => {
+    const next = new Set<string>();
+    for (const [id, el] of bodies.current) {
+      const style = getComputedStyle(el);
+      const line = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) || 12) * 1.45;
+      if (runsLong(el.scrollHeight, line)) next.add(id);
+    }
+    setLong((prev) =>
+      prev.size === next.size && [...next].every((id) => prev.has(id)) ? prev : next,
+    );
+  };
+  // Each draw: the words, the width or the zoom may have changed with it.
+  useLayoutEffect(() => measure.current());
+  // A change of width rewraps the words with nothing drawn again here.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => measure.current());
+    for (const el of bodies.current.values()) observer.observe(el);
+    return () => observer.disconnect();
+  });
+  return long;
+}
+
 export function ThreadView({
   editor,
   thread,
   editing,
+  reading,
   onShow,
   onWordsClick,
 }: {
   editor: Editor;
   thread: CommentThread;
   editing: ThreadEditing;
+  /**
+   * This is the conversation being read: it is drawn whole. One nobody reads
+   * is a preview (docs/app/writing/comments.md#COMM-D17).
+   */
+  reading: boolean;
   /** The feed's own action: show this comment in the script. */
   onShow?: () => void;
   /** A click on a comment's words, where the surface gives one a meaning. */
@@ -158,6 +196,28 @@ export function ThreadView({
   // A press on a control is not a press on the card: the card would take the
   // reading focus, and its surface would treat it as a click on the comment.
   const own = { onMouseDown: (e: MouseEvent) => e.stopPropagation() };
+
+  // Read, or with a field open in it, a conversation is drawn whole; else the
+  // comment's first lines and its last reply (docs/app/writing/comments.md#COMM-D17).
+  const whole = reading || threadIsBusy(thread, editing);
+  const fold = foldReplies(thread.replies.length, whole);
+  const bodies = useRef(new Map<string, HTMLElement>());
+  const long = useLongWords(bodies);
+  /** Something is held back, or would be once the conversation is left. */
+  const opens = thread.replies.length >= 3 || long.size > 0;
+  const toggle = useRef<HTMLButtonElement | null>(null);
+  /** "N more replies" was pressed: the keyboard goes on to Show less, which stays. */
+  const toToggle = useRef(false);
+  useLayoutEffect(() => {
+    if (toToggle.current && whole) {
+      toToggle.current = false;
+      toggle.current?.focus({ preventScroll: true });
+    }
+  });
+  // Reading it is opening it: the card it is on comes level with its words,
+  // and the ones around it make way, as a press on the card does. Show less
+  // reads nothing, and every conversation is a preview again.
+  const open = (on: boolean) => editor.commands.focusComment(on ? root.pos : null);
 
   const message = (entry: PmCommentEntry, reply: boolean) => {
     const open = editing.editingId === entry.id;
@@ -239,7 +299,15 @@ export function ThreadView({
           // keyboard's way to what a click does here is the Show control. A
           // finger held on them lets the script go, so an iPad's long press
           // can select them (src/ui/hold-to-select.ts).
-          <p className="cthread__body" onClick={onWordsClick} onPointerDown={letEditorGoOnHold}>
+          <p
+            ref={(el) => {
+              if (el) bodies.current.set(entry.id, el);
+              else bodies.current.delete(entry.id);
+            }}
+            className={`cthread__body${whole ? "" : " is-preview"}`}
+            onClick={onWordsClick}
+            onPointerDown={letEditorGoOnHold}
+          >
             {entry.parsed.body || <em>(empty)</em>}
           </p>
         )}
@@ -250,7 +318,37 @@ export function ThreadView({
   return (
     <>
       {message(root, false)}
-      {thread.replies.map((reply) => message(reply, true))}
+      {fold.folded > 0 && (
+        // The replies between the comment and the last one, folded: a press
+        // opens the conversation (docs/app/writing/comments.md#COMM-82).
+        <button
+          type="button"
+          className="cthread__more is-folded"
+          {...own}
+          onClick={() => {
+            toToggle.current = true;
+            open(true);
+          }}
+          aria-label={`Show ${foldedLabel(fold.folded)}`}
+        >
+          {foldedLabel(fold.folded)}
+        </button>
+      )}
+      {fold.shown.map((i) => message(thread.replies[i], true))}
+      {opens && (reading || !threadIsBusy(thread, editing)) && (
+        // Show more opens a preview, Show less folds it again; the same
+        // control, so the keyboard stays on it (docs/app/writing/comments.md#COMM-83).
+        <button
+          ref={toggle}
+          type="button"
+          className="cthread__more"
+          {...own}
+          aria-expanded={whole}
+          onClick={() => open(!whole)}
+        >
+          {whole ? "Show less" : "Show more"}
+        </button>
+      )}
       {editing.replyingId === root.id ? (
         <div className="cthread__msg is-reply">
           <Composer

@@ -165,13 +165,15 @@
     opacity: 1;
   }
   /* A conversation's controls, a finger's size (docs/app/writing/comments.md#COMM-81):
-     its Reply… field, Edit, Resolve and Delete, and the name, Reply, Save and
+     its Reply… field, Show more and its folded replies, Edit, Resolve and Delete, and the name, Reply, Save and
      Cancel of a field open in it. Each was 24 points, the pointer's target, on
      an iPad too. The margin's cards scale theirs with the page (stage-format.css),
      so each is named there as well, and a card zoomed past 44 points keeps its own. */
   .cthread__replybox,
+  .cthread__more,
   .cthread__name,
   .cthread__editrow button,
+  .comments-margin .cthread__more,
   .comments-margin .cthread__replybox,
   .comments-margin .cthread__name,
   .comments-margin .cthread__editrow button {

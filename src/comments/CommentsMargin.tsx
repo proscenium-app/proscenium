@@ -358,6 +358,7 @@ export function CommentsMargin({
               editor={editor}
               thread={thread}
               editing={editing}
+              reading={active}
               onWordsClick={returnCaret}
             />
           </article>

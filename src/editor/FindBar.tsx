@@ -70,6 +70,10 @@ export function FindBar({ editor }: { editor: Editor }) {
   // The jump to the current match, waiting for the writer to pause
   // (docs/app/writing/editor-ux.md#EDIT-227).
   const revealTimer = useRef<number | null>(null);
+  // The query whose match the page last went to, said on the bar as
+  // `data-shown`, so a check can wait for the page to settle on the match
+  // before it reads the page.
+  const [shown, setShown] = useState<string | null>(null);
 
   const cancelReveal = () => {
     if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
@@ -78,10 +82,12 @@ export function FindBar({ editor }: { editor: Editor }) {
   const scheduleReveal = (query: string) => {
     cancelReveal();
     const delay = revealDelay(query);
+    setShown(null);
     if (delay === null) return;
     revealTimer.current = window.setTimeout(() => {
       revealTimer.current = null;
       editor.commands.revealFind();
+      setShown(query);
     }, delay);
   };
   useEffect(() => cancelReveal, []);
@@ -176,6 +182,7 @@ export function FindBar({ editor }: { editor: Editor }) {
     <div
       ref={barRef}
       className={`findbar${find.replaceOpen ? " findbar--replace" : ""}`}
+      data-shown={shown ?? undefined}
       role="search"
     >
       <div className="findbar__row">

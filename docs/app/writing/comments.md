@@ -4,7 +4,7 @@
 
 Comments stay with the script. This contract defines their source representation, presentation, feed and editing behavior.
 
-[Annotations](#COMM-D1) · [Rendering](#COMM-D4) · [Comment feed](#COMM-D5) · [Writing a comment](#COMM-D6) · [Replies](#COMM-D10) · [Signing](#COMM-D11) · [What a comment is about](#COMM-D13) · [On a cue or a heading](#COMM-D14) · [Which scene it is in](#COMM-D15) · [With a line break](#COMM-D16)
+[Annotations](#COMM-D1) · [Rendering](#COMM-D4) · [Comment feed](#COMM-D5) · [Writing a comment](#COMM-D6) · [Replies](#COMM-D10) · [Signing](#COMM-D11) · [What a comment is about](#COMM-D13) · [On a cue or a heading](#COMM-D14) · [Which scene it is in](#COMM-D15) · [With a line break](#COMM-D16) · [Long comments and long conversations](#COMM-D17)
 
 ## Requirements
 
@@ -651,6 +651,47 @@ line at a time, and that is where it did damage.
   line of two spaces, which keeps the comment one note, and a comment another
   tool wrote that way is read with that line in it.
 
+<a id="COMM-D17"></a>
+
+### Long comments and long conversations
+
+Decided 2026-12-08. A card drawn whole is as tall as its words and its
+replies, and the stack keeps cards from overlapping by pushing each one down
+([COMM-18](#COMM-18)). So one long comment, or a conversation of many turns,
+pushed every card under it past the line it annotates, and the cards at the
+foot of a page ran on past the page's end, level with nothing. Editors that
+put comments in a margin settle this the same way: a comment that is not
+being read is shown short, an ellipsis or a count says what is held back, and
+the one being read opens whole while the others make way for it.
+
+- <a id="COMM-82"></a> **COMM-82** **A long conversation folds its middle.** A
+  conversation nobody is reading, with three replies or more, draws the
+  comment and its last reply, the turn where it stands now, and between them
+  one line, "N more replies", under a rule where the replies would be
+  (`fold.ts foldReplies`). Two replies or fewer never fold: folding one would
+  save nothing. A press on the line, or ⏎ and Space on it, opens the
+  conversation whole and puts the keyboard on its Show less. Nothing about a
+  conversation changes but how it is drawn: its count, its filter and its
+  Resolve are the whole of it ([COMM-53](#COMM-53)).
+- <a id="COMM-83"></a> **COMM-83** **A conversation nobody is reading is a
+  preview.** Each comment and reply shown in it is drawn to its first three
+  lines and closed with an ellipsis. Under a conversation that holds back
+  anything, a line or a reply, stands **Show more**; the one being read
+  ([COMM-20](#COMM-20)) is drawn whole, with **Show less** in its place, one
+  control whose state is said as expanded or not. Show more reads the
+  conversation, as a press on its card does: the card comes level with its
+  words and the ones round it give way ([COMM-18](#COMM-18)). Show less reads
+  none, and every conversation is a preview again. A conversation with a field
+  open in it is drawn whole whether or not it is read, with no Show less,
+  since folding it would hide the words being typed. The words held back are
+  still the comment's: they are copied with it ([COMM-57](#COMM-57)) and a
+  screen reader reads them, since the preview is only clipped. The margin's
+  card and the feed's row draw it alike, from one component. Its controls are
+  24 points to a pointer and 44 to a finger ([COMM-81](#COMM-81)). Smoke holds
+  a long comment and a conversation of four replies, both drawn short while
+  unread, Show more opening them by a click and by keys, Show less closing
+  them, and the card under them closer to its line for it.
+
 <a id="COMM-D9"></a>
 
 ### Rendering and editing safeguards
@@ -660,7 +701,7 @@ line at a time, and that is where it did damage.
 | Markers drift from anchors under zoom/resize | They can't: markers and highlights are ProseMirror decorations IN the text flow (the marker absolutely positioned with auto offsets), so the browser places them — no measured coordinates to go stale. | <a id="COMM-44"></a>COMM-44 |
 | Margin cards drift from their anchors | They are measured, so they can: the answer is to re-measure on everything that moves the page — every transaction (the pagination pass arrives as one), a resize of the surface or the sheet, the window, and font load — coalesced into one rAF. Nothing measures on scroll, because the cards live inside the scrolled content. | <a id="COMM-45"></a>COMM-45 |
 | Cards vanish while their highlights stay | `sameSpots` in stack.ts checks keys before values and is pinned by that exact case. A comment that cannot be measured is placed under the one before it rather than dropped: invisible is the one outcome this surface may not produce. | <a id="COMM-46"></a>COMM-46 |
-| A comment-dense page overwhelms the margin | `stack.ts` guarantees no overlap and the reading order; the panel is still the dense list, and ⌘⇧C swaps to it. | <a id="COMM-47"></a>COMM-47 |
+| A comment-dense page overwhelms the margin | `stack.ts` guarantees no overlap and the reading order; a conversation nobody reads is a preview ([COMM-83](#COMM-83)) and folds its middle replies ([COMM-82](#COMM-82)), so a card takes a few lines until it is read; the panel is still the dense list, and ⌘⇧C swaps to it. | <a id="COMM-47"></a>COMM-47 |
 | A naive replace-all edits comment text | Find's element scoping already exists; exclude comments from replace by default, mirroring the cue-rename guard, which holds cue matches back from replace so a character is never half-renamed. | <a id="COMM-48"></a>COMM-48 |
 | Words selected up to a comment are typed over, and the hidden comment goes with them | The marker is drawn past the caret, so a caret or a selection that ends at a comment ends in the words before it. Drawn before the caret, it left the selection's end between the marker and the hidden comment, and both engines took the comment out with the words. Smoke types over a commented stretch in each engine and reads the comment back. | <a id="COMM-65"></a>COMM-65 |
 | A comment at the end of a line takes a line of its own | A line that ends in a comment ends in a node that is not text, and the editor puts a placeholder break after it; the format draws a closing `)` or a suffix after the block's text, after that break, so it dropped to a row of its own. The placeholder is the caret's place after the hidden comment, so it stays: hidden, the words typed at the line's end went in front of the comment. Instead the line takes a line-end widget, drawn before the caret and before the placeholder, and the format's `)` and suffix are drawn there (`lineEndAfterComment` in `src/format/css.ts`). That keeps [COMM-16](#COMM-16): a line with a comment at its end is as tall as the line without it. Smoke adds a comment at the end of a parenthetical in each engine, holds its height, and types after it. | <a id="COMM-77"></a>COMM-77 |
@@ -677,5 +718,7 @@ Fountain `note` nodes are the sole stored comment content. `src/comments/model.t
 A cue and a heading are lines like the rest to the plugin: their comments are collected, and the act and scene a comment is listed under are read from the heading's own text. `own-text.ts` is that reading for the editor's nodes, and everything on the page that asks what a line says goes through it. In the script, `src/fountain/note-breaks.ts` holds every comment's line breaks back from the tokenizer and `src/fountain/name-notes.ts` the notes on a forced cue, and each puts back what it held as written, so a comment cannot change what its line is. `own-text.ts` also reads a comment's own text for the page, line breaks and all.
 
 Where a comment is has two readings, kept apart. The plugin records the heading each comment is listed under and where that heading stands, and `groups.ts` makes the feed's groups from the position, never from the words. The inspector's count is `src/app/scene-comments.ts`: the threads standing between two scene starts, which `src/editor/scene-starts.ts` finds by the outline's rule and the caret's scene is read from too. It lives with the app because it joins the editor's reading of scenes to this feature, and neither imports the other for it.
+
+How much of a conversation is drawn is `fold.ts`: which replies fold, and when a comment's words run past a preview. `Thread.tsx` measures the words and draws the fold; the surfaces only say which conversation is being read.
 
 ProseMirror decorations supply highlights and markers without altering measured text; both paginator block builders exclude note-only blocks. Find and Replace treat comments as a protected scope. The round-trip, thread, layout, focus and smoke checks verify these boundaries.

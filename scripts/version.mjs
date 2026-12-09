@@ -37,6 +37,10 @@
  *                            it is: what a line merged back to main keeps
  *   node scripts/version.mjs lineof
  *                            the release this checkout is the line of, or nothing
+ *   node scripts/version.mjs <any of these> --in <dir>
+ *                            the same, on another checkout's files: this script,
+ *                            not the copy that checkout holds, which can be older
+ *                            than what is asked of it
  *
  * The app's version is written in more places than anyone remembers to edit:
  * the frontend's package.json, the crate, the Tauri config (which is what the
@@ -53,7 +57,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+/** The checkout whose files are read and written: this one, or the one `--in` names. */
+let ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * Every file that states the version: how to read it and how to rewrite it.
@@ -88,11 +93,23 @@ export const VERSION_FILES = [...new Set(PLACES.map((p) => p.file))];
 
 const read = (file) => readFileSync(resolve(ROOT, file), "utf8");
 
-function current() {
+/**
+ * What each place says, its file's text given by `read(file)`: null where it
+ * says nothing. What a commit's files say is read the same way as a checkout's.
+ */
+export function versionsOf(read) {
+  const texts = new Map();
   return PLACES.map(({ file, pattern }) => {
-    const m = read(file).match(pattern);
-    if (!m) throw new Error(`version: cannot find the version in ${file} (pattern ${pattern})`);
-    return { file, version: m[2] };
+    if (!texts.has(file)) texts.set(file, read(file));
+    return { file, pattern, version: texts.get(file)?.match(pattern)?.[2] ?? null };
+  });
+}
+
+function current() {
+  return versionsOf(read).map(({ file, pattern, version }) => {
+    if (version === null)
+      throw new Error(`version: cannot find the version in ${file} (pattern ${pattern})`);
+    return { file, version };
   });
 }
 
@@ -531,7 +548,17 @@ function next() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [arg, value, ...rest] = process.argv.slice(2);
+  const argv = process.argv.slice(2);
+  const at = argv.indexOf("--in");
+  if (at >= 0) {
+    if (!argv[at + 1]) {
+      console.error("version: --in names no checkout");
+      process.exit(1);
+    }
+    ROOT = resolve(argv[at + 1]);
+    argv.splice(at, 2);
+  }
+  const [arg, value, ...rest] = argv;
   const on = rest.includes("--on") ? rest[rest.indexOf("--on") + 1] : undefined;
   const as = rest.includes("--as") ? rest[rest.indexOf("--as") + 1] : undefined;
   try {

@@ -39,6 +39,9 @@
  *   node scripts/smoke.mjs --engine webview2 --app <exe> --aria-out <dir>
  *                                   # the real Windows app: every tree it read kept in <dir>,
  *                                   # as --update-aria would write scripts/aria/windows/ (below)
+ *   node scripts/smoke.mjs --engine webview2 --app <exe> --aria-out <dir> --aria-declared a,b
+ *                                   # and the surfaces a commit declared changed, and those with
+ *                                   # no tree yet, recorded on first read rather than held (below)
  *   bun run smoke -- --timing <file>  # each check's time, per pass, as JSON
  *   node scripts/smoke.mjs --prove "<check>" …  # prove a new or changed check (below)
  *   node scripts/smoke.mjs --engine webview2 --app <exe> --prove "<check>"
@@ -353,6 +356,32 @@ if (ARIA_OUT && (!WEBVIEW2 || UPDATE_ARIA || PROVE)) {
   process.exit(2);
 }
 /**
+ * `--aria-declared <a,b>`, with `--aria-out`: the surfaces the commits under
+ * test declared changed (their `ARIA:` trailer, which rewrote Playwright's
+ * tree of each beside the change). Each, and any surface with no tree yet in
+ * scripts/aria/windows/, is recorded on first read rather than held: its tree
+ * is kept with the run's, the run that asked takes it into the folder, and no
+ * run is red for a change a commit said it made. `-` declares none and still
+ * records the new. A file of a declared surface that no surface uses is the
+ * taking's to remove, not a failure.
+ */
+const ARIA_DECLARED = (() => {
+  const said = argValue("--aria-declared");
+  if (said === null) return null;
+  if (!ARIA_OUT) {
+    console.error("smoke: --aria-declared records the real Windows app's trees: with --aria-out");
+    process.exit(2);
+  }
+  return new Set(
+    String(said ?? "")
+      .split(/[,\s]+/)
+      .filter((d) => /^[a-z0-9][a-z0-9-]*$/.test(d))
+      .map((d) => d.replace(/--\d+$/, "")),
+  );
+})();
+/** A tree file's surface: its name before its scheme or variant, without a second audit's count. */
+const surfaceOfFile = (f) => f.split(".")[0].replace(/--\d+$/, "");
+/**
  * `--variants <names>|all`, the real Windows app alone: after its acts, the
  * acts each variant names, again, as a writer's PC is set up otherwise
  * (scripts/smoke-variants.mjs): its display's scale, forced colours, its
@@ -658,11 +687,13 @@ async function holdText(P, surface, actual, retake) {
   const file = candidates.find(existsSync) ?? candidates[candidates.length - 1];
   held(file);
   const expected = read(file);
+  // `--aria-declared`: declared changed, or no tree yet, is recorded, not held.
+  const recorded = ARIA_DECLARED !== null && (expected === null || ARIA_DECLARED.has(base));
   // Still settling (an announcement, a hover, a pane finishing its render):
   // read again, each frame, until it matches or the time to match is up.
   for (
     const until = Date.now() + MATCH_MS;
-    expected !== null && expected !== actual && retake && Date.now() < until;
+    !recorded && expected !== null && expected !== actual && retake && Date.now() < until;
   ) {
     actual = await retake();
   }
@@ -675,6 +706,13 @@ async function holdText(P, surface, actual, retake) {
         readPlain: (f) => keptTrees.get(f) ?? read(join(ARIA, f)),
       });
     else keepTree(P.kept, names, actual);
+  }
+  if (recorded) {
+    if (expected !== actual)
+      console.log(
+        `  recorded on first read: ${name}${P.variant ? ` (${P.variant})` : ""}, ${expected === null ? "no tree yet" : "declared changed"}`,
+      );
+    return;
   }
   if (expected === actual) return;
   const kept = join(OUT, "aria", `${P.engine}-${P.scheme}`, `${name}.yml`);
@@ -1457,7 +1495,8 @@ const judged = (f) => {
 };
 if ((!ONE_ENGINE || WEBVIEW2) && existsSync(ARIA)) {
   const stale = readdirSync(ARIA).filter(
-    (f) => f.endsWith(".yml") && !heldFiles.has(f) && judged(f),
+    (f) =>
+      f.endsWith(".yml") && !heldFiles.has(f) && judged(f) && !ARIA_DECLARED?.has(surfaceOfFile(f)),
   );
   if (stale.length && UPDATE_ARIA) {
     for (const f of stale) rmSync(join(ARIA, f));
@@ -1490,7 +1529,7 @@ if (ARIA_OUT) {
   for (const [file, text] of keptTrees) writeFileSync(join(ARIA_OUT, file), `${text}\n`);
   writeFileSync(
     join(ARIA_OUT, "kept.json"),
-    `${JSON.stringify({ v: 1, engine: ONE_ENGINE, whole, acts: RUN_ACTS, variants: [...variantsWhole], unfinished: unfinishedActs, trees: keptTrees.size }, null, 2)}\n`,
+    `${JSON.stringify({ v: 1, engine: ONE_ENGINE, whole, acts: RUN_ACTS, variants: [...variantsWhole], unfinished: unfinishedActs, trees: keptTrees.size, ...(ARIA_DECLARED ? { declared: [...ARIA_DECLARED].sort() } : {}) }, null, 2)}\n`,
   );
   console.log(
     `  kept ${keptTrees.size} tree${keptTrees.size === 1 ? "" : "s"} in ${ARIA_OUT}${whole ? ", every surface's" : `, not every surface's (${unfinishedActs.length ? `unfinished: ${unfinishedActs.join(", ")}` : "some acts only"})`}`,

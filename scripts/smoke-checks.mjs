@@ -303,6 +303,7 @@ export const ACTS = [
       "keyboard · a key reaches Undo",
       "keyboard · sigil after a soft break",
       "find · replace leaves comments alone",
+      "find · a word typed takes the page to it, with no key or button pressed",
       "screen reader · element kind",
       "accessibility tree · the script is a text box that follows typing, and says the kind",
       "caret popups activate with clicks and conventional menu keys",
@@ -475,7 +476,7 @@ export const ACTS = [
     name: "comments",
     start: "inspector",
     features: ["comments"],
-    what: "Comment actions, a comment typed where there is no room for a card, replies and the name they are signed with, selecting a comment's words, a comment made on a selection, a comment at the end of a parenthetical, a long comment that leaves the page still, a comment's field that keeps the keyboard from the menu's items for the script and goes with its words between card and feed, a comment left open when the play is left, and Reply… shown on a card nothing hovers, opened by a click and by keys.",
+    what: "Comment actions, a comment typed where there is no room for a card, replies and the name they are signed with, selecting a comment's words, a comment made on a selection, a comment at the end of a parenthetical, a long comment that leaves the page still, a comment's field that keeps the keyboard from the menu's items for the script and goes with its words between card and feed, a comment left open when the play is left, and Reply… shown on a card nothing hovers, opened by a click and by keys; a long comment and a long conversation drawn short until read, opened and folded again by a click and by keys.",
     checks: [
       "comment actions retain focus and announce the remaining count",
       "a comment with no room for a card is typed in the feed, signed and answered",
@@ -490,6 +491,7 @@ export const ACTS = [
       "comments · a caret where a stretch begins stands in the words before it",
       "comments · the margin's cards zoom in with the page",
       "comments · Reply is shown with nothing hovered, and a click, ⏎ and ⌘⌥M open it",
+      "comments · a long comment and a long conversation are a preview until read",
     ],
   },
   {
@@ -5014,6 +5016,11 @@ export function smokeChecks({ audit, hold }) {
             const bar = document.querySelector(".elementbar")?.getBoundingClientRect();
             return !!find && !!bar && find.height > 40 && bar.top >= find.bottom - 0.5;
           });
+          // The page goes to the match a moment after the query is typed
+          // (docs/app/writing/editor-ux.md#EDIT-227): read it once it has.
+          await until(page, "the find bar to go to its match", () =>
+            document.querySelector(".findbar")?.dataset.shown === "the",
+          );
           await settled("the element bar to fit under the find bar");
           await audit(page, "find bar · narrow pane");
           await page.locator('.findbar__field[aria-label="Find"]').focus();
@@ -7298,6 +7305,49 @@ export function smokeChecks({ audit, hold }) {
       },
     },
     {
+      // Search as you type (docs/app/writing/editor-ux.md#EDIT-227): the page
+      // goes to the match once the writer pauses on a word, with no ⏎ and no
+      // press of Next; Esc then leaves the caret on it. Before, the match was
+      // only lit, wherever it was, until Next was pressed.
+      name: "find · a word typed takes the page to it, with no key or button pressed",
+      feature: "editor",
+      async run(page) {
+        const script = () =>
+          page.evaluate(() => document.querySelector(".ProseMirror")?.textContent ?? "");
+        const before = await script();
+        await page.locator(".ProseMirror").first().focus();
+        await page.keyboard.press("Meta+ArrowDown");
+        await page.keyboard.type(" Quixotic.");
+        await page.keyboard.press("Meta+ArrowUp");
+        await page.keyboard.press("Meta+KeyF");
+        await page.waitForSelector(".findbar__field", { timeout: 5000 });
+        await page.keyboard.press("Meta+KeyA");
+        await page.keyboard.type("quixo", { delay: 40 });
+        await until(page, "the find bar to go to its match", () =>
+          document.querySelector(".findbar")?.dataset.shown === "quixo",
+        );
+        await until(page, "the current match to be shown in the pane", () => {
+          const hit = document.querySelector(".pl-find--current");
+          if (!hit) return false;
+          const r = hit.getBoundingClientRect();
+          return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+        });
+        const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+        if (focused !== "Find") throw new Error(`the jump took the focus to ${focused}, not left it in Find`);
+        await page.keyboard.press("Escape");
+        await eventually(page, () => document.querySelector(".findbar") === null);
+        const selected = await page.evaluate(() => getSelection()?.toString() ?? "");
+        if (selected.toLowerCase() !== "quixo") {
+          throw new Error(`Esc left "${selected}" selected, not the match the page went to`);
+        }
+        await page.keyboard.press("ArrowRight");
+        for (let i = 0; i < 10 && (await script()) !== before; i++) {
+          await undo(page);
+        }
+        if ((await script()) !== before) throw new Error("undo did not restore the script");
+      },
+    },
+    {
       name: "comment actions retain focus and announce the remaining count",
       feature: "comments",
       async run(page) {
@@ -9087,6 +9137,216 @@ export function smokeChecks({ audit, hold }) {
 
           await page.locator(".ProseMirror").first().focus();
           for (let i = 0; i < 30 && (await script()) !== before; i++) await undo(page);
+          if ((await script()) !== before) throw new Error("undo did not restore the script");
+        } finally {
+          if (size.width < 1280) await page.setViewportSize(size);
+          if (hadBinder) await page.locator('.iconbtn[aria-label*="binder" i]').click();
+          if (hadInspector) await page.locator('.iconbtn[aria-label*="inspector" i]').click();
+        }
+      },
+    },
+    {
+      // A card drawn whole is as tall as its words and replies, and the stack
+      // pushes every card under it down: one long comment, or a conversation of
+      // many turns, sent the cards after it past their lines and off the page's
+      // end. A conversation nobody reads is a preview, its first lines and its
+      // last reply, and the one read opens whole
+      // (docs/app/writing/comments.md#COMM-82, docs/app/writing/comments.md#COMM-83).
+      name: "comments · a long comment and a long conversation are a preview until read",
+      feature: "comments",
+      async run(page) {
+        const hadInspector = (await page.locator(".inspector").count()) > 0;
+        const hadBinder = (await page.locator(".binder").count()) > 0;
+        const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+        const script = () =>
+          page.evaluate(() => document.querySelector(".ProseMirror")?.textContent ?? "");
+        const LONG =
+          "This speech runs on past the point where she has made it, and the room knows it before she does: cut it back to the first two sentences, let the silence after them carry the rest, and give the last line to him instead, so the scene turns on what he will not say.";
+        const card = page.locator(".comments-margin .comment-card", { hasText: "This speech runs on" });
+        const toggle = card.locator("button.cthread__more:not(.is-folded)");
+        const folded = card.locator("button.cthread__more.is-folded");
+        const focusOn = (what, selector) =>
+          until(page, what, (selector) => !!document.activeElement?.matches(selector), selector);
+        // What the card draws: its words, how many are clipped, and its fold.
+        const read = () =>
+          page.evaluate(() => {
+            const card = [...document.querySelectorAll(".comments-margin .comment-card")].find(
+              (c) => c.textContent.includes("This speech runs on"),
+            );
+            if (!card) return null;
+            const bodies = [...card.querySelectorAll(".cthread__body")];
+            const toggle = card.querySelector("button.cthread__more:not(.is-folded)");
+            const after = [...document.querySelectorAll(".comments-margin .comment-card")].find(
+              (c) => c.textContent.includes("and after"),
+            );
+            return {
+              reading: card.classList.contains("is-active"),
+              bodies: bodies.length,
+              clipped: bodies.filter((b) => b.scrollHeight > b.clientHeight + 2).length,
+              previews: bodies.filter((b) => b.classList.contains("is-preview")).length,
+              folded: card.querySelector(".cthread__more.is-folded")?.textContent ?? null,
+              toggle: toggle?.textContent ?? null,
+              expanded: toggle?.getAttribute("aria-expanded") ?? null,
+              // Where each card is placed, not where its slide to it has got
+              // to: a card moves to its place over the motion's time.
+              height: card.offsetHeight,
+              bottom: parseFloat(card.style.top) + card.offsetHeight,
+              nextTop: after ? parseFloat(after.style.top) : null,
+              text: card.textContent,
+            };
+          });
+        const reply = async (words) => {
+          await card.locator('button[aria-label="Reply to comment"]').click();
+          await focusOn("the reply field", '.comment-card textarea[aria-label="Reply"]');
+          await page.keyboard.type(words);
+          await page.keyboard.press("Meta+Enter");
+          await until(
+            page,
+            `the reply "${words}" in the card`,
+            (words) =>
+              [...document.querySelectorAll(".comments-margin .cthread__body")].some(
+                (b) => b.textContent === words,
+              ) && !document.querySelector('.comment-card textarea[aria-label="Reply"]'),
+            words,
+          );
+        };
+        if (hadInspector) await page.locator('.iconbtn[aria-label*="inspector" i]').click();
+        if (hadBinder) await page.locator('.iconbtn[aria-label*="binder" i]').click();
+        if (size.width < 1280)
+          await page.setViewportSize({ width: 1280, height: Math.max(size.height, 800) });
+        const before = await script();
+        try {
+          await page.locator(".ProseMirror").first().focus();
+          await toScriptEnd(page);
+          await page.keyboard.type(" A long talk");
+          await until(
+            page,
+            "the margin to have measured that it has room for a card",
+            () =>
+              document.querySelector(".ProseMirror")?.editor?.storage.comments.marginRoom === true,
+          );
+          await page.keyboard.press("Meta+Alt+KeyM");
+          await focusOn(
+            "the new comment's field in its card",
+            '.comment-card textarea[aria-label="New comment"]',
+          );
+          await page.locator('.comment-card textarea[aria-label="New comment"]').fill(LONG);
+          await page.keyboard.press("Meta+Enter");
+          await card.waitFor({ state: "visible", timeout: 10000 });
+          for (const words of ["agreed", "not yet", "try it both ways", "the second way"])
+            await reply(words);
+
+          // A comment after it is the one read now: the long one is read by nobody.
+          await page.locator(".ProseMirror").first().focus();
+          await toScriptEnd(page);
+          await page.keyboard.type(" Just after");
+          await page.keyboard.press("Meta+Alt+KeyM");
+          await focusOn(
+            "the second comment's field",
+            '.comment-card textarea[aria-label="New comment"]',
+          );
+          await page.locator('.comment-card textarea[aria-label="New comment"]').fill("and after");
+          await page.keyboard.press("Meta+Enter");
+          await until(
+            page,
+            "the comment after it read, and the long one not",
+            () => {
+              const cards = [...document.querySelectorAll(".comments-margin .comment-card")];
+              const long = cards.find((c) => c.textContent.includes("This speech runs on"));
+              const after = cards.find((c) => c.textContent.includes("and after"));
+              return (
+                !!long && !!after?.classList.contains("is-active") && !long.classList.contains("is-active")
+              );
+            },
+          );
+          await drawn(page);
+          const short = await read();
+          // The comment and its last reply, the three before it folded, the
+          // comment cut to its first lines; its words all still there to copy.
+          if (
+            short.reading ||
+            short.bodies !== 2 ||
+            short.clipped !== 1 ||
+            short.previews !== 2 ||
+            short.folded !== "3 more replies" ||
+            short.toggle !== "Show more" ||
+            short.expanded !== "false" ||
+            !short.text.includes("what he will not say") ||
+            !short.text.includes("the second way") ||
+            short.text.includes("not yet")
+          )
+            throw new Error(`an unread conversation is not a preview: ${JSON.stringify(short)}`);
+          if (short.nextTop !== null && short.nextTop < short.bottom)
+            throw new Error(`the card after it overlaps it: ${JSON.stringify(short)}`);
+
+          // Show more, by a click: read, whole, and the keyboard on Show less.
+          await toggle.click();
+          await until(
+            page,
+            "Show more to open the conversation whole",
+            () => {
+              const card = [...document.querySelectorAll(".comments-margin .comment-card")].find(
+                (c) => c.textContent.includes("This speech runs on"),
+              );
+              return (
+                !!card?.classList.contains("is-active") &&
+                card.querySelectorAll(".cthread__body").length === 5 &&
+                !card.querySelector(".cthread__body.is-preview")
+              );
+            },
+          );
+          await drawn(page);
+          const whole = await read();
+          if (
+            whole.clipped !== 0 ||
+            whole.folded !== null ||
+            whole.toggle !== "Show less" ||
+            whole.expanded !== "true" ||
+            whole.height <= short.height
+          )
+            throw new Error(
+              `Show more did not open the conversation whole: ${JSON.stringify({ short, whole })}`,
+            );
+          if (whole.nextTop !== null && whole.nextTop < whole.bottom)
+            throw new Error(`the card after it did not make way: ${JSON.stringify(whole)}`);
+
+          // Show less, by ⏎ on it: a preview again, the keyboard where it was.
+          await toggle.focus();
+          await page.keyboard.press("Enter");
+          await until(
+            page,
+            "Show less to fold the conversation again",
+            () => {
+              const card = [...document.querySelectorAll(".comments-margin .comment-card")].find(
+                (c) => c.textContent.includes("This speech runs on"),
+              );
+              return (
+                !!card &&
+                !card.classList.contains("is-active") &&
+                card.querySelectorAll(".cthread__body").length === 2
+              );
+            },
+          );
+          await focusOn("the keyboard still on Show more", "button.cthread__more:not(.is-folded)");
+          const again = await read();
+          if (again.toggle !== "Show more" || again.expanded !== "false" || again.clipped !== 1)
+            throw new Error(`Show less did not fold it again: ${JSON.stringify(again)}`);
+
+          // "3 more replies" by Space: whole, and the keyboard on Show less.
+          await folded.focus();
+          await page.keyboard.press("Space");
+          await until(
+            page,
+            "the folded replies opened, the keyboard on Show less",
+            () =>
+              document.activeElement?.matches("button.cthread__more:not(.is-folded)") &&
+              document.activeElement.textContent === "Show less" &&
+              document.activeElement.closest(".comment-card")?.querySelectorAll(".cthread__body")
+                .length === 5,
+          );
+
+          await page.locator(".ProseMirror").first().focus();
+          for (let i = 0; i < 40 && (await script()) !== before; i++) await undo(page);
           if ((await script()) !== before) throw new Error("undo did not restore the script");
         } finally {
           if (size.width < 1280) await page.setViewportSize(size);

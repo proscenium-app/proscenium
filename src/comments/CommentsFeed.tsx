@@ -192,6 +192,7 @@ export function CommentsFeed({
                       editor={editor}
                       thread={thread}
                       editing={editing}
+                      reading={focusPos === pos}
                       onShow={() => onJump(pos)}
                       // A click on the words goes to the comment, as it always
                       // has, unless it was the end of selecting some of them.
